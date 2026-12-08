@@ -1,5 +1,6 @@
 ---
 const title = 'TBC Our Company';
+const instagramUrl = 'https://www.instagram.com/tbcstudio.rd/';
 ---
 
 <!doctype html>
@@ -7,26 +8,51 @@ const title = 'TBC Our Company';
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#080909" />
+    <meta
+      name="description"
+      content="TBC Our Company: fotografía, videografía, música y experiencias visuales desde Gran Canaria."
+    />
     <title>{title}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
 
   <body>
     <main>
-      <div class="brand">
-        <img
-          src="/images/tbc-logo.svg"
-          alt="TBC"
-          class="logo"
-        />
-        <p class="brand-name">OUR COMPANY</p>
-        <p class="coming-soon">COMING SOON</p>
-      </div>
+      <section class="launch" aria-labelledby="launch-title">
+        <div class="brand">
+          <img
+            src="/images/tbc-logo.svg"
+            alt="TBC"
+            class="logo"
+          />
+          <p class="brand-name">OUR COMPANY</p>
+          <p class="brand-caption">CREATIVE & MULTIMEDIA STUDIO</p>
+        </div>
+
+        <div class="announcement">
+          <span class="status"><span class="status-dot"></span> COMING SOON</span>
+          <h1 id="launch-title">NUEVA WEB<br />EN CAMINO</h1>
+          <p class="description">
+            Estamos preparando el nuevo espacio digital de TBC Our Company.
+            Muy pronto compartiremos nuestros proyectos de fotografía,
+            videografía, música y experiencias visuales.
+          </p>
+          <a class="instagram-link" href={instagramUrl} target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle class="instagram-flash" cx="17.5" cy="6.5" r="1" />
+            </svg>
+            <span>Instagram</span>
+          </a>
+        </div>
+      </section>
     </main>
 
     <footer class="footer">
-      GRAN CANARIA · © 2026 TBC OUR COMPANY
+      <span>GRAN CANARIA</span>
+      <span>© 2026 TBC OUR COMPANY</span>
     </footer>
   </body>
 </html>
@@ -36,74 +62,204 @@ const title = 'TBC Our Company';
     box-sizing: border-box;
   }
 
-  :global(html),
-  :global(body) {
-    margin: 0;
-    width: 100%;
+  :global(html) {
+    min-width: 320px;
     min-height: 100%;
-    background: #000000;
+    background: #080909;
+  }
+
+  :global(body) {
+    position: relative;
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    overflow-x: hidden;
+    color: #f5f5f3;
+    background:
+      radial-gradient(ellipse at 53% 48%, rgba(35, 57, 48, 0.22) 0%, rgba(17, 25, 22, 0.12) 28%, transparent 62%),
+      radial-gradient(ellipse at 50% 45%, #151817 0%, #0b0d0c 46%, #080909 78%);
+    font-family: Arial, Helvetica, sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
 
   main {
-    min-height: 100vh;
+    display: grid;
+    min-height: 100svh;
+    place-items: center;
+    padding: 64px 24px 92px;
+  }
+
+  .launch {
     display: flex;
+    width: min(100%, 520px);
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 24px;
+    text-align: center;
   }
 
   .brand {
     display: flex;
     flex-direction: column;
     align-items: center;
-    text-align: center;
   }
 
   .logo {
     display: block;
-    width: min(80vw, 450px);
+    width: clamp(190px, 23vw, 260px);
     height: auto;
     object-fit: contain;
   }
 
   .brand-name {
-    margin: 18px 0 0;
-    color: #ffffff;
-    font-family: Arial, sans-serif;
-    font-size: 13px;
-    font-weight: 400;
-    letter-spacing: 0.45em;
-    text-transform: uppercase;
+    margin: 13px 0 0;
+    color: #f4f4f2;
+    font-size: clamp(17px, 2.2vw, 23px);
+    font-weight: 700;
+    letter-spacing: 0.19em;
   }
 
-  .coming-soon {
+  .brand-caption {
     margin: 12px 0 0;
-    color: #8a8a8a;
-    font-family: Arial, sans-serif;
-    font-size: 10px;
+    color: #a4aaa5;
+    font-size: 8px;
+    font-weight: 500;
+    letter-spacing: 0.29em;
+  }
+
+  .announcement {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 48px;
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.055);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.055);
+    color: #c4c9c5;
+    font-size: 8px;
+    letter-spacing: 0.12em;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #8bc7a8;
+    box-shadow: 0 0 10px rgba(139, 199, 168, 0.8);
+  }
+
+  h1 {
+    margin: 15px 0 0;
+    color: #f7f7f5;
+    font-size: clamp(35px, 6vw, 48px);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+  }
+
+  .description {
+    max-width: 390px;
+    margin: 17px 0 0;
+    color: #a5aaa6;
+    font-size: 12px;
     font-weight: 400;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
+    line-height: 1.75;
+  }
+
+  .instagram-link {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    margin-top: 20px;
+    padding: 0 17px;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 999px;
+    background: #f5f6f5;
+    color: #111412;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 160ms ease, transform 160ms ease;
+  }
+
+  .instagram-link:hover {
+    transform: translateY(-2px);
+    background: #ffffff;
+  }
+
+  .instagram-link:focus-visible {
+    outline: 2px solid #9bc9ad;
+    outline-offset: 4px;
+  }
+
+  .instagram-link svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+  }
+
+  .instagram-link .instagram-flash {
+    fill: currentColor;
+    stroke: none;
   }
 
   .footer {
-    position: fixed;
-    right: 16px;
-    bottom: 22px;
-    left: 16px;
-    color: #8a8a8a;
-    font-family: Arial, sans-serif;
-    font-size: 10px;
+    position: absolute;
+    right: 34px;
+    bottom: 24px;
+    left: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #777e79;
+    font-size: 8px;
     font-weight: 400;
-    letter-spacing: 0.2em;
-    line-height: 1.6;
-    text-align: center;
+    letter-spacing: 0.13em;
   }
 
-  @media (max-width: 480px) {
+  @media (max-width: 520px) {
+    main {
+      padding: 48px 22px 100px;
+    }
+
+    .announcement {
+      margin-top: 40px;
+    }
+
+    .brand-caption {
+      font-size: 7px;
+      letter-spacing: 0.2em;
+    }
+
+    .description {
+      max-width: 330px;
+      font-size: 11px;
+    }
+
     .footer {
-      font-size: 8px;
+      right: 18px;
+      bottom: 18px;
+      left: 18px;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 7px;
       letter-spacing: 0.12em;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .instagram-link {
+      transition: none;
     }
   }
 </style>
