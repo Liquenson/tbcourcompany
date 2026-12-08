@@ -23,6 +23,10 @@ const title = 'TBC Our Company';
         <p class="brand-name">OUR COMPANY</p>
       </div>
     </main>
+
+    <footer class="footer">
+      GRAN CANARIA · © 2026 TBC OUR COMPANY
+    </footer>
   </body>
 </html>
 
@@ -69,5 +73,26 @@ const title = 'TBC Our Company';
     font-weight: 400;
     letter-spacing: 0.45em;
     text-transform: uppercase;
+  }
+
+  .footer {
+    position: fixed;
+    right: 16px;
+    bottom: 22px;
+    left: 16px;
+    color: #8a8a8a;
+    font-family: Arial, sans-serif;
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.2em;
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  @media (max-width: 480px) {
+    .footer {
+      font-size: 8px;
+      letter-spacing: 0.12em;
+    }
   }
 </style>
