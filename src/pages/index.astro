@@ -14,11 +14,14 @@ const title = 'TBC Our Company';
 
   <body>
     <main>
-      <img
-        src="/images/tbc-logo.svg"
-        alt="TBC Our Company"
-        class="logo"
-      />
+      <div class="brand">
+        <img
+          src="/images/tbc-logo.svg"
+          alt="TBC"
+          class="logo"
+        />
+        <p class="brand-name">OUR COMPANY</p>
+      </div>
     </main>
   </body>
 </html>
@@ -44,10 +47,27 @@ const title = 'TBC Our Company';
     padding: 24px;
   }
 
+  .brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
   .logo {
     display: block;
     width: min(80vw, 450px);
     height: auto;
     object-fit: contain;
+  }
+
+  .brand-name {
+    margin: 18px 0 0;
+    color: #ffffff;
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.45em;
+    text-transform: uppercase;
   }
 </style>
