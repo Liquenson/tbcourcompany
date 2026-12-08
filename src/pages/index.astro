@@ -1,6 +1,7 @@
 ---
 const title = 'TBC Our Company';
 const instagramUrl = 'https://www.instagram.com/tbcourcompany/';
+const youtubeUrl = 'https://www.youtube.com/@tbcourcompany';
 ---
 
 <!doctype html>
@@ -40,6 +41,12 @@ const instagramUrl = 'https://www.instagram.com/tbcourcompany/';
               <circle class="instagram-flash" cx="17.5" cy="6.5" r="1" />
             </svg>
             <span>Instagram</span>
+          </a>
+          <a class="instagram-link youtube-link" href={youtubeUrl} target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z" />
+            </svg>
+            <span>YouTube</span>
           </a>
         </div>
       </section>
@@ -176,17 +183,17 @@ const instagramUrl = 'https://www.instagram.com/tbcourcompany/';
     transition: background 160ms ease, transform 160ms ease;
   }
 
-  .instagram-link:hover {
+  .instagram-link:hover,\n  .youtube-link:hover {
     transform: translateY(-2px);
     background: #ffffff;
   }
 
-  .instagram-link:focus-visible {
+  .instagram-link:focus-visible,\n  .youtube-link:focus-visible {
     outline: 2px solid #9bc9ad;
     outline-offset: 4px;
   }
 
-  .instagram-link svg {
+  .instagram-link svg,\n  .youtube-link svg {
     width: 14px;
     height: 14px;
     fill: none;
