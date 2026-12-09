@@ -85,6 +85,7 @@ const steps = [
         <a href="#portfolio">Proyectos</a>
         <a href="#fotografia">Fotografía</a>
         <a href="#videografia">Vídeo</a>
+        <a href="#servicios">Servicios</a>
         <a href="#contacto" class="nav-cta">Contacto <span>↗</span></a>
       </nav>
     </header>
@@ -107,15 +108,16 @@ const steps = [
       <section class="intro section-wrap reveal" id="estudio">
         <p class="eyebrow">TBC OUR COMPANY · GRAN CANARIA</p>
         <div class="intro-copy">
-          <h2>Imágenes que<br /><span>hablan por sí solas.</span></h2>
-          <p>Fotografía y vídeo para contar historias, expresar ideas y crear conexiones.</p>
+          <h2>No creamos contenido.<br /><span>Creamos sensaciones.</span></h2>
+          <p>Somos un estudio creativo y multimedia. Transformamos ideas en imágenes, historias y experiencias visuales con intención.</p>
+          <a class="editorial-link" href="#servicios">Descubre lo que hacemos <span>↗</span></a>
         </div>
       </section>
 
       <section class="portfolio section-wrap" id="portfolio">
         <div class="section-heading reveal">
-          <div><p class="eyebrow">PROYECTOS SELECCIONADOS</p><h2>Hecho para<br /><em>sentirse.</em></h2></div>
-          <p>Una selección de nuestro universo visual.</p>
+          <div><p class="eyebrow">01 — SELECCIÓN EDITORIAL</p><h2>Nuestro universo<br /><em>visual.</em></h2></div>
+          <p>Una mirada a los proyectos, momentos y detalles que definen nuestro lenguaje creativo.</p>
         </div>
         <div class="showreel reveal" aria-label="Carrusel de proyectos destacados">
           <div class="showreel-track">
@@ -222,11 +224,30 @@ const steps = [
         <p class="gallery-note">10 VÍDEOS · AUTOPLAY SILENCIADO · BUCLE · CONTROLES DISPONIBLES</p>
       </section>
 
+      <section class="services-section section-wrap" id="servicios">
+        <div class="section-heading reveal">
+          <div><p class="eyebrow">02 — QUÉ HACEMOS</p><h2>De la idea<br /><em>al impacto.</em></h2></div>
+          <p>Un proceso creativo que conecta concepto, producción y comunicación.</p>
+        </div>
+        <div class="services-editorial">
+          {services.map((service) => (
+            <article class="service-editorial-card reveal">
+              <span class="service-editorial-number">{service.number}</span>
+              <div>
+                <h3>{service.title}</h3>
+                <p>{service.text}</p>
+              </div>
+              <span class="service-editorial-arrow" aria-hidden="true">↗</span>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <section class="contact-section" id="contacto">
         <div class="contact-inner reveal">
-          <p class="eyebrow">¿TIENES UNA IDEA?</p>
-          <h2>Hagámosla<br /><em>visible.</em></h2>
-          <p>Cuéntanos qué quieres crear.</p>
+          <p class="eyebrow">03 — EMPECEMOS ALGO</p>
+          <h2>Hagamos algo<br /><em>extraordinario.</em></h2>
+          <p>Cuéntanos tu idea. Nosotros ponemos la creatividad en movimiento.</p>
           <form class="inquiry-form" id="inquiry-form">
             <label>Tu nombre<input name="name" autocomplete="name" required placeholder="Nombre y apellidos" /></label>
             <label>Tu email<input name="email" type="email" autocomplete="email" required placeholder="nombre@empresa.com" /></label>
@@ -704,5 +725,77 @@ const steps = [
     .photo-slide,.gallery-card img,.button{transition:none!important}
     :global(html){scroll-behavior:auto}
   }
+
+  /* Dirección de arte editorial: ritmo, márgenes y jerarquía */
+  :global(:root){--page-max:1480px;--content-max:1280px;--page-gutter:clamp(22px,6.2vw,104px);--section-space:clamp(88px,10vw,156px);--hairline:rgba(93,111,137,.32)}
+  .site-header{padding-inline:var(--page-gutter);height:76px}
+  .main-nav{gap:clamp(16px,2.1vw,30px)}
+  .main-nav a{font-size:10px;letter-spacing:.025em}
+  .hero{min-height:min(900px,100svh);height:auto;max-height:none;padding:clamp(150px,18vh,210px) var(--page-gutter) clamp(110px,13vh,150px)}
+  .hero-content{max-width:var(--content-max);width:100%;margin-inline:auto}
+  .hero h1{max-width:900px;font-size:clamp(58px,9vw,132px);line-height:.91;letter-spacing:-.085em;margin-block:clamp(30px,5vw,62px) 28px}
+  .hero-copy{max-width:42ch;font-size:clamp(15px,1.35vw,18px)}
+  .hero-bottom{left:var(--page-gutter);right:var(--page-gutter)}
+  .section-wrap{max-width:var(--page-max);padding:var(--section-space) var(--page-gutter);margin-inline:auto}
+  .intro{display:grid;grid-template-columns:minmax(170px,.65fr) minmax(0,1.8fr);gap:clamp(35px,8vw,130px);align-items:start;border-bottom:1px solid var(--hairline);padding-top:clamp(70px,8vw,120px);padding-bottom:var(--section-space)}
+  .intro>.eyebrow{margin-top:13px}.intro-copy{max-width:920px}
+  .intro-copy h2{font-size:clamp(42px,6.6vw,88px);line-height:.99;letter-spacing:-.075em;margin:0 0 28px}
+  .intro-copy h2 span{color:var(--warm-bronze)}
+  .intro-copy>p{max-width:52ch;font-size:clamp(15px,1.35vw,18px);line-height:1.9}
+  .editorial-link{display:inline-flex;gap:22px;align-items:center;margin-top:22px;text-decoration:none;font-size:11px;color:var(--ivory);border-bottom:1px solid var(--warm-bronze);padding-bottom:10px}
+  .editorial-link span{color:var(--warm-bronze)}
+  .portfolio{padding-top:var(--section-space);padding-bottom:clamp(60px,7vw,100px)}
+  .section-heading{display:flex;justify-content:space-between;align-items:end;gap:36px;margin-bottom:clamp(30px,4vw,56px)}
+  .section-heading h2{font-size:clamp(42px,6.4vw,82px);line-height:.98;letter-spacing:-.075em;margin:20px 0 0}
+  .section-heading>p{max-width:34ch;margin:0 0 8px;font-size:13px;line-height:1.8}
+  .showreel{max-width:var(--content-max);border:0}.showreel-slide{min-height:clamp(480px,58vw,760px)}
+  .showreel-slide img{width:100%;height:100%;max-height:760px;object-fit:cover}
+  .slide-caption{left:clamp(28px,6vw,88px);max-width:560px}
+  .slide-caption h3{font-size:clamp(48px,7vw,94px)}
+  .gallery-section{padding-top:var(--section-space);padding-bottom:var(--section-space)}
+  .gallery-section .section-heading{margin-bottom:clamp(38px,5vw,70px)}
+  .media-subsection{margin-top:clamp(48px,6vw,88px)}
+  .media-subheading{margin-bottom:22px}.media-subheading p{font-size:15px;letter-spacing:-.02em}
+  .slideshow--vertical{width:min(100%,520px);aspect-ratio:3/4}
+  .slideshow--horizontal{width:100%;max-width:var(--content-max);aspect-ratio:16/9}
+  .photo-slideshow{border:0;background:#080b11}.photo-slide img{object-fit:contain}
+  .photo-slide figcaption{left:22px;bottom:22px}.slideshow-controls{right:18px;bottom:18px}
+  .video-gallery{gap:18px}.video-card{background:transparent;border:0;border-top:1px solid var(--hairline);padding:12px 0 0}
+  .video-gallery--vertical .video-card{width:clamp(220px,24vw,310px)}
+  .video-gallery--horizontal .video-card{width:clamp(360px,52vw,720px)}
+  .video-card video{background:#080b11}.video-card h3{margin:16px 0 0;font-size:9px;color:#b9c1cb}
+  .gallery-note{margin-top:24px}
+  .services-section{padding-top:clamp(70px,8vw,120px);padding-bottom:var(--section-space);border-top:1px solid var(--hairline)}
+  .services-editorial{border-top:1px solid var(--hairline)}
+  .service-editorial-card{display:grid;grid-template-columns:70px minmax(0,1fr) 40px;gap:24px;align-items:center;padding:clamp(25px,3vw,42px) 0;border-bottom:1px solid var(--hairline);transition:padding .45s ease,background .45s ease}
+  .service-editorial-number{font-size:10px;letter-spacing:.12em;color:var(--warm-bronze)}
+  .service-editorial-card h3{font-size:clamp(21px,2.5vw,32px);font-weight:400;letter-spacing:-.045em;margin:0 0 9px;color:var(--ivory)}
+  .service-editorial-card p{max-width:58ch;margin:0;font-size:13px;line-height:1.8;color:#aeb8c4}
+  .service-editorial-arrow{justify-self:end;color:var(--warm-bronze);font-size:21px;transition:transform .4s ease}
+  .service-editorial-card:hover{padding-inline:14px;background:linear-gradient(90deg,rgba(93,111,137,.08),transparent)}
+  .service-editorial-card:hover .service-editorial-arrow{transform:translate(4px,-4px)}
+  .contact-section{padding:clamp(100px,13vw,180px) var(--page-gutter)}
+  .contact-inner{max-width:var(--content-max);margin-inline:auto}
+  .contact-inner h2{font-size:clamp(52px,8vw,104px);letter-spacing:-.08em}
+  .inquiry-form{max-width:680px}.site-footer{padding-inline:var(--page-gutter)}
+  .footer-top,.footer-bottom{max-width:var(--content-max);margin-inline:auto}
+  @media(min-width:1500px){.hero-bottom{max-width:var(--content-max);left:50%;right:auto;width:calc(100% - 2 * var(--page-gutter));transform:translateX(-50%)}}
+  @media(max-width:900px){.intro{grid-template-columns:1fr;gap:26px}.intro>.eyebrow{margin:0}.section-heading{align-items:flex-start}.showreel-slide{min-height:540px}}
+  @media(max-width:620px){
+    .site-header{height:70px}.hero{min-height:740px;padding:135px 24px 105px}
+    .hero h1{font-size:clamp(52px,13vw,76px);margin-top:34px}.hero-bottom{left:22px;right:22px}
+    .section-wrap{padding:76px 22px}.intro{padding-top:76px;padding-bottom:82px}
+    .intro-copy h2{font-size:clamp(39px,10.5vw,54px)}
+    .section-heading{display:block;margin-bottom:32px}.section-heading>p{margin-top:18px;max-width:38ch}
+    .showreel-slide{min-height:520px}.slide-caption{left:24px;right:20px}
+    .slide-caption h3{font-size:clamp(46px,12vw,62px)}
+    .media-subsection{margin-top:42px}.slideshow--horizontal{aspect-ratio:4/3}
+    .photo-slide figcaption{left:12px;bottom:12px}.slideshow-controls{right:9px;bottom:9px}
+    .video-gallery--vertical .video-card{width:74vw}.video-gallery--horizontal .video-card{width:88vw}
+    .service-editorial-card{grid-template-columns:32px minmax(0,1fr) 24px;gap:12px;padding:24px 0}
+    .service-editorial-card p{font-size:12px}.service-editorial-card:hover{padding-inline:0;background:none}
+    .contact-section{padding:100px 22px}.footer-top{grid-template-columns:1fr}
+  }
+  @media(prefers-reduced-motion:reduce){.service-editorial-card,.service-editorial-arrow{transition:none}.service-editorial-card:hover .service-editorial-arrow{transform:none}}
 
 </style>
