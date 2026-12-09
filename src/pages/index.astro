@@ -7,24 +7,39 @@ const facebookUrl = 'https://www.facebook.com/Cheosmoke/';
 const tiktokUrl = 'https://www.tiktok.com/@tbcourcompany';
 const xUrl = 'https://x.com/ambrosiavisual?s=11';
 const contactEmail = 'tbcourcompanystudio@gmail.com';
-// Recursos ya versionados en GitHub. Los lotes restantes se añadirán al subirlos.
 const verticalPhotographs = [
-  { src: '/galeria/fotografias/_A740739.webp', label: '01 — FOTOGRAFÍA' },
-  { src: '/galeria/fotografias/_A740740.webp', label: '02 — FOTOGRAFÍA' },
-  { src: '/galeria/fotografias/_A740766-2.webp', label: '03 — FOTOGRAFÍA' },
-  { src: '/galeria/fotografias/_A741740.webp', label: '04 — FOTOGRAFÍA' },
+  { src: '/galeria/fotografias/vertical/416EFDCE-6E07-4DCD-9517-7FCFB3A2E8BB.webp', label: '01 — VERTICAL' },
+  { src: '/galeria/fotografias/vertical/TESTROJONARANJA2.webp', label: '02 — VERTICAL' },
+  { src: '/galeria/fotografias/vertical/_A740065.webp', label: '03 — VERTICAL' },
+  { src: '/galeria/fotografias/vertical/_A740362 (1).webp', label: '04 — VERTICAL' },
+  { src: '/galeria/fotografias/vertical/_A740739.webp', label: '05 — VERTICAL' },
+  { src: '/galeria/fotografias/vertical/_A740766-2.webp', label: '06 — VERTICAL' },
+  { src: '/galeria/fotografias/vertical/_A748444.webp', label: '07 — VERTICAL' },
+  { src: '/galeria/fotografias/vertical/_A748597.webp', label: '08 — VERTICAL' },
+  { src: '/galeria/fotografias/vertical/ball2.webp', label: '09 — VERTICAL' },
 ];
 const horizontalPhotographs = [
-  { src: '/galeria/fotografias/ball1.webp', label: '05 — FOTOGRAFÍA' },
-  { src: '/galeria/fotografias/ball2.webp', label: '06 — FOTOGRAFÍA' },
-  { src: '/galeria/fotografias/bñnew1.webp', label: '07 — FOTOGRAFÍA' },
-  { src: '/galeria/fotografias/color2.webp', label: '08 — FOTOGRAFÍA' },
+  { src: '/galeria/fotografias/horizontal/_A746438.webp', label: '01 — HORIZONTAL' },
+  { src: '/galeria/fotografias/horizontal/_A747927-2.webp', label: '02 — HORIZONTAL' },
+  { src: '/galeria/fotografias/horizontal/_A748475.webp', label: '03 — HORIZONTAL' },
+  { src: '/galeria/fotografias/horizontal/_A748563 (1).webp', label: '04 — HORIZONTAL' },
+  { src: '/galeria/fotografias/horizontal/_A748835.webp', label: '05 — HORIZONTAL' },
+  { src: '/galeria/fotografias/horizontal/_A749106-2.webp', label: '06 — HORIZONTAL' },
+  { src: '/galeria/fotografias/horizontal/_A749876.webp', label: '07 — HORIZONTAL' },
 ];
-const verticalVideos = [{ src: '/galeria/videos/ASADERO.mp4', title: 'ASADERO' }];
+const verticalVideos = [
+  { src: '/galeria/videos/vertical/ASADERO.mp4', title: 'ASADERO' },
+  { src: '/galeria/videos/vertical/RECOMENDABLE.mp4', title: 'RECOMENDABLE' },
+  { src: '/galeria/videos/vertical/SET STU.mp4', title: 'SET STU' },
+  { src: '/galeria/videos/vertical/Sin títulosinefectos.mp4', title: 'SIN TÍTULO · SIN EFECTOS' },
+  { src: '/galeria/videos/vertical/smokee.mp4', title: 'SMOKEE' },
+  { src: '/galeria/videos/vertical/you2.mp4', title: 'YOU2' },
+];
 const horizontalVideos = [
-  { src: '/galeria/videos/SLOW111.mp4', title: 'SLOW111' },
-  { src: '/galeria/videos/TAMRONOLAS.mp4', title: 'TAMRONOLAS' },
-  { src: '/galeria/videos/slow50-4k.mp4', title: 'SLOW50 · 4K' },
+  { src: '/galeria/videos/horizontal/SLOW111.mp4', title: 'SLOW111' },
+  { src: '/galeria/videos/horizontal/TAMRONOLAS.mp4', title: 'TAMRONOLAS' },
+  { src: '/galeria/videos/horizontal/slow50-4k.mp4', title: 'SLOW50 · 4K' },
+  { src: '/galeria/videos/horizontal/suave.mp4', title: 'SUAVE' },
 ];
 const services = [
   { number: '01', title: 'Branding & diseño', text: 'Identidad visual, dirección creativa y piezas gráficas que construyen una marca reconocible.' },
@@ -54,12 +69,7 @@ const steps = [
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content="https://tbcourcompany.com/" />
-    <meta property="og:image" content="https://tbcourcompany.com/images/tbc-logo.png" />
-    <meta property="og:image:alt" content="TBC Our Company — Creative & Multimedia Studio" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content="https://tbcourcompany.com/images/tbc-logo.png" />
+    <meta name="twitter:card" content="summary" />
     <title>{title}</title>
   </head>
   <body>
@@ -76,7 +86,6 @@ const steps = [
         <a href="#fotografia">Fotografía</a>
         <a href="#videografia">Vídeo</a>
         <a href="#servicios">Servicios</a>
-        <a href="#proceso">Proceso</a>
         <a href="#contacto" class="nav-cta">Contacto <span>↗</span></a>
       </nav>
     </header>
@@ -140,7 +149,7 @@ const steps = [
         </div>
 
         <div class="media-subsection reveal">
-          <div class="media-subheading"><span>01 / SELECCIÓN EDITORIAL</span><p>Fotografía · Colección 01</p></div>
+          <div class="media-subheading"><span>01 / FORMATO VERTICAL</span><p>Fotografía vertical</p></div>
           <div class="photo-slideshow slideshow--vertical" data-slideshow aria-label="Presentación automática de fotografía vertical">
             {verticalPhotographs.map((photo, index) => (
               <figure class:list={['photo-slide', index === 0 && 'is-active']}>
@@ -158,7 +167,7 @@ const steps = [
         </div>
 
         <div class="media-subsection reveal">
-          <div class="media-subheading"><span>02 / SELECCIÓN EDITORIAL</span><p>Fotografía · Colección 02</p></div>
+          <div class="media-subheading"><span>02 / FORMATO HORIZONTAL</span><p>Fotografía horizontal</p></div>
           <div class="photo-slideshow slideshow--horizontal" data-slideshow aria-label="Presentación automática de fotografía horizontal">
             {horizontalPhotographs.map((photo, index) => (
               <figure class:list={['photo-slide', index === 0 && 'is-active']}>
@@ -174,7 +183,7 @@ const steps = [
             </div>
           </div>
         </div>
-        <p class="gallery-note">8 FOTOGRAFÍAS DISPONIBLES · CAMBIO AUTOMÁTICO CADA 3 SEGUNDOS</p>
+        <p class="gallery-note">16 FOTOGRAFÍAS · CAMBIO AUTOMÁTICO CADA 3 SEGUNDOS</p>
       </section>
 
       <section class="gallery-section video-section section-wrap" id="videografia">
@@ -184,11 +193,11 @@ const steps = [
         </div>
 
         <div class="media-subsection reveal">
-          <div class="media-subheading"><span>03 / SELECCIÓN AUDIOVISUAL</span><p>Vídeo · Colección 01</p></div>
+          <div class="media-subheading"><span>03 / FORMATO VERTICAL</span><p>Vídeo vertical</p></div>
           <div class="video-gallery video-gallery--vertical" aria-label="Galería de vídeos verticales">
             {verticalVideos.map((video) => (
               <article class="video-card">
-                <video muted playsinline controls preload="none" aria-label={'Vídeo ' + video.title}>
+                <video autoplay muted loop playsinline controls preload="metadata" aria-label={'Vídeo ' + video.title}>
                   <source src={video.src} type="video/mp4" />
                   Tu navegador no puede reproducir este vídeo.
                 </video>
@@ -199,7 +208,7 @@ const steps = [
         </div>
 
         <div class="media-subsection reveal">
-          <div class="media-subheading"><span>04 / SELECCIÓN AUDIOVISUAL</span><p>Vídeo · Colección 02</p></div>
+          <div class="media-subheading"><span>04 / FORMATO HORIZONTAL</span><p>Vídeo horizontal</p></div>
           <div class="video-gallery video-gallery--horizontal" aria-label="Galería de vídeos horizontales">
             {horizontalVideos.map((video) => (
               <article class="video-card">
@@ -212,7 +221,7 @@ const steps = [
             ))}
           </div>
         </div>
-        <p class="gallery-note">4 VÍDEOS DISPONIBLES · REPRODUCCIÓN BAJO DEMANDA · CONTROLES DISPONIBLES</p>
+        <p class="gallery-note">10 VÍDEOS · AUTOPLAY SILENCIADO · BUCLE · CONTROLES DISPONIBLES</p>
       </section>
 
       <section class="services-section section-wrap" id="servicios">
@@ -229,20 +238,6 @@ const steps = [
                 <p>{service.text}</p>
               </div>
               <span class="service-editorial-arrow" aria-hidden="true">↗</span>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section class="process-section section-wrap" id="proceso">
-        <div class="section-heading reveal">
-          <div><p class="eyebrow">03 — CÓMO TRABAJAMOS</p><h2>De la visión<br /><em>a la realidad.</em></h2></div>
-          <p>Un proceso claro para convertir una buena idea en una experiencia visual coherente.</p>
-        </div>
-        <div class="process-editorial">
-          {steps.map((step) => (
-            <article class="process-editorial-card reveal">
-              <span>{step.number}</span><div><h3>{step.title}</h3><p>{step.text}</p></div>
             </article>
           ))}
         </div>
@@ -270,11 +265,6 @@ const steps = [
         </div>
       </section>
     </main>
-
-    <dialog class="photo-lightbox" aria-label="Visor de fotografía">
-      <button class="lightbox-close" type="button" aria-label="Cerrar fotografía">×</button>
-      <img src="" alt="" /><p class="lightbox-caption"></p>
-    </dialog>
 
     <footer class="site-footer">
       <div class="footer-top"><a class="footer-brand" href="#inicio">TBC <span>OUR COMPANY</span></a><p>CREATIVE & MULTIMEDIA STUDIO<br />GRAN CANARIA · SPAIN</p><div class="socials">
@@ -412,37 +402,18 @@ const steps = [
         }
       });
 
-      // Los vídeos cargan bajo demanda y se pausan al salir de pantalla.
+      // Los vídeos solo se reproducen mientras están visibles.
       const videoVisibility = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
-          if (!entry.isIntersecting) entry.target.pause();
+          const video = entry.target;
+          if (entry.isIntersecting) {
+            video.play().catch(() => {});
+          } else {
+            video.pause();
+          }
         });
-      }, { threshold: 0.15 });
+      }, { threshold: 0.35 });
       document.querySelectorAll('.video-card video').forEach((video) => videoVisibility.observe(video));
-
-      // Visor fotográfico accesible: ratón, teclado y cierre con Escape.
-      const lightbox = document.querySelector('.photo-lightbox');
-      const lightboxImage = lightbox?.querySelector('img');
-      const lightboxCaption = lightbox?.querySelector('.lightbox-caption');
-      const closeLightbox = () => lightbox?.close();
-      document.querySelectorAll('.photo-slide img').forEach((photo) => {
-        photo.tabIndex = 0;
-        photo.setAttribute('role', 'button');
-        photo.setAttribute('aria-label', 'Ampliar fotografía: ' + photo.alt);
-        const open = () => {
-          if (!lightbox || !lightboxImage) return;
-          lightboxImage.src = photo.currentSrc || photo.src;
-          lightboxImage.alt = photo.alt;
-          if (lightboxCaption) lightboxCaption.textContent = photo.alt;
-          lightbox.showModal();
-        };
-        photo.addEventListener('click', open);
-        photo.addEventListener('keydown', (event) => {
-          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); }
-        });
-      });
-      lightbox?.querySelector('.lightbox-close')?.addEventListener('click', closeLightbox);
-      lightbox?.addEventListener('click', (event) => { if (event.target === lightbox) closeLightbox(); });
 
       const observer = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
@@ -826,24 +797,5 @@ const steps = [
     .contact-section{padding:100px 22px}.footer-top{grid-template-columns:1fr}
   }
   @media(prefers-reduced-motion:reduce){.service-editorial-card,.service-editorial-arrow{transition:none}.service-editorial-card:hover .service-editorial-arrow{transform:none}}
-
-
-  /* Proceso creativo */
-  .process-section{border-top:1px solid var(--hairline);padding-top:var(--section-space);padding-bottom:var(--section-space)}
-  .process-editorial{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--hairline)}
-  .process-editorial-card{display:grid;grid-template-columns:42px minmax(0,1fr);gap:18px;padding:30px 24px 24px 0;border-bottom:1px solid var(--hairline)}
-  .process-editorial-card+.process-editorial-card{border-left:1px solid var(--hairline);padding-left:24px}
-  .process-editorial-card>span{font-size:10px;letter-spacing:.12em;color:var(--warm-bronze)}
-  .process-editorial-card h3{margin:0 0 12px;font-size:clamp(20px,2vw,28px);font-weight:400;letter-spacing:-.04em;color:var(--ivory)}
-  .process-editorial-card p{margin:0;max-width:34ch;color:#aeb8c4;font-size:13px;line-height:1.85}
-  /* Lightbox fotográfico */
-  .photo-slide img{cursor:zoom-in}
-  .photo-slide img:focus-visible{outline:2px solid var(--warm-bronze);outline-offset:-4px}
-  .photo-lightbox{position:fixed;inset:0;width:min(94vw,1400px);max-width:none;max-height:92svh;padding:clamp(16px,3vw,42px);border:1px solid rgba(238,233,226,.18);background:rgba(9,11,16,.97);color:var(--ivory)}
-  .photo-lightbox::backdrop{background:rgba(0,0,0,.88);backdrop-filter:blur(8px)}
-  .photo-lightbox img{display:block;width:100%;height:min(78svh,900px);object-fit:contain}
-  .photo-lightbox .lightbox-caption{margin:14px 0 0;color:#b9c1cb;font-size:11px;letter-spacing:.06em}
-  .lightbox-close{position:absolute;top:8px;right:8px;width:42px;height:42px;border:1px solid rgba(238,233,226,.35);background:#111923;color:var(--ivory);font-size:26px;cursor:pointer}
-  @media(max-width:700px){.process-editorial{grid-template-columns:1fr}.process-editorial-card,.process-editorial-card+.process-editorial-card{border-left:0;padding:24px 0;grid-template-columns:34px minmax(0,1fr)}.photo-lightbox{width:96vw;padding:16px}.photo-lightbox img{height:76svh}}
 
 </style>
