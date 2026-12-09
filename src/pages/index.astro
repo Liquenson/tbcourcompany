@@ -48,10 +48,10 @@ const steps = [
         <span></span><span></span>
       </button>
       <nav id="main-nav" class="main-nav" aria-label="Navegación principal">
-        <a href="#portfolio">Portfolio</a>
+        <a href="#portfolio">Proyectos</a>
         <a href="#fotografia">Fotografía</a>
-        <a href="#videografia">Videografía</a>
-        <a href="#contacto" class="nav-cta">Hablemos <span>↗</span></a>
+        <a href="#videografia">Vídeo</a>
+        <a href="#contacto" class="nav-cta">Contacto <span>↗</span></a>
       </nav>
     </header>
 
@@ -60,55 +60,28 @@ const steps = [
         <div class="hero-glow"></div>
         <div class="hero-content">
           <p class="eyebrow reveal"><span class="live-dot"></span> CREATIVE & MULTIMEDIA STUDIO · GRAN CANARIA</p>
-          <h1 class="reveal">Historias que merecen<br /><em>ser vistas.</em></h1>
-          <p class="hero-copy reveal">Fotografía y vídeo con mirada propia. Explora nuestro universo visual y descubre lo que podemos crear para tu marca.</p>
+          <h1 class="reveal">Creamos para<br /><em>ser vistos.</em></h1>
+          <p class="hero-copy reveal">Fotografía. Vídeo. Historias visuales.</p>
           <div class="hero-actions reveal">
             <a class="button button-light" href="#portfolio">Ver proyectos <span>↘</span></a>
             <a class="text-link" href="#contacto">Trabajemos juntos <span>↗</span></a>
           </div>
         </div>
-        <div class="hero-bottom"><span>INDEPENDENT CREATIVE STUDIO</span><a href="#estudio">DESCUBRE TBC <span>↓</span></a><span>28°07' N · 15°25' W</span></div>
+        <div class="hero-bottom"><span>INDEPENDENT CREATIVE STUDIO</span><a href="#portfolio">VER PROYECTOS <span>↓</span></a><span>28°07' N · 15°25' W</span></div>
       </section>
 
       <section class="intro section-wrap reveal" id="estudio">
-        <p class="eyebrow">01 / QUIÉNES SOMOS</p>
+        <p class="eyebrow">TBC OUR COMPANY · GRAN CANARIA</p>
         <div class="intro-copy">
-          <h2>Creatividad con<br /><span>intención y carácter.</span></h2>
-          <p>TBC Our Company es un estudio creativo y multimedia enfocado en conectar ideas con imágenes. Unimos diseño, fotografía, vídeo y cultura digital para desarrollar una comunicación visual clara, cuidada y auténtica.</p>
-          <a class="text-link" href="#contacto">Conoce lo que podemos crear <span>↗</span></a>
-        </div>
-      </section>
-
-      <section class="services section-wrap" id="servicios">
-        <div class="section-heading reveal">
-          <div><p class="eyebrow">02 / LO QUE HACEMOS</p><h2>Un universo.<br /><em>Muchas formas de crear.</em></h2></div>
-          <p>Soluciones creativas para construir, expresar y hacer crecer tu presencia visual.</p>
-        </div>
-        <div class="service-grid">
-          {services.map((service) => (
-            <article class="service-card reveal">
-              <span class="service-number">{service.number}</span>
-              <div class="service-mark" aria-hidden="true">{service.number === '01' ? '✳' : service.number === '02' ? '◉' : service.number === '03' ? '▶' : '↗'}</div>
-              <h3>{service.title}</h3>
-              <p>{service.text}</p>
-              <a href="#contacto" aria-label={`Consultar servicio de ${service.title}`}>Consultar servicio <span>↗</span></a>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section class="manifesto">
-        <div class="manifesto-inner reveal">
-          <p class="eyebrow">THE CREATIVE POINT OF VIEW</p>
-          <p class="manifesto-line">No se trata solo de<br />estar presentes. <em>Se trata<br />de dejar huella.</em></p>
-          <span>TBC OUR COMPANY — CREATIVE & MULTIMEDIA STUDIO</span>
+          <h2>Imágenes que<br /><span>hablan por sí solas.</span></h2>
+          <p>Fotografía y vídeo para contar historias, expresar ideas y crear conexiones.</p>
         </div>
       </section>
 
       <section class="portfolio section-wrap" id="portfolio">
         <div class="section-heading reveal">
-          <div><p class="eyebrow">03 / PORTFOLIO</p><h2>Una mirada.<br /><em>Mil historias.</em></h2></div>
-          <p>Una selección de fotografía y piezas audiovisuales. Cada imagen cuenta una historia; cada proyecto, una nueva forma de mirar.</p>
+          <div><p class="eyebrow">PROYECTOS SELECCIONADOS</p><h2>Hecho para<br /><em>sentirse.</em></h2></div>
+          <p>Una selección de nuestro universo visual.</p>
         </div>
         <div class="showreel reveal" aria-label="Carrusel de proyectos destacados">
           <div class="showreel-track">
@@ -135,8 +108,8 @@ const steps = [
 
       <section class="gallery-section section-wrap" id="fotografia">
         <div class="section-heading reveal">
-          <div><p class="eyebrow">04 / FOTOGRAFÍA</p><h2>Detener el tiempo.<br /><em>Capturar emociones.</em></h2></div>
-          <p>Fotografía urbana, paisajes, retratos, lifestyle y detalles que transforman momentos en imágenes memorables.</p>
+          <div><p class="eyebrow">FOTOGRAFÍA</p><h2>Un instante.<br /><em>Para siempre.</em></h2></div>
+          <p>Urbana · Paisajes · Retrato · Lifestyle</p>
         </div>
         <div class="photo-gallery">
           <figure class="gallery-card gallery-tall reveal"><img src="/images/portfolio/photo-01.jpg" alt="Fotografía de paisaje de TBC Studio" loading="lazy" /><figcaption>01 — LANDSCAPE & PLACES</figcaption></figure>
@@ -147,8 +120,8 @@ const steps = [
 
       <section class="gallery-section video-section section-wrap" id="videografia">
         <div class="section-heading reveal">
-          <div><p class="eyebrow">05 / VIDEOGRAFÍA</p><h2>El movimiento<br /><em>también emociona.</em></h2></div>
-          <p>Reels, videoclips, piezas promocionales y narrativas audiovisuales creadas para conectar con el público.</p>
+          <div><p class="eyebrow">VIDEOGRAFÍA</p><h2>Ideas en<br /><em>movimiento.</em></h2></div>
+          <p>Producción audiovisual · Reels · Videoclips · Branded content</p>
         </div>
         <div class="video-feature reveal">
           <img src="/images/portfolio/video-cover-01.jpg" alt="Portada de una producción audiovisual de TBC Studio" loading="lazy" />
@@ -158,34 +131,11 @@ const steps = [
         <p class="gallery-note">PRÓXIMAMENTE · SHOWREEL AUDIOVISUAL</p>
       </section>
 
-      <section class="process section-wrap" id="proceso">
-        <div class="section-heading reveal">
-          <div><p class="eyebrow">04 / CÓMO TRABAJAMOS</p><h2>De la idea<br /><em>al impacto.</em></h2></div>
-          <p>Un proceso cercano y colaborativo, con atención al detalle en cada etapa.</p>
-        </div>
-        <div class="process-list">
-          {steps.map((step) => <article class="process-item reveal"><span>{step.number}</span><h3>{step.title}</h3><p>{step.text}</p></article>)}
-        </div>
-      </section>
-
-      <section class="faq section-wrap" id="faq">
-        <div class="section-heading reveal">
-          <div><p class="eyebrow">05 / PREGUNTAS FRECUENTES</p><h2>Antes de<br /><em>empezar.</em></h2></div>
-          <p>Algunas respuestas para dar el primer paso con claridad.</p>
-        </div>
-        <div class="faq-list">
-          <details class="faq-item reveal"><summary>¿Qué tipo de proyectos realizáis?<span>+</span></summary><p>Trabajamos en identidad visual, diseño gráfico, fotografía, vídeo y contenido digital para marcas y proyectos.</p></details>
-          <details class="faq-item reveal"><summary>¿Cómo puedo solicitar un presupuesto?<span>+</span></summary><p>Cuéntanos qué necesitas mediante el formulario de contacto. Revisaremos tu solicitud y podremos concretar los siguientes pasos.</p></details>
-          <details class="faq-item reveal"><summary>¿Trabajáis con clientes fuera de Gran Canaria?<span>+</span></summary><p>Podemos valorar proyectos de forma remota. La disponibilidad y el alcance se confirman según cada propuesta.</p></details>
-          <details class="faq-item reveal"><summary>¿Puedo contratar un servicio personalizado?<span>+</span></summary><p>Sí. Podemos estudiar una propuesta adaptada a los objetivos, necesidades y alcance de tu proyecto.</p></details>
-        </div>
-      </section>
-
       <section class="contact-section" id="contacto">
         <div class="contact-inner reveal">
-          <p class="eyebrow">05 / EMPECEMOS ALGO</p>
-          <h2>Tu próxima idea<br /><em>empieza aquí.</em></h2>
-          <p>Cuéntanos qué tienes en mente. Nos encantará conocer tu proyecto.</p>
+          <p class="eyebrow">¿TIENES UNA IDEA?</p>
+          <h2>Hagámosla<br /><em>visible.</em></h2>
+          <p>Cuéntanos qué quieres crear.</p>
           <form class="inquiry-form" id="inquiry-form">
             <label>Tu nombre<input name="name" autocomplete="name" required placeholder="Nombre y apellidos" /></label>
             <label>Tu email<input name="email" type="email" autocomplete="email" required placeholder="nombre@empresa.com" /></label>
@@ -315,6 +265,7 @@ const steps = [
   .section-wrap{padding:140px clamp(24px,11vw,170px)}.intro{display:grid;grid-template-columns:1fr 2fr;gap:8%;border-bottom:1px solid #252a26}.intro h2,.section-heading h2{font-size:clamp(38px,5.4vw,70px);letter-spacing:-.065em;line-height:1.03;font-weight:500;margin:0 0 26px}.intro h2 span{color:#87968a}.intro-copy>p{max-width:610px;color:#a8b0a9;line-height:1.9;font-size:14px;margin:0 0 25px}.intro .text-link{display:inline-block}
   .services{padding-top:120px}.section-heading{display:flex;justify-content:space-between;align-items:end;gap:40px;margin-bottom:58px}.section-heading>p{max-width:300px;color:#9da69e;font-size:13px;line-height:1.8;margin:0 0 8px}.section-heading h2{margin-top:24px}.service-grid{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #303631;border-bottom:1px solid #303631}.service-card{min-height:300px;padding:28px 23px 26px 0;border-right:1px solid #303631;display:flex;flex-direction:column;align-items:flex-start;transition:background .7s ease,padding .7s cubic-bezier(.2,.75,.25,1)}.service-card:not(:first-child){padding-left:23px}.service-card:last-child{border-right:0}.service-card:hover{background:linear-gradient(150deg,rgba(157,185,160,.07),transparent);padding-top:20px}.service-number{font-size:9px;color:#849087;letter-spacing:.12em}.service-mark{font-size:29px;color:#a6b8a8;margin:34px 0 20px}.service-card h3{font-size:17px;font-weight:500;margin:0 0 12px}.service-card p{font-size:11px;line-height:1.8;color:#9da69e;margin:0 0 24px}.service-card>a{margin-top:auto;font-size:10px;text-decoration:none;color:#dfe4df}.service-card>a span{color:#a6b8a8;margin-left:8px}
   .manifesto{padding:120px 24px;text-align:center;background:radial-gradient(ellipse at 50% 50%,rgba(73,104,84,.17),transparent 65%),#0d100e;border-top:1px solid #202722;border-bottom:1px solid #202722}.manifesto-line{font-size:clamp(40px,7vw,86px);line-height:1.04;letter-spacing:-.07em;margin:40px 0}.manifesto-inner>span{font-size:8px;letter-spacing:.18em;color:#788279}
+  .discipline-strip{padding:24px clamp(24px,11vw,170px);display:flex;justify-content:space-between;align-items:center;gap:18px;border-top:1px solid #252a26;border-bottom:1px solid #252a26;color:#aeb8af;font-size:9px;letter-spacing:.16em}.discipline-strip i{font-style:normal;color:#a6b8a8}.section-heading{margin-bottom:36px}.gallery-section{padding-top:65px}.contact-section{padding-top:85px;padding-bottom:90px}
   .portfolio{padding-top:120px}.showreel{position:relative;overflow:hidden;background:#121814;border:1px solid #29332b}.showreel-track{display:flex;transition:transform 1s cubic-bezier(.2,.75,.25,1);will-change:transform}.showreel-slide{position:relative;flex:0 0 100%;height:clamp(420px,57vw,690px);overflow:hidden;background:radial-gradient(ellipse at 70% 40%,#526c58,#1a251e 48%,#0b100d)}.showreel-slide:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,8,6,.82),rgba(5,8,6,.2) 70%),linear-gradient(0deg,rgba(5,8,6,.55),transparent 55%)}.showreel-slide img,.gallery-card img,.video-feature>img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;transition:transform 1.4s cubic-bezier(.2,.75,.25,1)}.showreel-slide:hover img,.gallery-card:hover img{transform:scale(1.035)}.slide-caption{position:absolute;z-index:1;left:clamp(25px,7vw,90px);top:50%;transform:translateY(-42%)}.slide-caption>span,.video-overlay>span{font-size:9px;letter-spacing:.2em;color:#d0d9d0}.slide-caption h3,.video-overlay h3{font-size:clamp(45px,7vw,86px);line-height:.98;letter-spacing:-.07em;font-weight:500;margin:26px 0}.slide-caption h3 em,.video-overlay h3 em{font-family:Georgia,serif;font-weight:400;color:#c0d0c0}.slide-caption a,.video-overlay a{font-size:11px;text-decoration:none;color:#f1f3ef;border-bottom:1px solid #a6b8a8;padding-bottom:9px}.showreel-controls{position:absolute;z-index:2;bottom:25px;left:clamp(25px,7vw,90px);right:clamp(25px,7vw,90px);display:flex;align-items:center;justify-content:space-between}.showreel-count{font-size:10px;letter-spacing:.12em;color:#c1c9c1}.showreel-count b{color:#fff}.showreel-buttons{display:flex;gap:8px}.showreel-buttons button{width:42px;height:42px;border:1px solid rgba(255,255,255,.55);border-radius:50%;background:rgba(8,9,9,.2);color:white;font-size:17px;cursor:pointer;transition:background .3s,color .3s}.showreel-buttons button:hover{background:#f1f3ef;color:#111}.showreel-progress{height:2px;background:#354038}.showreel-progress span{display:block;width:33.333%;height:100%;background:#c5d3c5;transition:width .5s ease}.gallery-section{padding-top:85px}.photo-gallery{display:grid;grid-template-columns:1.2fr 1fr 1fr;grid-template-rows:250px;gap:14px}.gallery-card{position:relative;min-height:250px;margin:0;overflow:hidden;background:linear-gradient(135deg,#35483a,#111713)}.gallery-tall{grid-row:span 2;min-height:514px}.gallery-card:after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.7))}.gallery-card figcaption{position:absolute;z-index:1;bottom:18px;left:18px;font-size:8px;letter-spacing:.15em;color:#f0f3ef}.video-section{padding-top:80px}.video-feature{height:clamp(350px,48vw,590px);position:relative;overflow:hidden;background:radial-gradient(ellipse at 65% 40%,#536b6e,#142021 55%,#090d0d)}.video-feature:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,8,8,.78),transparent 85%)}.video-overlay{position:absolute;z-index:1;left:clamp(24px,7vw,90px);top:50%;transform:translateY(-50%)}.video-overlay h3{font-size:clamp(42px,6vw,76px)}.play-mark{position:absolute;z-index:2;right:8%;top:50%;transform:translateY(-50%);width:74px;height:74px;border:1px solid rgba(255,255,255,.7);border-radius:50%;display:grid;place-items:center;padding-left:4px;color:#fff}.gallery-note{font-size:8px;letter-spacing:.16em;color:#778078;margin-top:18px}
   .portfolio-filters{display:flex;flex-wrap:wrap;gap:9px;margin:-24px 0 28px}.filter-button{border:1px solid #39423b;border-radius:30px;background:transparent;color:#aeb8af;padding:10px 16px;font:inherit;font-size:10px;cursor:pointer;transition:background .5s ease,color .5s ease,border-color .5s ease}.filter-button:hover,.filter-button.is-active{background:#e9eee8;color:#101511;border-color:#e9eee8}.work-tile[hidden]{display:none}.work-grid{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:14px}.work-tile{min-height:330px;padding:24px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.08);background-color:#171e19}.work-tile:before{content:"";position:absolute;inset:0;opacity:.8;transition:transform 1.4s cubic-bezier(.2,.75,.25,1)}.work-tile:hover:before{transform:scale(1.08)}.work-one:before{background:radial-gradient(circle at 70% 30%,rgba(172,194,167,.5),transparent 27%),linear-gradient(135deg,#25372d,#101512 65%)}.work-two:before{background:radial-gradient(ellipse at 50% 40%,rgba(175,160,137,.42),transparent 34%),linear-gradient(145deg,#353027,#131613 75%)}.work-three:before{background:radial-gradient(circle at 55% 40%,rgba(110,139,145,.45),transparent 30%),linear-gradient(145deg,#1d3032,#101514 75%)}.work-tile>*{position:relative;z-index:1}.work-tile>span{font-size:8px;letter-spacing:.16em;color:#d1d8d1}.work-tile div{display:flex;flex-direction:column;gap:7px}.work-tile b{font-size:26px;font-weight:500;letter-spacing:-.04em}.work-tile small{font-size:10px;color:#b2bcb3}.work-note{font-size:8px;letter-spacing:.16em;color:#778078;margin-top:20px}
   .process{padding-top:60px}.process-list{border-top:1px solid #303631}.process-item{display:grid;grid-template-columns:70px 1fr 1.2fr;gap:30px;align-items:center;padding:27px 0;border-bottom:1px solid #303631}.process-item>span{font-size:10px;color:#9eae9f}.process-item h3{font-size:19px;font-weight:500;margin:0}.process-item p{font-size:12px;line-height:1.7;color:#9da69e;margin:0}
@@ -323,6 +274,6 @@ const steps = [
   .reveal{opacity:1;transform:none;filter:none}.js .reveal{opacity:0;transform:translate3d(0,30px,0);filter:blur(5px);transition:opacity 1.15s cubic-bezier(.2,.75,.25,1),transform 1.4s cubic-bezier(.2,.75,.25,1),filter 1.4s ease}.js .reveal.is-visible{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
   @keyframes glow-drift{from{transform:translate3d(-18px,-10px,0) scale(.96)}to{transform:translate3d(18px,16px,0) scale(1.06)}}
   @media(max-width:900px){.photo-gallery{grid-template-columns:1fr 1fr;grid-template-rows:220px 220px}.gallery-tall{grid-row:span 2}.gallery-card{min-height:220px}.section-wrap{padding:100px 7vw}.service-grid{grid-template-columns:repeat(2,1fr)}.service-card:nth-child(2){border-right:0}.service-card:nth-child(3){padding-left:0;border-top:1px solid #303631}.service-card:nth-child(4){border-top:1px solid #303631}.work-grid{grid-template-columns:1fr 1fr}.work-three{grid-column:span 2}.intro{grid-template-columns:1fr;gap:35px}.footer-top{grid-template-columns:1fr 1fr}.socials{grid-column:span 2;justify-content:flex-start}}
-  @media(max-width:620px){.showreel-slide{height:510px}.slide-caption{left:25px;right:20px}.slide-caption h3{font-size:52px}.showreel-controls{left:25px;right:25px;bottom:18px}.photo-gallery{grid-template-columns:1fr;grid-template-rows:300px 240px 240px}.gallery-tall{grid-row:auto;min-height:300px}.gallery-card{min-height:240px}.video-feature{height:440px}.play-mark{right:25px;width:54px;height:54px}.portfolio-filters{margin-top:-15px}.inquiry-form .button{width:100%;justify-content:space-between}.site-header{height:70px}.wordmark img{width:35px;height:35px}.menu-toggle{display:flex;width:42px;height:42px;border:1px solid #3b443d;border-radius:50%;background:transparent;flex-direction:column;align-items:center;justify-content:center;gap:5px}.menu-toggle span{width:15px;height:1px;background:#f2f4f1}.main-nav{display:none;position:absolute;top:69px;left:0;right:0;padding:24px;background:#0d110e;border-bottom:1px solid #29302a;flex-direction:column;align-items:stretch;gap:22px}.main-nav.is-open{display:flex}.main-nav .nav-cta{text-align:center}.hero{min-height:760px;padding:130px 25px 100px}.hero h1{font-size:clamp(48px,13vw,70px)}.hero-actions{align-items:flex-start;flex-direction:column;gap:22px}.hero-bottom{left:22px;right:22px;bottom:22px;font-size:7px}.hero-bottom span:last-child{display:none}.section-wrap{padding:85px 24px}.section-heading{display:block}.section-heading>p{margin-top:22px}.intro h2,.section-heading h2{font-size:48px}.service-grid{grid-template-columns:1fr}.service-card,.service-card:not(:first-child),.service-card:nth-child(3),.service-card:nth-child(4){padding:25px 0;min-height:245px;border-right:0;border-top:1px solid #303631}.service-card:first-child{border-top:0}.service-mark{margin:23px 0 15px}.manifesto{padding:90px 20px}.manifesto-line{font-size:clamp(40px,11vw,58px)}.work-grid{grid-template-columns:1fr}.work-three{grid-column:auto}.work-tile{min-height:270px}.process{padding-top:30px}.process-item{grid-template-columns:38px 1fr;gap:12px}.process-item p{grid-column:2}.contact-section{padding:95px 22px}.contact-inner h2{font-size:56px}.footer-top{grid-template-columns:1fr;gap:25px}.socials{grid-column:auto;justify-content:flex-start}.footer-bottom{gap:15px;flex-wrap:wrap}.footer-bottom span:last-child{display:none}}
+  @media(max-width:620px){.discipline-strip{padding:22px 24px;justify-content:center;flex-wrap:wrap;gap:10px 14px;font-size:8px}.discipline-strip i:nth-of-type(3){display:none}.showreel-slide{height:510px}.slide-caption{left:25px;right:20px}.slide-caption h3{font-size:52px}.showreel-controls{left:25px;right:25px;bottom:18px}.photo-gallery{grid-template-columns:1fr;grid-template-rows:300px 240px 240px}.gallery-tall{grid-row:auto;min-height:300px}.gallery-card{min-height:240px}.video-feature{height:440px}.play-mark{right:25px;width:54px;height:54px}.portfolio-filters{margin-top:-15px}.inquiry-form .button{width:100%;justify-content:space-between}.site-header{height:70px}.wordmark img{width:35px;height:35px}.menu-toggle{display:flex;width:42px;height:42px;border:1px solid #3b443d;border-radius:50%;background:transparent;flex-direction:column;align-items:center;justify-content:center;gap:5px}.menu-toggle span{width:15px;height:1px;background:#f2f4f1}.main-nav{display:none;position:absolute;top:69px;left:0;right:0;padding:24px;background:#0d110e;border-bottom:1px solid #29302a;flex-direction:column;align-items:stretch;gap:22px}.main-nav.is-open{display:flex}.main-nav .nav-cta{text-align:center}.hero{min-height:760px;padding:130px 25px 100px}.hero h1{font-size:clamp(48px,13vw,70px)}.hero-actions{align-items:flex-start;flex-direction:column;gap:22px}.hero-bottom{left:22px;right:22px;bottom:22px;font-size:7px}.hero-bottom span:last-child{display:none}.section-wrap{padding:85px 24px}.section-heading{display:block}.section-heading>p{margin-top:22px}.intro h2,.section-heading h2{font-size:48px}.service-grid{grid-template-columns:1fr}.service-card,.service-card:not(:first-child),.service-card:nth-child(3),.service-card:nth-child(4){padding:25px 0;min-height:245px;border-right:0;border-top:1px solid #303631}.service-card:first-child{border-top:0}.service-mark{margin:23px 0 15px}.manifesto{padding:90px 20px}.manifesto-line{font-size:clamp(40px,11vw,58px)}.work-grid{grid-template-columns:1fr}.work-three{grid-column:auto}.work-tile{min-height:270px}.process{padding-top:30px}.process-item{grid-template-columns:38px 1fr;gap:12px}.process-item p{grid-column:2}.contact-section{padding:95px 22px}.contact-inner h2{font-size:56px}.footer-top{grid-template-columns:1fr;gap:25px}.socials{grid-column:auto;justify-content:flex-start}.footer-bottom{gap:15px;flex-wrap:wrap}.footer-bottom span:last-child{display:none}}
   @media(prefers-reduced-motion:reduce){:global(html){scroll-behavior:auto}.hero-glow{animation:none}.reveal{opacity:1;transform:none;filter:none;transition:none}.button,.socials a{transition:none}}
 </style>
