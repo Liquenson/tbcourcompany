@@ -7,6 +7,22 @@ const facebookUrl = 'https://www.facebook.com/Cheosmoke/';
 const tiktokUrl = 'https://www.tiktok.com/@tbcourcompany';
 const xUrl = 'https://x.com/ambrosiavisual?s=11';
 const contactEmail = 'tbcourcompanystudio@gmail.com';
+const photographs = [
+  { src: '/galeria/fotografias/_A740739.webp', label: '01 — FOTOGRAFÍA' },
+  { src: '/galeria/fotografias/_A740740.webp', label: '02 — FOTOGRAFÍA' },
+  { src: '/galeria/fotografias/_A740766-2.webp', label: '03 — FOTOGRAFÍA' },
+  { src: '/galeria/fotografias/_A741740.webp', label: '04 — FOTOGRAFÍA' },
+  { src: '/galeria/fotografias/ball1.webp', label: '05 — FOTOGRAFÍA' },
+  { src: '/galeria/fotografias/ball2.webp', label: '06 — FOTOGRAFÍA' },
+  { src: '/galeria/fotografias/bñnew1.webp', label: '07 — FOTOGRAFÍA' },
+  { src: '/galeria/fotografias/color2.webp', label: '08 — FOTOGRAFÍA' },
+];
+const videos = [
+  { src: '/galeria/videos/ASADERO.mp4', title: 'ASADERO' },
+  { src: '/galeria/videos/SLOW111.mp4', title: 'SLOW111' },
+  { src: '/galeria/videos/TAMRONOLAS.mp4', title: 'TAMRONOLAS' },
+  { src: '/galeria/videos/slow50-4k.mp4', title: 'SLOW50 · 4K' },
+];
 const services = [
   { number: '01', title: 'Branding & diseño', text: 'Identidad visual, dirección creativa y piezas gráficas que construyen una marca reconocible.' },
   { number: '02', title: 'Fotografía', text: 'Fotografía de producto, espacios, lifestyle y contenido visual con intención.' },
@@ -86,15 +102,15 @@ const steps = [
         <div class="showreel reveal" aria-label="Carrusel de proyectos destacados">
           <div class="showreel-track">
             <article class="showreel-slide slide-photo" data-media-frame>
-              <img class="adaptive-media" src="/images/portfolio/featured/featured-01.jpg" alt="Proyecto fotográfico destacado de TBC Our Company" loading="eager" />
+              <img class="adaptive-media" src="/galeria/fotografias/_A740739.webp" alt="Proyecto fotográfico destacado de TBC Our Company" loading="eager" />
               <div class="slide-caption"><span>01 / FOTOGRAFÍA</span><h3>La fuerza de<br /><em>un instante.</em></h3><a href="#fotografia">Explorar fotografía ↗</a></div>
             </article>
             <article class="showreel-slide slide-video" data-media-frame>
-              <img class="adaptive-media" src="/images/portfolio/featured/featured-02.jpg" alt="Proyecto audiovisual destacado de TBC Our Company" loading="lazy" />
+              <img class="adaptive-media" src="/galeria/fotografias/_A740740.webp" alt="Proyecto audiovisual destacado de TBC Our Company" loading="lazy" />
               <div class="slide-caption"><span>02 / VIDEOGRAFÍA</span><h3>Imágenes que<br /><em>cobran vida.</em></h3><a href="#videografia">Explorar vídeo ↗</a></div>
             </article>
             <article class="showreel-slide slide-creative" data-media-frame>
-              <img class="adaptive-media" src="/images/portfolio/featured/featured-03.jpg" alt="Proyecto creativo y visual de TBC Our Company" loading="lazy" />
+              <img class="adaptive-media" src="/galeria/fotografias/_A740766-2.webp" alt="Proyecto creativo y visual de TBC Our Company" loading="lazy" />
               <div class="slide-caption"><span>03 / VISUAL STORIES</span><h3>Creatividad<br /><em>sin límites.</em></h3><a href="#contacto">Crear un proyecto ↗</a></div>
             </article>
           </div>
@@ -111,11 +127,15 @@ const steps = [
           <div><p class="eyebrow">FOTOGRAFÍA</p><h2>Un instante.<br /><em>Para siempre.</em></h2></div>
           <p>Urbana · Paisajes · Retrato · Lifestyle</p>
         </div>
-        <div class="photo-gallery">
-          <figure class="gallery-card gallery-tall reveal"><img class="adaptive-media" src="/images/portfolio/landscapes/photo-01.jpg" alt="Fotografía de paisaje de TBC Studio" loading="lazy" /><figcaption>01 — LANDSCAPE & PLACES</figcaption></figure>
-          <figure class="gallery-card reveal"><img class="adaptive-media" src="/images/portfolio/urban/photo-02.jpg" alt="Fotografía urbana de TBC Studio" loading="lazy" /><figcaption>02 — URBAN STORIES</figcaption></figure>
-          <figure class="gallery-card reveal"><img class="adaptive-media" src="/images/portfolio/portraits/photo-03.jpg" alt="Fotografía de estilo de vida de TBC Studio" loading="lazy" /><figcaption>03 — LIFESTYLE</figcaption></figure>
+        <div class="photo-gallery" aria-label="Galería de fotografías">
+          {photographs.map((photo) => (
+            <figure class="gallery-card reveal">
+              <img src={photo.src} alt={photo.label + ' de TBC Studio'} loading="lazy" />
+              <figcaption>{photo.label}</figcaption>
+            </figure>
+          ))}
         </div>
+        <p class="gallery-note">OCHO FOTOGRAFÍAS · DESLIZA PARA EXPLORAR</p>
       </section>
 
       <section class="gallery-section video-section section-wrap" id="videografia">
@@ -123,14 +143,18 @@ const steps = [
           <div><p class="eyebrow">VIDEOGRAFÍA</p><h2>Ideas en<br /><em>movimiento.</em></h2></div>
           <p>Producción audiovisual · Reels · Videoclips · Branded content</p>
         </div>
-        <div class="video-feature reveal">
-          <video controls playsinline preload="metadata" poster="/images/portfolio/featured/video-cover-01.jpg" aria-label="Showreel de TBC Our Company">
-            <source src="/videos/showreel.mp4" type="video/mp4" />
-            Tu navegador no puede reproducir este vídeo.
-          </video>
-          <div class="video-overlay"><span>VIDEO PRODUCTION · TBC STUDIO</span><h3>Historias en<br /><em>movimiento.</em></h3></div>
+        <div class="video-gallery" aria-label="Galería de vídeos">
+          {videos.map((video) => (
+            <article class="video-card reveal">
+              <video controls playsinline preload="metadata" aria-label={'Vídeo ' + video.title}>
+                <source src={video.src} type="video/mp4" />
+                Tu navegador no puede reproducir este vídeo.
+              </video>
+              <h3>{video.title}</h3>
+            </article>
+          ))}
         </div>
-        <p class="gallery-note">SHOWREEL · FORMATO ORIGINAL ADAPTABLE</p>
+        <p class="gallery-note">CUATRO VÍDEOS · REPRODUCCIÓN INDIVIDUAL · FORMATO ORIGINAL</p>
       </section>
 
       <section class="contact-section" id="contacto">
@@ -408,5 +432,22 @@ const steps = [
   .hero-bottom a{color:var(--warm-bronze)}
   .menu-toggle{border-color:var(--steel-blue)}.menu-toggle span{background:var(--ivory)}
   @media(max-width:620px){.main-nav{background:var(--night-blue);border-bottom-color:rgba(93,111,137,.35)}}
+
+
+  /* Galerías multimedia reales: desplazamiento horizontal y proporción original */
+  .photo-gallery,.video-gallery{display:flex;gap:18px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 22px;scroll-snap-type:x mandatory;scrollbar-color:var(--steel-blue) transparent;scrollbar-width:thin}
+  .photo-gallery .gallery-card{flex:0 0 clamp(230px,31vw,420px);scroll-snap-align:start}
+  .photo-gallery .gallery-card img{width:100%;height:auto;max-height:76svh;object-fit:contain}
+  .photo-gallery .gallery-card figcaption{bottom:14px;left:14px}
+  .video-gallery{align-items:flex-start}
+  .video-card{flex:0 0 clamp(280px,54vw,760px);min-width:0;scroll-snap-align:start;background:#0d131d;border:1px solid rgba(93,111,137,.28);padding:10px}
+  .video-card video{display:block;width:100%;height:auto;max-height:72svh;object-fit:contain;background:#090b10}
+  .video-card h3{margin:14px 4px 5px;color:var(--ivory);font-size:10px;font-weight:500;letter-spacing:.16em}
+  @media(max-width:620px){
+    .photo-gallery{gap:12px}
+    .photo-gallery .gallery-card{flex-basis:82vw}
+    .video-gallery{gap:12px}
+    .video-card{flex-basis:88vw;padding:7px}
+  }
 
 </style>
