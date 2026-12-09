@@ -7,21 +7,39 @@ const facebookUrl = 'https://www.facebook.com/Cheosmoke/';
 const tiktokUrl = 'https://www.tiktok.com/@tbcourcompany';
 const xUrl = 'https://x.com/ambrosiavisual?s=11';
 const contactEmail = 'tbcourcompanystudio@gmail.com';
-const photographs = [
-  { src: '/galeria/fotografias/_A740739.webp', label: '01 — FOTOGRAFÍA' },
-  { src: '/galeria/fotografias/_A740740.webp', label: '02 — FOTOGRAFÍA' },
-  { src: '/galeria/fotografias/_A740766-2.webp', label: '03 — FOTOGRAFÍA' },
-  { src: '/galeria/fotografias/_A741740.webp', label: '04 — FOTOGRAFÍA' },
-  { src: '/galeria/fotografias/ball1.webp', label: '05 — FOTOGRAFÍA' },
-  { src: '/galeria/fotografias/ball2.webp', label: '06 — FOTOGRAFÍA' },
-  { src: '/galeria/fotografias/bñnew1.webp', label: '07 — FOTOGRAFÍA' },
-  { src: '/galeria/fotografias/color2.webp', label: '08 — FOTOGRAFÍA' },
+const verticalPhotographs = [
+  { src: '/galeria/fotografias/vertical/416EFDCE-6E07-4DCD-9517-7FCFB3A2E8BB.webp', label: '01 — VERTICAL' },
+  { src: '/galeria/fotografias/vertical/TESTROJONARANJA2.webp', label: '02 — VERTICAL' },
+  { src: '/galeria/fotografias/vertical/_A740065.webp', label: '03 — VERTICAL' },
+  { src: '/galeria/fotografias/vertical/_A740362 (1).webp', label: '04 — VERTICAL' },
+  { src: '/galeria/fotografias/vertical/_A740739.webp', label: '05 — VERTICAL' },
+  { src: '/galeria/fotografias/vertical/_A740766-2.webp', label: '06 — VERTICAL' },
+  { src: '/galeria/fotografias/vertical/_A748444.webp', label: '07 — VERTICAL' },
+  { src: '/galeria/fotografias/vertical/_A748597.webp', label: '08 — VERTICAL' },
+  { src: '/galeria/fotografias/vertical/ball2.webp', label: '09 — VERTICAL' },
 ];
-const videos = [
-  { src: '/galeria/videos/ASADERO.mp4', title: 'ASADERO' },
-  { src: '/galeria/videos/SLOW111.mp4', title: 'SLOW111' },
-  { src: '/galeria/videos/TAMRONOLAS.mp4', title: 'TAMRONOLAS' },
-  { src: '/galeria/videos/slow50-4k.mp4', title: 'SLOW50 · 4K' },
+const horizontalPhotographs = [
+  { src: '/galeria/fotografias/horizontal/_A746438.webp', label: '01 — HORIZONTAL' },
+  { src: '/galeria/fotografias/horizontal/_A747927-2.webp', label: '02 — HORIZONTAL' },
+  { src: '/galeria/fotografias/horizontal/_A748475.webp', label: '03 — HORIZONTAL' },
+  { src: '/galeria/fotografias/horizontal/_A748563 (1).webp', label: '04 — HORIZONTAL' },
+  { src: '/galeria/fotografias/horizontal/_A748835.webp', label: '05 — HORIZONTAL' },
+  { src: '/galeria/fotografias/horizontal/_A749106-2.webp', label: '06 — HORIZONTAL' },
+  { src: '/galeria/fotografias/horizontal/_A749876.webp', label: '07 — HORIZONTAL' },
+];
+const verticalVideos = [
+  { src: '/galeria/videos/vertical/ASADERO.mp4', title: 'ASADERO' },
+  { src: '/galeria/videos/vertical/RECOMENDABLE.mp4', title: 'RECOMENDABLE' },
+  { src: '/galeria/videos/vertical/SET STU.mp4', title: 'SET STU' },
+  { src: '/galeria/videos/vertical/Sin títulosinefectos.mp4', title: 'SIN TÍTULO · SIN EFECTOS' },
+  { src: '/galeria/videos/vertical/smokee.mp4', title: 'SMOKEE' },
+  { src: '/galeria/videos/vertical/you2.mp4', title: 'YOU2' },
+];
+const horizontalVideos = [
+  { src: '/galeria/videos/horizontal/SLOW111.mp4', title: 'SLOW111' },
+  { src: '/galeria/videos/horizontal/TAMRONOLAS.mp4', title: 'TAMRONOLAS' },
+  { src: '/galeria/videos/horizontal/slow50-4k.mp4', title: 'SLOW50 · 4K' },
+  { src: '/galeria/videos/horizontal/suave.mp4', title: 'SUAVE' },
 ];
 const services = [
   { number: '01', title: 'Branding & diseño', text: 'Identidad visual, dirección creativa y piezas gráficas que construyen una marca reconocible.' },
@@ -127,15 +145,43 @@ const steps = [
           <div><p class="eyebrow">FOTOGRAFÍA</p><h2>Un instante.<br /><em>Para siempre.</em></h2></div>
           <p>Urbana · Paisajes · Retrato · Lifestyle</p>
         </div>
-        <div class="photo-gallery" aria-label="Galería de fotografías">
-          {photographs.map((photo) => (
-            <figure class="gallery-card reveal">
-              <img src={photo.src} alt={photo.label + ' de TBC Studio'} loading="lazy" />
-              <figcaption>{photo.label}</figcaption>
-            </figure>
-          ))}
+
+        <div class="media-subsection reveal">
+          <div class="media-subheading"><span>01 / FORMATO VERTICAL</span><p>Fotografía vertical</p></div>
+          <div class="photo-slideshow slideshow--vertical" data-slideshow aria-label="Presentación automática de fotografía vertical">
+            {verticalPhotographs.map((photo, index) => (
+              <figure class:list={['photo-slide', index === 0 && 'is-active']}>
+                <img src={photo.src} alt={photo.label + ' de TBC Studio'} loading={index === 0 ? 'eager' : 'lazy'} />
+                <figcaption>{photo.label}</figcaption>
+              </figure>
+            ))}
+            <div class="slideshow-controls">
+              <button type="button" data-prev aria-label="Fotografía vertical anterior">←</button>
+              <span data-slide-count>01 / 09</span>
+              <button type="button" data-next aria-label="Fotografía vertical siguiente">→</button>
+              <button type="button" data-toggle aria-pressed="true" aria-label="Pausar presentación">Ⅱ</button>
+            </div>
+          </div>
         </div>
-        <p class="gallery-note">OCHO FOTOGRAFÍAS · DESLIZA PARA EXPLORAR</p>
+
+        <div class="media-subsection reveal">
+          <div class="media-subheading"><span>02 / FORMATO HORIZONTAL</span><p>Fotografía horizontal</p></div>
+          <div class="photo-slideshow slideshow--horizontal" data-slideshow aria-label="Presentación automática de fotografía horizontal">
+            {horizontalPhotographs.map((photo, index) => (
+              <figure class:list={['photo-slide', index === 0 && 'is-active']}>
+                <img src={photo.src} alt={photo.label + ' de TBC Studio'} loading={index === 0 ? 'eager' : 'lazy'} />
+                <figcaption>{photo.label}</figcaption>
+              </figure>
+            ))}
+            <div class="slideshow-controls">
+              <button type="button" data-prev aria-label="Fotografía horizontal anterior">←</button>
+              <span data-slide-count>01 / 07</span>
+              <button type="button" data-next aria-label="Fotografía horizontal siguiente">→</button>
+              <button type="button" data-toggle aria-pressed="true" aria-label="Pausar presentación">Ⅱ</button>
+            </div>
+          </div>
+        </div>
+        <p class="gallery-note">16 FOTOGRAFÍAS · CAMBIO AUTOMÁTICO CADA 3 SEGUNDOS</p>
       </section>
 
       <section class="gallery-section video-section section-wrap" id="videografia">
@@ -143,18 +189,37 @@ const steps = [
           <div><p class="eyebrow">VIDEOGRAFÍA</p><h2>Ideas en<br /><em>movimiento.</em></h2></div>
           <p>Producción audiovisual · Reels · Videoclips · Branded content</p>
         </div>
-        <div class="video-gallery" aria-label="Galería de vídeos">
-          {videos.map((video) => (
-            <article class="video-card reveal">
-              <video controls playsinline preload="metadata" aria-label={'Vídeo ' + video.title}>
-                <source src={video.src} type="video/mp4" />
-                Tu navegador no puede reproducir este vídeo.
-              </video>
-              <h3>{video.title}</h3>
-            </article>
-          ))}
+
+        <div class="media-subsection reveal">
+          <div class="media-subheading"><span>03 / FORMATO VERTICAL</span><p>Vídeo vertical</p></div>
+          <div class="video-gallery video-gallery--vertical" aria-label="Galería de vídeos verticales">
+            {verticalVideos.map((video) => (
+              <article class="video-card">
+                <video autoplay muted loop playsinline controls preload="metadata" aria-label={'Vídeo ' + video.title}>
+                  <source src={video.src} type="video/mp4" />
+                  Tu navegador no puede reproducir este vídeo.
+                </video>
+                <h3>{video.title}</h3>
+              </article>
+            ))}
+          </div>
         </div>
-        <p class="gallery-note">CUATRO VÍDEOS · REPRODUCCIÓN INDIVIDUAL · FORMATO ORIGINAL</p>
+
+        <div class="media-subsection reveal">
+          <div class="media-subheading"><span>04 / FORMATO HORIZONTAL</span><p>Vídeo horizontal</p></div>
+          <div class="video-gallery video-gallery--horizontal" aria-label="Galería de vídeos horizontales">
+            {horizontalVideos.map((video) => (
+              <article class="video-card">
+                <video autoplay muted loop playsinline controls preload="metadata" aria-label={'Vídeo ' + video.title}>
+                  <source src={video.src} type="video/mp4" />
+                  Tu navegador no puede reproducir este vídeo.
+                </video>
+                <h3>{video.title}</h3>
+              </article>
+            ))}
+          </div>
+        </div>
+        <p class="gallery-note">10 VÍDEOS · AUTOPLAY SILENCIADO · BUCLE · CONTROLES DISPONIBLES</p>
       </section>
 
       <section class="contact-section" id="contacto">
@@ -272,6 +337,63 @@ const steps = [
         );
         window.location.href = 'mailto:' + "tbcourcompanystudio@gmail.com" + '?subject=' + subject + '&body=' + body;
       });
+      // Presentaciones fotográficas: avance cada 3 segundos y pausa fuera de pantalla.
+      document.querySelectorAll('[data-slideshow]').forEach((gallery) => {
+        const slides = Array.from(gallery.querySelectorAll('.photo-slide'));
+        const counter = gallery.querySelector('[data-slide-count]');
+        const toggle = gallery.querySelector('[data-toggle]');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let active = 0;
+        let timer = null;
+        let paused = reducedMotion;
+        const show = (next) => {
+          active = (next + slides.length) % slides.length;
+          slides.forEach((slide, index) => slide.classList.toggle('is-active', index === active));
+          if (counter) counter.textContent = String(active + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+        };
+        const stop = () => { window.clearInterval(timer); timer = null; };
+        const start = () => {
+          stop();
+          if (!paused && !document.hidden) timer = window.setInterval(() => show(active + 1), 3000);
+        };
+        gallery.querySelector('[data-prev]')?.addEventListener('click', () => { show(active - 1); start(); });
+        gallery.querySelector('[data-next]')?.addEventListener('click', () => { show(active + 1); start(); });
+        toggle?.addEventListener('click', () => {
+          paused = !paused;
+          toggle.setAttribute('aria-pressed', String(!paused));
+          toggle.setAttribute('aria-label', paused ? 'Reanudar presentación' : 'Pausar presentación');
+          toggle.textContent = paused ? '▶' : 'Ⅱ';
+          if (paused) stop(); else start();
+        });
+        const visibility = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) start();
+            else stop();
+          });
+        }, { threshold: 0.25 });
+        visibility.observe(gallery);
+        document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
+        show(0);
+        if (reducedMotion && toggle) {
+          toggle.setAttribute('aria-pressed', 'true');
+          toggle.setAttribute('aria-label', 'Reanudar presentación');
+          toggle.textContent = '▶';
+        }
+      });
+
+      // Los vídeos solo se reproducen mientras están visibles.
+      const videoVisibility = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          const video = entry.target;
+          if (entry.isIntersecting) {
+            video.play().catch(() => {});
+          } else {
+            video.pause();
+          }
+        });
+      }, { threshold: 0.35 });
+      document.querySelectorAll('.video-card video').forEach((video) => videoVisibility.observe(video));
+
       const observer = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
@@ -449,5 +571,39 @@ const steps = [
     .video-gallery{gap:12px}
     .video-card{flex-basis:88vw;padding:7px}
   }
+
+  /* Galerías separadas por orientación: encuadre íntegro y transiciones cinematográficas */
+  .media-subsection{margin-top:42px}
+  .media-subheading{display:flex;align-items:baseline;justify-content:space-between;gap:20px;margin-bottom:16px;border-bottom:1px solid rgba(93,111,137,.28);padding-bottom:12px}
+  .media-subheading span{font-size:9px;letter-spacing:.18em;color:var(--warm-bronze)}
+  .media-subheading p{margin:0;color:var(--ivory);font-size:14px}
+  .photo-slideshow{position:relative;isolation:isolate;overflow:hidden;background:#070a10;border:1px solid rgba(93,111,137,.28);margin:0 auto}
+  .slideshow--vertical{width:min(100%,560px);aspect-ratio:3/4}
+  .slideshow--horizontal{width:100%;aspect-ratio:16/9}
+  .photo-slide{position:absolute;inset:0;margin:0;display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity 1.1s ease,visibility 1.1s ease}
+  .photo-slide.is-active{opacity:1;visibility:visible}
+  .photo-slide img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:#070a10}
+  .photo-slide figcaption{position:absolute;left:18px;bottom:18px;padding:8px 11px;background:rgba(9,11,16,.68);color:var(--ivory);font-size:8px;letter-spacing:.16em;backdrop-filter:blur(8px)}
+  .slideshow-controls{position:absolute;z-index:2;right:14px;bottom:14px;display:flex;align-items:center;gap:7px;padding:6px;background:rgba(9,11,16,.72);border:1px solid rgba(238,233,226,.14);backdrop-filter:blur(10px)}
+  .slideshow-controls button{width:32px;height:32px;border:1px solid rgba(238,233,226,.35);background:transparent;color:var(--ivory);cursor:pointer}
+  .slideshow-controls button:hover{background:var(--ivory);color:var(--cinema-black)}
+  .slideshow-controls span{min-width:48px;text-align:center;font-size:9px;letter-spacing:.1em;color:var(--ivory)}
+  .video-gallery{display:flex;gap:16px;overflow-x:auto;overflow-y:hidden;align-items:flex-start;padding:4px 2px 20px;scroll-snap-type:x mandatory;scrollbar-color:var(--steel-blue) transparent;scrollbar-width:thin}
+  .video-card{flex:0 0 auto;min-width:0;scroll-snap-align:start;background:#0d131d;border:1px solid rgba(93,111,137,.28);padding:10px}
+  .video-gallery--vertical .video-card{width:clamp(210px,25vw,320px)}
+  .video-gallery--horizontal .video-card{width:clamp(300px,54vw,760px)}
+  .video-card video{display:block;width:100%;height:auto;max-height:72svh;object-fit:contain;background:#070a10}
+  .video-gallery--vertical .video-card video{aspect-ratio:9/16}
+  .video-gallery--horizontal .video-card video{aspect-ratio:16/9}
+  .video-card h3{margin:13px 4px 4px;color:var(--ivory);font-size:9px;font-weight:500;letter-spacing:.16em}
+  @media(max-width:620px){
+    .media-subsection{margin-top:32px}
+    .media-subheading{align-items:flex-start;flex-direction:column;gap:7px}
+    .slideshow-controls{right:9px;bottom:9px}
+    .slideshow--vertical{width:min(100%,88vw)}
+    .video-gallery--vertical .video-card{width:72vw}
+    .video-gallery--horizontal .video-card{width:88vw}
+  }
+  @media(prefers-reduced-motion:reduce){.photo-slide{transition:none}}
 
 </style>
