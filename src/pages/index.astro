@@ -3,6 +3,7 @@ const title = 'TBC Our Company';
 const instagramUrl = 'https://www.instagram.com/tbcourcompany/';
 const youtubeUrl = 'https://www.youtube.com/@tbcourcompany';
 const facebookUrl = 'https://www.facebook.com/Cheosmoke/';
+const contactEmail = 'tbcourcompanystudio@gmail.com';
 ---
 
 <!doctype html>
@@ -55,6 +56,11 @@ const facebookUrl = 'https://www.facebook.com/Cheosmoke/';
             </svg>
             <span>Facebook</span>
           </a>
+
+          <div class="contact">
+            <p>Para más información, servicios y contactos:</p>
+            <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+          </div>
         </div>
       </section>
     </main>
@@ -216,6 +222,28 @@ const facebookUrl = 'https://www.facebook.com/Cheosmoke/';
     stroke: none;
   }
 
+  .contact {
+    margin-top: 24px;
+    color: #a4aaa5;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .contact p {
+    margin: 0 0 4px;
+  }
+
+  .contact a {
+    color: #f4f4f2;
+    text-decoration: none;
+    transition: color 160ms ease;
+  }
+
+  .contact a:hover {
+    color: #9bc9ad;
+    text-decoration: underline;
+  }
+
   .footer {
     position: absolute;
     right: 34px;
@@ -244,6 +272,12 @@ const facebookUrl = 'https://www.facebook.com/Cheosmoke/';
       letter-spacing: 0.2em;
     }
 
+    .contact {
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      font-size: 10px;
+    }
+
     .footer {
       right: 18px;
       bottom: 18px;
@@ -256,7 +290,8 @@ const facebookUrl = 'https://www.facebook.com/Cheosmoke/';
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .instagram-link {
+    .instagram-link,
+    .contact a {
       transition: none;
     }
   }
