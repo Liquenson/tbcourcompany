@@ -86,6 +86,7 @@ const steps = [
         <a href="#fotografia">Fotografía</a>
         <a href="#videografia">Vídeo</a>
         <a href="#servicios">Servicios</a>
+        <a href="#proceso">Proceso</a>
         <a href="#contacto" class="nav-cta">Contacto <span>↗</span></a>
       </nav>
     </header>
@@ -197,12 +198,10 @@ const steps = [
           <div class="video-gallery video-gallery--vertical" aria-label="Galería de vídeos verticales">
             {verticalVideos.map((video) => (
               <article class="video-card">
-                <div class="video-frame--horizontal">
-                  <video autoplay muted loop playsinline controls preload="metadata" aria-label={'Vídeo ' + video.title}>
-                    <source src={video.src} type="video/mp4" />
-                    Tu navegador no puede reproducir este vídeo.
-                  </video>
-                </div>
+                <video autoplay muted loop playsinline controls preload="metadata" aria-label={'Vídeo ' + video.title}>
+                  <source src={video.src} type="video/mp4" />
+                  Tu navegador no puede reproducir este vídeo.
+                </video>
                 <h3>{video.title}</h3>
               </article>
             ))}
@@ -214,10 +213,12 @@ const steps = [
           <div class="video-gallery video-gallery--horizontal" aria-label="Galería de vídeos horizontales">
             {horizontalVideos.map((video) => (
               <article class="video-card">
-                <video autoplay muted loop playsinline controls preload="metadata" aria-label={'Vídeo ' + video.title}>
-                  <source src={video.src} type="video/mp4" />
-                  Tu navegador no puede reproducir este vídeo.
-                </video>
+                <div class="video-frame--horizontal">
+                  <video autoplay muted loop playsinline controls preload="metadata" aria-label={'Vídeo ' + video.title}>
+                    <source src={video.src} type="video/mp4" />
+                    Tu navegador no puede reproducir este vídeo.
+                  </video>
+                </div>
                 <h3>{video.title}</h3>
               </article>
             ))}
@@ -245,9 +246,25 @@ const steps = [
         </div>
       </section>
 
+      <section class="process-section section-wrap" id="proceso">
+        <div class="section-heading reveal">
+          <div><p class="eyebrow">03 — CÓMO TRABAJAMOS</p><h2>De la visión<br /><em>a la realidad.</em></h2></div>
+          <p>Cada proyecto sigue un recorrido claro: estrategia, dirección creativa y producción.</p>
+        </div>
+        <div class="process-story">
+          {steps.map((step) => (
+            <article class="process-story-card reveal">
+              <span class="process-story-number">{step.number}</span>
+              <div><h3>{step.title}</h3><p>{step.text}</p></div>
+              <span class="process-story-mark" aria-hidden="true">↗</span>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <section class="contact-section" id="contacto">
         <div class="contact-inner reveal">
-          <p class="eyebrow">03 — EMPECEMOS ALGO</p>
+          <p class="eyebrow">04 — EMPECEMOS ALGO</p>
           <h2>Hagamos algo<br /><em>extraordinario.</em></h2>
           <p>Cuéntanos tu idea. Nosotros ponemos la creatividad en movimiento.</p>
           <form class="inquiry-form" id="inquiry-form">
@@ -426,6 +443,33 @@ const steps = [
         });
       }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
       document.querySelectorAll('.reveal').forEach((element) => observer.observe(element));
+    </script>
+    <script>
+      // Scroll horizontal con rueda vertical cuando el usuario está sobre una galería.
+      document.querySelectorAll('.video-gallery').forEach((gallery) => {
+        gallery.addEventListener('wheel', (event) => {
+          if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && gallery.scrollWidth > gallery.clientWidth) {
+            event.preventDefault();
+            gallery.scrollBy({ left: event.deltaY, behavior: 'auto' });
+          }
+        }, { passive: false });
+      });
+
+      // Entrada progresiva de bloques al desplazarse, respetando movimiento reducido.
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (!motionPreference.matches && 'IntersectionObserver' in window) {
+        const cinematicReveal = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              cinematicReveal.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12, rootMargin: '0px 0px -45px 0px' });
+        document.querySelectorAll('.reveal:not(.is-visible)').forEach((element) => cinematicReveal.observe(element));
+      } else {
+        document.querySelectorAll('.reveal').forEach((element) => element.classList.add('is-visible'));
+      }
     </script>
   </body>
 </html>
@@ -852,6 +896,187 @@ const steps = [
       flex-basis: 88vw;
       width: 88vw;
     }
+  }
+
+
+  /* TBC Studio — experiencia editorial inmersiva inspirada en narrativas de producto */
+  :global(html) { scroll-behavior: smooth; scroll-padding-top: 82px; }
+  :global(body) { background: #090b10; }
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(9, 11, 16, .78);
+    border-bottom: 1px solid rgba(238, 233, 226, .09);
+    -webkit-backdrop-filter: blur(22px);
+    backdrop-filter: blur(22px);
+  }
+  .main-nav a { transition: color .25s ease, opacity .25s ease; }
+  .main-nav a:hover { color: var(--warm-bronze); }
+  .hero {
+    min-height: min(940px, calc(100svh - 76px));
+    display: flex;
+    align-items: center;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(9,11,16,.22), transparent 70%),
+                radial-gradient(ellipse at 78% 70%, rgba(199,155,123,.10), transparent 42%);
+  }
+  .hero h1, .intro-copy h2, .section-heading h2, .contact-inner h2 {
+    text-wrap: balance;
+  }
+  .section-wrap { overflow: clip; }
+  .portfolio, .gallery-section, .services-section, .process-section {
+    position: relative;
+    isolation: isolate;
+  }
+  .portfolio::before, .gallery-section::before, .services-section::before, .process-section::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 82% 10%, rgba(93,111,137,.075), transparent 42%);
+  }
+  .section-heading { align-items: end; }
+  .section-heading > p { max-width: 38ch; }
+  .showreel {
+    overflow: hidden;
+    border: 1px solid rgba(238,233,226,.10);
+    background: #0c121b;
+  }
+  .showreel-slide { isolation: isolate; }
+  .showreel-slide img {
+    transform: scale(1.015);
+    transition: transform 1.2s cubic-bezier(.2,.7,.2,1);
+  }
+  .showreel:hover .showreel-slide img { transform: scale(1.045); }
+  .showreel-slide:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .slide-caption { z-index: 1; }
+  .photo-slideshow {
+    border: 1px solid rgba(238,233,226,.10);
+    box-shadow: 0 24px 80px rgba(0,0,0,.18);
+  }
+  .video-gallery {
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    padding: 8px 2px 24px;
+  }
+  .video-gallery::-webkit-scrollbar { display: none; }
+  .video-card {
+    scroll-snap-align: start;
+    transition: transform .45s cubic-bezier(.2,.7,.2,1);
+  }
+  .video-gallery--horizontal .video-card {
+    flex: 0 0 clamp(360px, 52vw, 720px);
+    width: clamp(360px, 52vw, 720px);
+  }
+  .video-gallery--horizontal .video-frame--horizontal {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #070a10;
+  }
+  .video-gallery--horizontal .video-frame--horizontal video {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+    object-fit: cover;
+    object-position: center;
+  }
+  .video-gallery--vertical .video-card video {
+    width: 100%;
+    aspect-ratio: 9 / 16;
+    object-fit: cover;
+  }
+  .services-section { border-top: 1px solid var(--hairline); }
+  .process-section { padding-top: clamp(80px, 10vw, 150px); }
+  .process-story {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    border-top: 1px solid var(--hairline);
+  }
+  .process-story-card {
+    min-height: 270px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 35px;
+    padding: clamp(22px, 3vw, 38px);
+    background: linear-gradient(145deg, rgba(93,111,137,.13), rgba(17,25,35,.28));
+    border: 1px solid rgba(93,111,137,.22);
+    transition: transform .5s cubic-bezier(.2,.7,.2,1), border-color .35s ease, background .35s ease;
+  }
+  .process-story-card:hover {
+    transform: translateY(-7px);
+    border-color: rgba(199,155,123,.48);
+    background: linear-gradient(145deg, rgba(93,111,137,.20), rgba(17,25,35,.42));
+  }
+  .process-story-number { color: var(--warm-bronze); font-size: 10px; letter-spacing: .16em; }
+  .process-story-card h3 {
+    margin: 0 0 12px;
+    color: var(--ivory);
+    font-size: clamp(25px, 3vw, 40px);
+    font-weight: 400;
+    letter-spacing: -.055em;
+  }
+  .process-story-card p { max-width: 34ch; margin: 0; color: #aeb8c4; font-size: 13px; line-height: 1.8; }
+  .process-story-mark { align-self: flex-end; color: var(--warm-bronze); font-size: 22px; }
+  .contact-section {
+    position: relative;
+    overflow: hidden;
+  }
+  .contact-section::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 80% 30%, rgba(93,111,137,.17), transparent 45%);
+  }
+  .contact-inner { position: relative; }
+  .reveal {
+    opacity: 0;
+    transform: translate3d(0, 34px, 0);
+    transition: opacity .85s ease, transform .85s cubic-bezier(.2,.7,.2,1);
+  }
+  .reveal.is-visible { opacity: 1; transform: translate3d(0,0,0); }
+  .media-subsection.reveal { transition-delay: .08s; }
+  @media (min-width: 1024px) {
+    .section-heading { position: relative; }
+    .section-heading > div { max-width: 70%; }
+    .video-gallery--horizontal .video-card { flex-basis: clamp(480px, 54vw, 760px); width: clamp(480px, 54vw, 760px); }
+  }
+  @media (max-width: 767px) {
+    .site-header { position: sticky; }
+    .hero { min-height: min(820px, calc(100svh - 70px)); }
+    .process-story { grid-template-columns: 1fr; gap: 10px; }
+    .process-story-card { min-height: 205px; }
+    .video-gallery--horizontal .video-card { flex-basis: 88vw; width: 88vw; }
+    .video-gallery--horizontal .video-frame--horizontal { aspect-ratio: 16 / 9; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html) { scroll-behavior: auto; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+    .showreel-slide img, .video-card, .process-story-card { transition: none; }
   }
 
 </style>
