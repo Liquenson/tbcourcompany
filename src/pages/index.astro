@@ -110,12 +110,18 @@ const steps = [
           <div><p class="eyebrow">03 / NUESTRA MIRADA</p><h2>La creatividad<br /><em>en movimiento.</em></h2></div>
           <p>Cada proyecto empieza con una idea. Estamos preparando una selección de trabajos y proyectos creativos.</p>
         </div>
-        <div class="work-grid">
-          <article class="work-tile work-one reveal"><span>01 — VISUAL IDENTITY</span><div><b>Identidad</b><small>Diseño · Dirección creativa</small></div></article>
-          <article class="work-tile work-two reveal"><span>02 — PHOTO STORIES</span><div><b>Fotografía</b><small>Imagen · Narrativa visual</small></div></article>
-          <article class="work-tile work-three reveal"><span>03 — MOVING IMAGE</span><div><b>Motion & vídeo</b><small>Producción · Contenido</small></div></article>
+        <div class="portfolio-filters" role="group" aria-label="Filtrar proyectos">
+          <button class="filter-button is-active" type="button" data-filter="all" aria-pressed="true">Todo</button>
+          <button class="filter-button" type="button" data-filter="branding" aria-pressed="false">Branding</button>
+          <button class="filter-button" type="button" data-filter="photo" aria-pressed="false">Fotografía</button>
+          <button class="filter-button" type="button" data-filter="video" aria-pressed="false">Vídeo</button>
         </div>
-        <p class="work-note">SELECCIÓN CREATIVA · PORTFOLIO EN ACTUALIZACIÓN</p>
+        <div class="work-grid">
+          <article class="work-tile work-one reveal" data-category="branding"><span>01 — VISUAL IDENTITY</span><div><b>Identidad</b><small>Diseño · Dirección creativa</small></div></article>
+          <article class="work-tile work-two reveal" data-category="photo"><span>02 — PHOTO STORIES</span><div><b>Fotografía</b><small>Imagen · Narrativa visual</small></div></article>
+          <article class="work-tile work-three reveal" data-category="video"><span>03 — MOVING IMAGE</span><div><b>Motion & vídeo</b><small>Producción · Contenido</small></div></article>
+        </div>
+        <p class="work-note">ESPACIOS DE PORTFOLIO · AÑADIREMOS PROYECTOS REALES Y AUTORIZADOS</p>
       </section>
 
       <section class="process section-wrap" id="proceso">
@@ -128,12 +134,37 @@ const steps = [
         </div>
       </section>
 
+      <section class="faq section-wrap" id="faq">
+        <div class="section-heading reveal">
+          <div><p class="eyebrow">05 / PREGUNTAS FRECUENTES</p><h2>Antes de<br /><em>empezar.</em></h2></div>
+          <p>Algunas respuestas para dar el primer paso con claridad.</p>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item reveal"><summary>¿Qué tipo de proyectos realizáis?<span>+</span></summary><p>Trabajamos en identidad visual, diseño gráfico, fotografía, vídeo y contenido digital para marcas y proyectos.</p></details>
+          <details class="faq-item reveal"><summary>¿Cómo puedo solicitar un presupuesto?<span>+</span></summary><p>Cuéntanos qué necesitas mediante el formulario de contacto. Revisaremos tu solicitud y podremos concretar los siguientes pasos.</p></details>
+          <details class="faq-item reveal"><summary>¿Trabajáis con clientes fuera de Gran Canaria?<span>+</span></summary><p>Podemos valorar proyectos de forma remota. La disponibilidad y el alcance se confirman según cada propuesta.</p></details>
+          <details class="faq-item reveal"><summary>¿Puedo contratar un servicio personalizado?<span>+</span></summary><p>Sí. Podemos estudiar una propuesta adaptada a los objetivos, necesidades y alcance de tu proyecto.</p></details>
+        </div>
+      </section>
+
       <section class="contact-section" id="contacto">
         <div class="contact-inner reveal">
           <p class="eyebrow">05 / EMPECEMOS ALGO</p>
           <h2>Tu próxima idea<br /><em>empieza aquí.</em></h2>
           <p>Cuéntanos qué tienes en mente. Nos encantará conocer tu proyecto.</p>
-          <a class="button button-light" href={`mailto:${contactEmail}?subject=Nuevo%20proyecto%20-%20TBC%20Our%20Company`}>Hablemos de tu proyecto <span>↗</span></a>
+          <form class="inquiry-form" id="inquiry-form">
+            <label>Tu nombre<input name="name" autocomplete="name" required placeholder="Nombre y apellidos" /></label>
+            <label>Tu email<input name="email" type="email" autocomplete="email" required placeholder="nombre@empresa.com" /></label>
+            <label>¿En qué podemos ayudarte?
+              <select name="service" required>
+                <option value="">Selecciona un servicio</option>
+                <option>Branding & diseño</option><option>Fotografía</option><option>Vídeo & producción</option><option>Contenido digital</option><option>Proyecto personalizado</option>
+              </select>
+            </label>
+            <label>Cuéntanos brevemente tu idea<textarea name="message" rows="4" placeholder="Objetivos, plazos y detalles del proyecto"></textarea></label>
+            <button class="button button-light" type="submit">Preparar solicitud <span>↗</span></button>
+            <p class="form-note">Se abrirá tu aplicación de correo para enviar la solicitud. No almacenamos tus datos en esta web.</p>
+          </form>
           <a class="contact-email" href={`mailto:${contactEmail}`}>{contactEmail}</a>
         </div>
       </section>
@@ -163,6 +194,30 @@ const steps = [
         menuButton?.setAttribute('aria-expanded', 'false');
         navigation?.classList.remove('is-open');
       }));
+      document.querySelectorAll('.filter-button').forEach((button) => {
+        button.addEventListener('click', () => {
+          const filter = button.getAttribute('data-filter');
+          document.querySelectorAll('.filter-button').forEach((item) => {
+            const active = item === button;
+            item.classList.toggle('is-active', active);
+            item.setAttribute('aria-pressed', String(active));
+          });
+          document.querySelectorAll('.work-tile').forEach((tile) => {
+            tile.hidden = filter !== 'all' && tile.getAttribute('data-category') !== filter;
+          });
+        });
+      });
+      document.querySelector('#inquiry-form')?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const data = new FormData(form);
+        const subject = encodeURIComponent('Nueva solicitud de proyecto - TBC Our Company');
+        const body = encodeURIComponent(
+          'Nombre: ' + data.get('name') + '\\nEmail: ' + data.get('email') +
+          '\\nServicio: ' + data.get('service') + '\\nMensaje: ' + (data.get('message') || 'Sin detalles adicionales')
+        );
+        window.location.href = 'mailto:' + "tbcourcompanystudio@gmail.com" + '?subject=' + subject + '&body=' + body;
+      });
       const observer = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
@@ -196,13 +251,13 @@ const steps = [
   .section-wrap{padding:140px clamp(24px,11vw,170px)}.intro{display:grid;grid-template-columns:1fr 2fr;gap:8%;border-bottom:1px solid #252a26}.intro h2,.section-heading h2{font-size:clamp(38px,5.4vw,70px);letter-spacing:-.065em;line-height:1.03;font-weight:500;margin:0 0 26px}.intro h2 span{color:#87968a}.intro-copy>p{max-width:610px;color:#a8b0a9;line-height:1.9;font-size:14px;margin:0 0 25px}.intro .text-link{display:inline-block}
   .services{padding-top:120px}.section-heading{display:flex;justify-content:space-between;align-items:end;gap:40px;margin-bottom:58px}.section-heading>p{max-width:300px;color:#9da69e;font-size:13px;line-height:1.8;margin:0 0 8px}.section-heading h2{margin-top:24px}.service-grid{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #303631;border-bottom:1px solid #303631}.service-card{min-height:300px;padding:28px 23px 26px 0;border-right:1px solid #303631;display:flex;flex-direction:column;align-items:flex-start;transition:background .7s ease,padding .7s cubic-bezier(.2,.75,.25,1)}.service-card:not(:first-child){padding-left:23px}.service-card:last-child{border-right:0}.service-card:hover{background:linear-gradient(150deg,rgba(157,185,160,.07),transparent);padding-top:20px}.service-number{font-size:9px;color:#849087;letter-spacing:.12em}.service-mark{font-size:29px;color:#a6b8a8;margin:34px 0 20px}.service-card h3{font-size:17px;font-weight:500;margin:0 0 12px}.service-card p{font-size:11px;line-height:1.8;color:#9da69e;margin:0 0 24px}.service-card>a{margin-top:auto;font-size:10px;text-decoration:none;color:#dfe4df}.service-card>a span{color:#a6b8a8;margin-left:8px}
   .manifesto{padding:120px 24px;text-align:center;background:radial-gradient(ellipse at 50% 50%,rgba(73,104,84,.17),transparent 65%),#0d100e;border-top:1px solid #202722;border-bottom:1px solid #202722}.manifesto-line{font-size:clamp(40px,7vw,86px);line-height:1.04;letter-spacing:-.07em;margin:40px 0}.manifesto-inner>span{font-size:8px;letter-spacing:.18em;color:#788279}
-  .work-grid{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:14px}.work-tile{min-height:330px;padding:24px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.08);background-color:#171e19}.work-tile:before{content:"";position:absolute;inset:0;opacity:.8;transition:transform 1.4s cubic-bezier(.2,.75,.25,1)}.work-tile:hover:before{transform:scale(1.08)}.work-one:before{background:radial-gradient(circle at 70% 30%,rgba(172,194,167,.5),transparent 27%),linear-gradient(135deg,#25372d,#101512 65%)}.work-two:before{background:radial-gradient(ellipse at 50% 40%,rgba(175,160,137,.42),transparent 34%),linear-gradient(145deg,#353027,#131613 75%)}.work-three:before{background:radial-gradient(circle at 55% 40%,rgba(110,139,145,.45),transparent 30%),linear-gradient(145deg,#1d3032,#101514 75%)}.work-tile>*{position:relative;z-index:1}.work-tile>span{font-size:8px;letter-spacing:.16em;color:#d1d8d1}.work-tile div{display:flex;flex-direction:column;gap:7px}.work-tile b{font-size:26px;font-weight:500;letter-spacing:-.04em}.work-tile small{font-size:10px;color:#b2bcb3}.work-note{font-size:8px;letter-spacing:.16em;color:#778078;margin-top:20px}
+  .portfolio-filters{display:flex;flex-wrap:wrap;gap:9px;margin:-24px 0 28px}.filter-button{border:1px solid #39423b;border-radius:30px;background:transparent;color:#aeb8af;padding:10px 16px;font:inherit;font-size:10px;cursor:pointer;transition:background .5s ease,color .5s ease,border-color .5s ease}.filter-button:hover,.filter-button.is-active{background:#e9eee8;color:#101511;border-color:#e9eee8}.work-tile[hidden]{display:none}.work-grid{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:14px}.work-tile{min-height:330px;padding:24px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.08);background-color:#171e19}.work-tile:before{content:"";position:absolute;inset:0;opacity:.8;transition:transform 1.4s cubic-bezier(.2,.75,.25,1)}.work-tile:hover:before{transform:scale(1.08)}.work-one:before{background:radial-gradient(circle at 70% 30%,rgba(172,194,167,.5),transparent 27%),linear-gradient(135deg,#25372d,#101512 65%)}.work-two:before{background:radial-gradient(ellipse at 50% 40%,rgba(175,160,137,.42),transparent 34%),linear-gradient(145deg,#353027,#131613 75%)}.work-three:before{background:radial-gradient(circle at 55% 40%,rgba(110,139,145,.45),transparent 30%),linear-gradient(145deg,#1d3032,#101514 75%)}.work-tile>*{position:relative;z-index:1}.work-tile>span{font-size:8px;letter-spacing:.16em;color:#d1d8d1}.work-tile div{display:flex;flex-direction:column;gap:7px}.work-tile b{font-size:26px;font-weight:500;letter-spacing:-.04em}.work-tile small{font-size:10px;color:#b2bcb3}.work-note{font-size:8px;letter-spacing:.16em;color:#778078;margin-top:20px}
   .process{padding-top:60px}.process-list{border-top:1px solid #303631}.process-item{display:grid;grid-template-columns:70px 1fr 1.2fr;gap:30px;align-items:center;padding:27px 0;border-bottom:1px solid #303631}.process-item>span{font-size:10px;color:#9eae9f}.process-item h3{font-size:19px;font-weight:500;margin:0}.process-item p{font-size:12px;line-height:1.7;color:#9da69e;margin:0}
-  .contact-section{padding:125px 24px;text-align:center;background:radial-gradient(ellipse at 50% 40%,rgba(88,121,96,.2),transparent 60%),#101512;border-top:1px solid #28312a}.contact-inner h2{font-size:clamp(48px,8vw,92px);line-height:.98;letter-spacing:-.075em;font-weight:500;margin:35px 0 22px}.contact-inner>p:not(.eyebrow){font-size:13px;color:#aab3ab;margin-bottom:32px}.contact-email{display:block;width:max-content;max-width:100%;margin:24px auto 0;color:#aeb8af;font-size:11px;text-decoration:none}
+  .faq{padding-top:55px}.faq-list{border-top:1px solid #303631}.faq-item{border-bottom:1px solid #303631;padding:22px 0}.faq-item summary{display:flex;justify-content:space-between;gap:20px;list-style:none;cursor:pointer;font-size:14px;color:#e5e9e4}.faq-item summary::-webkit-details-marker{display:none}.faq-item summary span{color:#a6b8a8;font-size:20px;transition:transform .4s ease}.faq-item[open] summary span{transform:rotate(45deg)}.faq-item p{max-width:680px;color:#9da69e;font-size:12px;line-height:1.8;margin:17px 0 0}.contact-section{padding:125px 24px;text-align:center;background:radial-gradient(ellipse at 50% 40%,rgba(88,121,96,.2),transparent 60%),#101512;border-top:1px solid #28312a}.contact-inner h2{font-size:clamp(48px,8vw,92px);line-height:.98;letter-spacing:-.075em;font-weight:500;margin:35px 0 22px}.contact-inner>p:not(.eyebrow){font-size:13px;color:#aab3ab;margin-bottom:32px}.contact-email{display:block;width:max-content;max-width:100%;margin:24px auto 0;color:#aeb8af;font-size:11px;text-decoration:none}
   .site-footer{padding:48px clamp(24px,6vw,92px) 22px;background:#080909}.footer-top{display:grid;grid-template-columns:1.1fr 1fr 1.5fr;gap:25px;align-items:start;padding-bottom:55px}.footer-brand{text-decoration:none;font-size:25px;letter-spacing:-.07em;font-weight:700}.footer-brand span{font-size:9px;letter-spacing:.12em;font-weight:400;color:#a2aaa3;margin-left:7px}.footer-top>p{font-size:8px;line-height:1.9;letter-spacing:.12em;color:#8c968d;margin:0}.socials{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:15px}.socials a{font-size:9px;color:#c3cbc3;text-decoration:none;transition:color .4s ease}.socials a:hover{color:#a6c5a9}.footer-bottom{display:flex;justify-content:space-between;border-top:1px solid #262c27;padding-top:20px;font-size:8px;letter-spacing:.12em;color:#788178}.footer-bottom a{color:#aab4aa;text-decoration:none}
   .reveal{opacity:1;transform:none;filter:none}.js .reveal{opacity:0;transform:translate3d(0,30px,0);filter:blur(5px);transition:opacity 1.15s cubic-bezier(.2,.75,.25,1),transform 1.4s cubic-bezier(.2,.75,.25,1),filter 1.4s ease}.js .reveal.is-visible{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
   @keyframes glow-drift{from{transform:translate3d(-18px,-10px,0) scale(.96)}to{transform:translate3d(18px,16px,0) scale(1.06)}}
   @media(max-width:900px){.section-wrap{padding:100px 7vw}.service-grid{grid-template-columns:repeat(2,1fr)}.service-card:nth-child(2){border-right:0}.service-card:nth-child(3){padding-left:0;border-top:1px solid #303631}.service-card:nth-child(4){border-top:1px solid #303631}.work-grid{grid-template-columns:1fr 1fr}.work-three{grid-column:span 2}.intro{grid-template-columns:1fr;gap:35px}.footer-top{grid-template-columns:1fr 1fr}.socials{grid-column:span 2;justify-content:flex-start}}
-  @media(max-width:620px){.site-header{height:70px}.wordmark img{width:35px;height:35px}.menu-toggle{display:flex;width:42px;height:42px;border:1px solid #3b443d;border-radius:50%;background:transparent;flex-direction:column;align-items:center;justify-content:center;gap:5px}.menu-toggle span{width:15px;height:1px;background:#f2f4f1}.main-nav{display:none;position:absolute;top:69px;left:0;right:0;padding:24px;background:#0d110e;border-bottom:1px solid #29302a;flex-direction:column;align-items:stretch;gap:22px}.main-nav.is-open{display:flex}.main-nav .nav-cta{text-align:center}.hero{min-height:760px;padding:130px 25px 100px}.hero h1{font-size:clamp(48px,13vw,70px)}.hero-actions{align-items:flex-start;flex-direction:column;gap:22px}.hero-bottom{left:22px;right:22px;bottom:22px;font-size:7px}.hero-bottom span:last-child{display:none}.section-wrap{padding:85px 24px}.section-heading{display:block}.section-heading>p{margin-top:22px}.intro h2,.section-heading h2{font-size:48px}.service-grid{grid-template-columns:1fr}.service-card,.service-card:not(:first-child),.service-card:nth-child(3),.service-card:nth-child(4){padding:25px 0;min-height:245px;border-right:0;border-top:1px solid #303631}.service-card:first-child{border-top:0}.service-mark{margin:23px 0 15px}.manifesto{padding:90px 20px}.manifesto-line{font-size:clamp(40px,11vw,58px)}.work-grid{grid-template-columns:1fr}.work-three{grid-column:auto}.work-tile{min-height:270px}.process{padding-top:30px}.process-item{grid-template-columns:38px 1fr;gap:12px}.process-item p{grid-column:2}.contact-section{padding:95px 22px}.contact-inner h2{font-size:56px}.footer-top{grid-template-columns:1fr;gap:25px}.socials{grid-column:auto;justify-content:flex-start}.footer-bottom{gap:15px;flex-wrap:wrap}.footer-bottom span:last-child{display:none}}
+  @media(max-width:620px){.portfolio-filters{margin-top:-15px}.inquiry-form .button{width:100%;justify-content:space-between}.site-header{height:70px}.wordmark img{width:35px;height:35px}.menu-toggle{display:flex;width:42px;height:42px;border:1px solid #3b443d;border-radius:50%;background:transparent;flex-direction:column;align-items:center;justify-content:center;gap:5px}.menu-toggle span{width:15px;height:1px;background:#f2f4f1}.main-nav{display:none;position:absolute;top:69px;left:0;right:0;padding:24px;background:#0d110e;border-bottom:1px solid #29302a;flex-direction:column;align-items:stretch;gap:22px}.main-nav.is-open{display:flex}.main-nav .nav-cta{text-align:center}.hero{min-height:760px;padding:130px 25px 100px}.hero h1{font-size:clamp(48px,13vw,70px)}.hero-actions{align-items:flex-start;flex-direction:column;gap:22px}.hero-bottom{left:22px;right:22px;bottom:22px;font-size:7px}.hero-bottom span:last-child{display:none}.section-wrap{padding:85px 24px}.section-heading{display:block}.section-heading>p{margin-top:22px}.intro h2,.section-heading h2{font-size:48px}.service-grid{grid-template-columns:1fr}.service-card,.service-card:not(:first-child),.service-card:nth-child(3),.service-card:nth-child(4){padding:25px 0;min-height:245px;border-right:0;border-top:1px solid #303631}.service-card:first-child{border-top:0}.service-mark{margin:23px 0 15px}.manifesto{padding:90px 20px}.manifesto-line{font-size:clamp(40px,11vw,58px)}.work-grid{grid-template-columns:1fr}.work-three{grid-column:auto}.work-tile{min-height:270px}.process{padding-top:30px}.process-item{grid-template-columns:38px 1fr;gap:12px}.process-item p{grid-column:2}.contact-section{padding:95px 22px}.contact-inner h2{font-size:56px}.footer-top{grid-template-columns:1fr;gap:25px}.socials{grid-column:auto;justify-content:flex-start}.footer-bottom{gap:15px;flex-wrap:wrap}.footer-bottom span:last-child{display:none}}
   @media(prefers-reduced-motion:reduce){:global(html){scroll-behavior:auto}.hero-glow{animation:none}.reveal{opacity:1;transform:none;filter:none;transition:none}.button,.socials a{transition:none}}
 </style>
