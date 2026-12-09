@@ -348,4 +348,65 @@ const steps = [
   .menu-toggle{border-color:#4a5664}.menu-toggle span{background:#f4f1ed}
   @media(max-width:620px){.main-nav{background:#0c1119;border-bottom-color:#343b46}}
   @media(prefers-reduced-motion:reduce){:global(html){scroll-behavior:auto}.hero-glow{animation:none}.reveal{opacity:1;transform:none;filter:none;transition:none}.button,.socials a{transition:none}}
+
+
+  /* TBC Studio — identidad cromática cinematográfica */
+  :global(:root){
+    --cinema-black:#090B10;
+    --night-blue:#111923;
+    --steel-blue:#5D6F89;
+    --warm-bronze:#C79B7B;
+    --ivory:#EEE9E2;
+  }
+  :global(html),:global(body){background:var(--cinema-black);color:var(--ivory)}
+  .site-header{background:rgba(9,11,16,.88);border-bottom-color:rgba(93,111,137,.24)}
+  .hero{background:radial-gradient(ellipse at 78% 38%,rgba(93,111,137,.28),transparent 40%),linear-gradient(125deg,var(--cinema-black),var(--night-blue) 54%,var(--cinema-black))}
+  .hero-glow{background:radial-gradient(circle,rgba(93,111,137,.2),transparent 68%)}
+  h1 em,h2 em,.slide-caption h3 em,.video-overlay h3 em{color:var(--warm-bronze)}
+  .eyebrow,.hero-bottom,.gallery-note{color:var(--steel-blue)}
+  .hero-copy,.intro-copy>p,.section-heading>p,.service-card p,.process-item p,.faq-item p{color:#B9C1CB}
+  .button-light{background:var(--ivory);color:var(--cinema-black)}
+  .button-light:hover{background:#fff}
+  .text-link span,.service-mark,.service-card>a span,.service-number,.process-item>span{color:var(--warm-bronze)}
+  .section-wrap{color:var(--ivory)}
+  .intro{border-bottom-color:rgba(93,111,137,.35)}
+  .intro h2 span{color:var(--steel-blue)}
+  .service-grid,.service-card,.process-list,.process-item,.faq-list,.faq-item{border-color:rgba(93,111,137,.34)}
+  .service-card:hover{background:linear-gradient(150deg,rgba(93,111,137,.14),transparent)}
+  .discipline-strip{background:var(--night-blue);border-color:rgba(93,111,137,.35);color:var(--ivory)}
+  .discipline-strip i{color:var(--warm-bronze)}
+  .portfolio,.gallery-section{background:#0B1018}
+  .showreel,.showreel-slide,.gallery-card{background:var(--night-blue)}
+  .showreel-slide:after{background:linear-gradient(90deg,rgba(9,11,16,.78),rgba(9,11,16,.08) 72%),linear-gradient(0deg,rgba(9,11,16,.52),transparent 55%)}
+  .showreel-slide img,.gallery-card img,.video-feature video{background:var(--cinema-black)}
+  .slide-caption>span,.video-overlay>span{color:var(--steel-blue)}
+  .slide-caption a,.video-overlay a{color:var(--ivory);border-color:var(--warm-bronze)}
+  .showreel-count{color:#C5CBD3}.showreel-count b{color:var(--ivory)}
+  .showreel-buttons button{border-color:rgba(238,233,226,.55);background:rgba(9,11,16,.35)}
+  .showreel-buttons button:hover{background:var(--ivory);color:var(--cinema-black)}
+  .showreel-progress{background:rgba(93,111,137,.35)}
+  .showreel-progress span{background:var(--warm-bronze)}
+  .gallery-card figcaption{color:var(--ivory)}
+  .video-feature{background:var(--cinema-black)}
+  .contact-section{background:radial-gradient(ellipse at 50% 40%,rgba(93,111,137,.22),transparent 62%),linear-gradient(140deg,var(--night-blue),var(--cinema-black));border-top-color:rgba(93,111,137,.35)}
+  .contact-inner>p:not(.eyebrow){color:#B9C1CB}
+  .inquiry-form label{color:var(--ivory)}
+  .inquiry-form input,.inquiry-form select,.inquiry-form textarea{background:#0C121B;border-color:rgba(93,111,137,.55);color:var(--ivory)}
+  .inquiry-form input:focus,.inquiry-form select:focus,.inquiry-form textarea:focus{border-color:var(--warm-bronze)}
+  .form-note,.footer-top>p,.footer-bottom{color:#9BA8B8}
+  .contact-email{color:var(--ivory)}
+  .site-footer{background:var(--cinema-black)}
+  .footer-brand span{color:var(--steel-blue)}
+  .socials a{color:#C7CDD5}.socials a:hover,.footer-bottom a{color:var(--warm-bronze)}
+  .footer-bottom{border-top-color:rgba(93,111,137,.3)}
+  .filter-button{border-color:rgba(93,111,137,.6);color:#C5CBD3}
+  .filter-button:hover,.filter-button.is-active{background:var(--ivory);color:var(--cinema-black);border-color:var(--ivory)}
+  .faq-item summary{color:var(--ivory)}.faq-item summary span{color:var(--warm-bronze)}
+  .main-nav a{color:#C5CBD3}.main-nav a:hover{color:var(--ivory)}
+  .main-nav .nav-cta{border-color:var(--steel-blue);color:var(--ivory)}
+  .wordmark b{color:var(--ivory)}
+  .hero-bottom a{color:var(--warm-bronze)}
+  .menu-toggle{border-color:var(--steel-blue)}.menu-toggle span{background:var(--ivory)}
+  @media(max-width:620px){.main-nav{background:var(--night-blue);border-bottom-color:rgba(93,111,137,.35)}}
+
 </style>
