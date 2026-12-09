@@ -1,362 +1,207 @@
 ---
-const title = 'TBC Our Company';
+const title = 'TBC Our Company | Creative & Multimedia Studio';
+const description = 'Estudio creativo y multimedia en Gran Canaria. Identidad visual, diseño, fotografía, vídeo y contenido digital para marcas con personalidad.';
 const instagramUrl = 'https://www.instagram.com/tbcourcompany/';
 const youtubeUrl = 'https://www.youtube.com/@tbcourcompany';
 const facebookUrl = 'https://www.facebook.com/Cheosmoke/';
 const tiktokUrl = 'https://www.tiktok.com/@tbcourcompany';
 const xUrl = 'https://x.com/ambrosiavisual?s=11';
 const contactEmail = 'tbcourcompanystudio@gmail.com';
+const services = [
+  { number: '01', title: 'Branding & diseño', text: 'Identidad visual, dirección creativa y piezas gráficas que construyen una marca reconocible.' },
+  { number: '02', title: 'Fotografía', text: 'Fotografía de producto, espacios, lifestyle y contenido visual con intención.' },
+  { number: '03', title: 'Vídeo & producción', text: 'Vídeos promocionales, reels y piezas audiovisuales pensadas para contar historias.' },
+  { number: '04', title: 'Contenido digital', text: 'Creatividad y contenido para redes sociales, campañas y presencia digital.' },
+];
+const steps = [
+  { number: '01', title: 'Descubrimos', text: 'Escuchamos tu idea, tus objetivos y lo que hace diferente a tu proyecto.' },
+  { number: '02', title: 'Creamos', text: 'Definimos el concepto y desarrollamos una propuesta visual coherente.' },
+  { number: '03', title: 'Lanzamos', text: 'Producimos, entregamos y preparamos el contenido para compartirlo.' },
+];
 ---
-
 <!doctype html>
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#080909" />
-    <meta
-      name="description"
-      content="TBC Our Company: fotografía, videografía, música y experiencias visuales desde Gran Canaria."
-    />
-    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://tbcourcompany.com/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:site_name" content="TBC Our Company" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content="https://tbcourcompany.com/" />
+    <meta name="twitter:card" content="summary" />
+    <title>{title}</title>
   </head>
-
   <body>
+    <header class="site-header">
+      <a class="wordmark" href="#inicio" aria-label="TBC Our Company, inicio">
+        <img src="/images/tbc-logo.svg" alt="" />
+        <span>TBC <b>OUR COMPANY</b></span>
+      </a>
+      <button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="main-nav">
+        <span></span><span></span>
+      </button>
+      <nav id="main-nav" class="main-nav" aria-label="Navegación principal">
+        <a href="#servicios">Servicios</a>
+        <a href="#estudio">Estudio</a>
+        <a href="#proceso">Proceso</a>
+        <a href="#contacto" class="nav-cta">Hablemos <span>↗</span></a>
+      </nav>
+    </header>
+
     <main>
-      <section class="launch" aria-labelledby="launch-title">
-        <div class="brand">
-          <img
-            src="/images/tbc-logo.svg"
-            alt="TBC"
-            class="logo"
-          />
-          <p class="brand-name">OUR COMPANY</p>
-          <p class="brand-caption">CREATIVE & MULTIMEDIA STUDIO</p>
-        </div>
-
-        <div class="announcement">
-          <span class="status"><span class="status-dot"></span> COMING SOON</span>
-          <h1 id="launch-title">Official website</h1>
-          <a class="instagram-link" href={instagramUrl} target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="5" />
-              <circle cx="12" cy="12" r="4" />
-              <circle class="instagram-flash" cx="17.5" cy="6.5" r="1" />
-            </svg>
-            <span>Instagram</span>
-          </a>
-          <a class="instagram-link youtube-link" href={youtubeUrl} target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z" />
-            </svg>
-            <span>YouTube</span>
-          </a>
-          <a class="instagram-link" href={facebookUrl} target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M13.5 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.3V13h2.8v8h3.4Z" fill="currentColor" stroke="none" />
-            </svg>
-            <span>Facebook</span>
-          </a>
-          <a class="instagram-link" href={tiktokUrl} target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M19.6 7.2a5.4 5.4 0 0 1-3.4-1.2v8.1a6.1 6.1 0 1 1-5.3-6.1v3.2a2.9 2.9 0 1 0 2.1 2.8V2.5h3.2c.2 2 1.5 3.6 3.4 4.1v.6Z" fill="currentColor" stroke="none" />
-            </svg>
-            <span>TikTok</span>
-          </a>
-          <a class="instagram-link" href={xUrl} target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.6 5.6 22H2.5l7.3-8.4L1.8 2h6.5l4.5 6.8L18.9 2Zm-1.1 18h1.7L7.3 3.9H5.5L17.8 20Z" fill="currentColor" stroke="none" />
-            </svg>
-            <span>X</span>
-          </a>
-
-          <div class="contact">
-            <p>Para más información, servicios y contactos:</p>
-            <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+      <section class="hero" id="inicio">
+        <div class="hero-glow"></div>
+        <div class="hero-content">
+          <p class="eyebrow reveal"><span class="live-dot"></span> CREATIVE & MULTIMEDIA STUDIO · GRAN CANARIA</p>
+          <h1 class="reveal">Ideas que se convierten<br /><em>en experiencias visuales.</em></h1>
+          <p class="hero-copy reveal">Creamos identidades, imágenes y contenido digital para dar forma a marcas con personalidad.</p>
+          <div class="hero-actions reveal">
+            <a class="button button-light" href="#servicios">Explorar servicios <span>↘</span></a>
+            <a class="text-link" href="#contacto">Hablemos de tu proyecto <span>↗</span></a>
           </div>
+        </div>
+        <div class="hero-bottom"><span>INDEPENDENT CREATIVE STUDIO</span><a href="#estudio">DESCUBRE TBC <span>↓</span></a><span>28°07' N · 15°25' W</span></div>
+      </section>
+
+      <section class="intro section-wrap reveal" id="estudio">
+        <p class="eyebrow">01 / QUIÉNES SOMOS</p>
+        <div class="intro-copy">
+          <h2>Creatividad con<br /><span>intención y carácter.</span></h2>
+          <p>TBC Our Company es un estudio creativo y multimedia enfocado en conectar ideas con imágenes. Unimos diseño, fotografía, vídeo y cultura digital para desarrollar una comunicación visual clara, cuidada y auténtica.</p>
+          <a class="text-link" href="#contacto">Conoce lo que podemos crear <span>↗</span></a>
+        </div>
+      </section>
+
+      <section class="services section-wrap" id="servicios">
+        <div class="section-heading reveal">
+          <div><p class="eyebrow">02 / LO QUE HACEMOS</p><h2>Un universo.<br /><em>Muchas formas de crear.</em></h2></div>
+          <p>Soluciones creativas para construir, expresar y hacer crecer tu presencia visual.</p>
+        </div>
+        <div class="service-grid">
+          {services.map((service) => (
+            <article class="service-card reveal">
+              <span class="service-number">{service.number}</span>
+              <div class="service-mark" aria-hidden="true">{service.number === '01' ? '✳' : service.number === '02' ? '◉' : service.number === '03' ? '▶' : '↗'}</div>
+              <h3>{service.title}</h3>
+              <p>{service.text}</p>
+              <a href="#contacto" aria-label={`Consultar servicio de ${service.title}`}>Consultar servicio <span>↗</span></a>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="manifesto">
+        <div class="manifesto-inner reveal">
+          <p class="eyebrow">THE CREATIVE POINT OF VIEW</p>
+          <p class="manifesto-line">No se trata solo de<br />estar presentes. <em>Se trata<br />de dejar huella.</em></p>
+          <span>TBC OUR COMPANY — CREATIVE & MULTIMEDIA STUDIO</span>
+        </div>
+      </section>
+
+      <section class="work section-wrap" id="trabajo">
+        <div class="section-heading reveal">
+          <div><p class="eyebrow">03 / NUESTRA MIRADA</p><h2>La creatividad<br /><em>en movimiento.</em></h2></div>
+          <p>Cada proyecto empieza con una idea. Estamos preparando una selección de trabajos y proyectos creativos.</p>
+        </div>
+        <div class="work-grid">
+          <article class="work-tile work-one reveal"><span>01 — VISUAL IDENTITY</span><div><b>Identidad</b><small>Diseño · Dirección creativa</small></div></article>
+          <article class="work-tile work-two reveal"><span>02 — PHOTO STORIES</span><div><b>Fotografía</b><small>Imagen · Narrativa visual</small></div></article>
+          <article class="work-tile work-three reveal"><span>03 — MOVING IMAGE</span><div><b>Motion & vídeo</b><small>Producción · Contenido</small></div></article>
+        </div>
+        <p class="work-note">SELECCIÓN CREATIVA · PORTFOLIO EN ACTUALIZACIÓN</p>
+      </section>
+
+      <section class="process section-wrap" id="proceso">
+        <div class="section-heading reveal">
+          <div><p class="eyebrow">04 / CÓMO TRABAJAMOS</p><h2>De la idea<br /><em>al impacto.</em></h2></div>
+          <p>Un proceso cercano y colaborativo, con atención al detalle en cada etapa.</p>
+        </div>
+        <div class="process-list">
+          {steps.map((step) => <article class="process-item reveal"><span>{step.number}</span><h3>{step.title}</h3><p>{step.text}</p></article>)}
+        </div>
+      </section>
+
+      <section class="contact-section" id="contacto">
+        <div class="contact-inner reveal">
+          <p class="eyebrow">05 / EMPECEMOS ALGO</p>
+          <h2>Tu próxima idea<br /><em>empieza aquí.</em></h2>
+          <p>Cuéntanos qué tienes en mente. Nos encantará conocer tu proyecto.</p>
+          <a class="button button-light" href={`mailto:${contactEmail}?subject=Nuevo%20proyecto%20-%20TBC%20Our%20Company`}>Hablemos de tu proyecto <span>↗</span></a>
+          <a class="contact-email" href={`mailto:${contactEmail}`}>{contactEmail}</a>
         </div>
       </section>
     </main>
 
-    <footer class="footer">
-      <span>GRAN CANARIA</span>
-      <span>© 2026 TBC OUR COMPANY</span>
+    <footer class="site-footer">
+      <div class="footer-top"><a class="footer-brand" href="#inicio">TBC <span>OUR COMPANY</span></a><p>CREATIVE & MULTIMEDIA STUDIO<br />GRAN CANARIA · SPAIN</p><div class="socials">
+        <a href={instagramUrl} target="_blank" rel="noopener noreferrer">Instagram ↗</a>
+        <a href={tiktokUrl} target="_blank" rel="noopener noreferrer">TikTok ↗</a>
+        <a href={youtubeUrl} target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+        <a href={facebookUrl} target="_blank" rel="noopener noreferrer">Facebook ↗</a>
+        <a href={xUrl} target="_blank" rel="noopener noreferrer">X ↗</a>
+      </div></div>
+      <div class="footer-bottom"><span>© {new Date().getFullYear()} TBC OUR COMPANY</span><a href="#inicio">VOLVER ARRIBA ↑</a><span>MADE WITH INTENTION.</span></div>
     </footer>
+
+    <script>
+      const menuButton = document.querySelector('.menu-toggle');
+      const navigation = document.querySelector('.main-nav');
+      menuButton?.addEventListener('click', () => {
+        const isOpen = menuButton.getAttribute('aria-expanded') === 'true';
+        menuButton.setAttribute('aria-expanded', String(!isOpen));
+        navigation?.classList.toggle('is-open', !isOpen);
+      });
+      navigation?.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => {
+        menuButton?.setAttribute('aria-expanded', 'false');
+        navigation?.classList.remove('is-open');
+      }));
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
+      document.querySelectorAll('.reveal').forEach((element) => observer.observe(element));
+    </script>
   </body>
 </html>
 
 <style>
-  :global(*) {
-    box-sizing: border-box;
-  }
-
-  :global(html) {
-    min-width: 320px;
-    min-height: 100%;
-    background: #080909;
-    scroll-behavior: smooth;
-  }
-
-  :global(body) {
-    position: relative;
-    min-width: 320px;
-    min-height: 100vh;
-    margin: 0;
-    overflow-x: hidden;
-    color: #f5f5f3;
-    background:
-      radial-gradient(ellipse at 53% 48%, rgba(35, 57, 48, 0.22) 0%, rgba(17, 25, 22, 0.12) 28%, transparent 62%),
-      radial-gradient(ellipse at 50% 45%, #151817 0%, #0b0d0c 46%, #080909 78%);
-    font-family: Arial, Helvetica, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    animation: atmosphere-drift 24s ease-in-out infinite alternate;
-  }
-
-  main {
-    display: grid;
-    min-height: 100svh;
-    place-items: center;
-    padding: 64px 24px 92px;
-  }
-
-  .launch {
-    display: flex;
-    width: min(100%, 520px);
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-
-  .brand {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    animation: cinematic-enter 1.8s cubic-bezier(0.2, 0.75, 0.25, 1) both;
-  }
-
-  .logo {
-    display: block;
-    width: clamp(190px, 23vw, 260px);
-    height: auto;
-    object-fit: contain;
-  }
-
-  .brand-name {
-    margin: 13px 0 0;
-    color: #f4f4f2;
-    font-size: clamp(17px, 2.2vw, 23px);
-    font-weight: 700;
-    letter-spacing: 0.19em;
-  }
-
-  .brand-caption {
-    margin: 12px 0 0;
-    color: #a4aaa5;
-    font-size: 8px;
-    font-weight: 500;
-    letter-spacing: 0.29em;
-  }
-
-  .announcement {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin-top: 48px;
-    animation: cinematic-enter 1.8s 0.28s cubic-bezier(0.2, 0.75, 0.25, 1) both;
-  }
-
-  .status {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 7px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.055);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.055);
-    color: #c4c9c5;
-    font-size: 8px;
-    letter-spacing: 0.12em;
-  }
-
-  .status-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #8bc7a8;
-    box-shadow: 0 0 10px rgba(139, 199, 168, 0.8);
-  }
-
-  h1 {
-    margin: 15px 0 0;
-    color: #f7f7f5;
-    font-size: clamp(35px, 6vw, 48px);
-    font-weight: 800;
-    letter-spacing: -0.045em;
-    line-height: 0.98;
-  }
-
-  .instagram-link {
-    display: inline-flex;
-    min-height: 40px;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    margin-top: 20px;
-    padding: 0 17px;
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    border-radius: 999px;
-    background: #f5f6f5;
-    color: #111412;
-    font-size: 11px;
-    font-weight: 700;
-    text-decoration: none;
-    transition: background 700ms cubic-bezier(0.2, 0.75, 0.25, 1), transform 700ms cubic-bezier(0.2, 0.75, 0.25, 1), box-shadow 700ms ease;
-    box-shadow: 0 0 0 rgba(255, 255, 255, 0);
-  }
-
-  .instagram-link:hover {
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.22);
-  }
-
-  .announcement > .instagram-link:nth-of-type(1) { animation: soft-rise 1.4s 0.55s both; }
-  .announcement > .instagram-link:nth-of-type(2) { animation: soft-rise 1.4s 0.7s both; }
-  .announcement > .instagram-link:nth-of-type(3) { animation: soft-rise 1.4s 0.85s both; }
-  .announcement > .instagram-link:nth-of-type(4) { animation: soft-rise 1.4s 1s both; }
-  .announcement > .instagram-link:nth-of-type(5) { animation: soft-rise 1.4s 1.15s both; }
-
-  .instagram-link:hover,
-  .youtube-link:hover {
-    transform: translateY(-2px);
-    background: #ffffff;
-  }
-
-  .instagram-link:focus-visible,
-  .youtube-link:focus-visible {
-    outline: 2px solid #9bc9ad;
-    outline-offset: 4px;
-  }
-
-  .instagram-link svg,
-  .youtube-link svg {
-    width: 14px;
-    height: 14px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-  }
-
-  .instagram-link .instagram-flash {
-    fill: currentColor;
-    stroke: none;
-  }
-
-  .contact {
-    margin-top: 24px;
-    animation: soft-rise 1.5s 1.25s both;
-    color: #a4aaa5;
-    font-size: 11px;
-    line-height: 1.6;
-  }
-
-  .contact p {
-    margin: 0 0 4px;
-  }
-
-  .contact a {
-    color: #f4f4f2;
-    text-decoration: none;
-    transition: color 160ms ease;
-  }
-
-  .contact a:hover {
-    color: #9bc9ad;
-    text-decoration: underline;
-  }
-
-  .footer {
-    position: absolute;
-    animation: soft-rise 1.6s 1.1s both;
-    right: 34px;
-    bottom: 24px;
-    left: 34px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    color: #777e79;
-    font-size: 8px;
-    font-weight: 400;
-    letter-spacing: 0.13em;
-  }
-
-  @media (max-width: 520px) {
-    main {
-      padding: 48px 22px 100px;
-    }
-
-    .announcement {
-      margin-top: 40px;
-    }
-
-    .brand-caption {
-      font-size: 7px;
-      letter-spacing: 0.2em;
-    }
-
-    .contact {
-      max-width: 100%;
-      overflow-wrap: anywhere;
-      font-size: 10px;
-    }
-
-    .footer {
-      right: 18px;
-      bottom: 18px;
-      left: 18px;
-      flex-direction: column;
-      gap: 8px;
-      font-size: 7px;
-      letter-spacing: 0.12em;
-    }
-  }
-
-  @keyframes cinematic-enter {
-    from {
-      opacity: 0;
-      filter: blur(10px);
-      transform: translate3d(0, 24px, 0) scale(0.985);
-    }
-    to {
-      opacity: 1;
-      filter: blur(0);
-      transform: translate3d(0, 0, 0) scale(1);
-    }
-  }
-
-  @keyframes soft-rise {
-    from {
-      opacity: 0;
-      transform: translate3d(0, 18px, 0);
-    }
-    to {
-      opacity: 1;
-      transform: translate3d(0, 0, 0);
-    }
-  }
-
-  @keyframes atmosphere-drift {
-    from { background-position: 48% 46%, 50% 45%; }
-    to { background-position: 54% 52%, 50% 45%; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    :global(html) { scroll-behavior: auto; }
-    :global(body), .brand, .announcement, .instagram-link, .contact, .footer {
-      animation: none !important;
-    }
-    .instagram-link,
-    .contact a {
-      transition: none;
-    }
-  }
+  :global(*){box-sizing:border-box}
+  :global(html){scroll-behavior:smooth;scroll-padding-top:90px;background:#080909}
+  :global(body){margin:0;background:#080909;color:#f4f4f1;font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+  :global(a){color:inherit}
+  .site-header{height:82px;padding:0 clamp(22px,6vw,92px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(8,9,9,.78);backdrop-filter:blur(18px);position:absolute;inset:0 0 auto;z-index:10}
+  .wordmark{display:flex;align-items:center;gap:12px;text-decoration:none;font-size:12px;letter-spacing:.13em;font-weight:700}
+  .wordmark img{width:42px;height:42px;object-fit:contain}.wordmark b{font-weight:400;color:#969d97;margin-left:5px}
+  .main-nav{display:flex;align-items:center;gap:clamp(20px,3vw,42px)}.main-nav a,.nav-cta{font-size:11px;text-decoration:none;color:#b9beb9;transition:color .5s ease}.main-nav a:hover{color:white}.main-nav .nav-cta{padding:12px 17px;border:1px solid #525a54;border-radius:30px;color:#f4f4f1}.nav-cta span{margin-left:12px}
+  .menu-toggle{display:none}
+  .hero{min-height:790px;height:100svh;max-height:1050px;position:relative;display:flex;align-items:center;padding:130px clamp(24px,11vw,170px) 100px;overflow:hidden;background:radial-gradient(ellipse at 74% 44%,rgba(73,104,84,.2),transparent 37%),linear-gradient(120deg,#090b0a,#101512 54%,#080909)}
+  .hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,9,9,.18),transparent 75%),repeating-linear-gradient(90deg,transparent 0,transparent calc(12.5% - 1px),rgba(255,255,255,.025) 12.5%);pointer-events:none}
+  .hero-glow{position:absolute;width:480px;height:480px;border-radius:50%;right:7%;top:18%;background:radial-gradient(circle,rgba(133,167,139,.12),transparent 68%);filter:blur(18px);animation:glow-drift 16s ease-in-out infinite alternate}
+  .hero-content{position:relative;z-index:1;max-width:900px}.eyebrow{font-size:9px;letter-spacing:.2em;color:#9da69e;font-weight:600}.live-dot{display:inline-block;width:6px;height:6px;background:#9bc9ad;border-radius:50%;margin-right:9px;box-shadow:0 0 12px #9bc9ad}
+  h1{font-size:clamp(48px,8.2vw,112px);letter-spacing:-.075em;line-height:.98;margin:36px 0 28px;font-weight:600}h1 em,h2 em{font-family:Georgia,serif;font-weight:400;color:#a6b8a8;letter-spacing:-.06em}
+  .hero-copy{font-size:clamp(14px,1.4vw,17px);line-height:1.8;color:#aeb5af;max-width:480px}.hero-actions{display:flex;align-items:center;gap:30px;margin-top:38px}.button{display:inline-flex;align-items:center;gap:32px;padding:16px 21px;border-radius:40px;text-decoration:none;font-size:11px;font-weight:700;transition:transform .7s cubic-bezier(.2,.75,.25,1),background .7s ease}.button:hover{transform:translateY(-4px)}.button-light{background:#f1f3ef;color:#111512}.button-light:hover{background:#fff}.text-link{font-size:11px;text-decoration:none;color:#d4d9d4}.text-link span{margin-left:10px;color:#a6b8a8}
+  .hero-bottom{position:absolute;z-index:1;bottom:32px;left:clamp(24px,6vw,92px);right:clamp(24px,6vw,92px);display:flex;justify-content:space-between;color:#737c74;font-size:8px;letter-spacing:.15em}.hero-bottom a{text-decoration:none;color:#aeb6ae}
+  .section-wrap{padding:140px clamp(24px,11vw,170px)}.intro{display:grid;grid-template-columns:1fr 2fr;gap:8%;border-bottom:1px solid #252a26}.intro h2,.section-heading h2{font-size:clamp(38px,5.4vw,70px);letter-spacing:-.065em;line-height:1.03;font-weight:500;margin:0 0 26px}.intro h2 span{color:#87968a}.intro-copy>p{max-width:610px;color:#a8b0a9;line-height:1.9;font-size:14px;margin:0 0 25px}.intro .text-link{display:inline-block}
+  .services{padding-top:120px}.section-heading{display:flex;justify-content:space-between;align-items:end;gap:40px;margin-bottom:58px}.section-heading>p{max-width:300px;color:#9da69e;font-size:13px;line-height:1.8;margin:0 0 8px}.section-heading h2{margin-top:24px}.service-grid{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #303631;border-bottom:1px solid #303631}.service-card{min-height:300px;padding:28px 23px 26px 0;border-right:1px solid #303631;display:flex;flex-direction:column;align-items:flex-start;transition:background .7s ease,padding .7s cubic-bezier(.2,.75,.25,1)}.service-card:not(:first-child){padding-left:23px}.service-card:last-child{border-right:0}.service-card:hover{background:linear-gradient(150deg,rgba(157,185,160,.07),transparent);padding-top:20px}.service-number{font-size:9px;color:#849087;letter-spacing:.12em}.service-mark{font-size:29px;color:#a6b8a8;margin:34px 0 20px}.service-card h3{font-size:17px;font-weight:500;margin:0 0 12px}.service-card p{font-size:11px;line-height:1.8;color:#9da69e;margin:0 0 24px}.service-card>a{margin-top:auto;font-size:10px;text-decoration:none;color:#dfe4df}.service-card>a span{color:#a6b8a8;margin-left:8px}
+  .manifesto{padding:120px 24px;text-align:center;background:radial-gradient(ellipse at 50% 50%,rgba(73,104,84,.17),transparent 65%),#0d100e;border-top:1px solid #202722;border-bottom:1px solid #202722}.manifesto-line{font-size:clamp(40px,7vw,86px);line-height:1.04;letter-spacing:-.07em;margin:40px 0}.manifesto-inner>span{font-size:8px;letter-spacing:.18em;color:#788279}
+  .work-grid{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:14px}.work-tile{min-height:330px;padding:24px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.08);background-color:#171e19}.work-tile:before{content:"";position:absolute;inset:0;opacity:.8;transition:transform 1.4s cubic-bezier(.2,.75,.25,1)}.work-tile:hover:before{transform:scale(1.08)}.work-one:before{background:radial-gradient(circle at 70% 30%,rgba(172,194,167,.5),transparent 27%),linear-gradient(135deg,#25372d,#101512 65%)}.work-two:before{background:radial-gradient(ellipse at 50% 40%,rgba(175,160,137,.42),transparent 34%),linear-gradient(145deg,#353027,#131613 75%)}.work-three:before{background:radial-gradient(circle at 55% 40%,rgba(110,139,145,.45),transparent 30%),linear-gradient(145deg,#1d3032,#101514 75%)}.work-tile>*{position:relative;z-index:1}.work-tile>span{font-size:8px;letter-spacing:.16em;color:#d1d8d1}.work-tile div{display:flex;flex-direction:column;gap:7px}.work-tile b{font-size:26px;font-weight:500;letter-spacing:-.04em}.work-tile small{font-size:10px;color:#b2bcb3}.work-note{font-size:8px;letter-spacing:.16em;color:#778078;margin-top:20px}
+  .process{padding-top:60px}.process-list{border-top:1px solid #303631}.process-item{display:grid;grid-template-columns:70px 1fr 1.2fr;gap:30px;align-items:center;padding:27px 0;border-bottom:1px solid #303631}.process-item>span{font-size:10px;color:#9eae9f}.process-item h3{font-size:19px;font-weight:500;margin:0}.process-item p{font-size:12px;line-height:1.7;color:#9da69e;margin:0}
+  .contact-section{padding:125px 24px;text-align:center;background:radial-gradient(ellipse at 50% 40%,rgba(88,121,96,.2),transparent 60%),#101512;border-top:1px solid #28312a}.contact-inner h2{font-size:clamp(48px,8vw,92px);line-height:.98;letter-spacing:-.075em;font-weight:500;margin:35px 0 22px}.contact-inner>p:not(.eyebrow){font-size:13px;color:#aab3ab;margin-bottom:32px}.contact-email{display:block;width:max-content;max-width:100%;margin:24px auto 0;color:#aeb8af;font-size:11px;text-decoration:none}
+  .site-footer{padding:48px clamp(24px,6vw,92px) 22px;background:#080909}.footer-top{display:grid;grid-template-columns:1.1fr 1fr 1.5fr;gap:25px;align-items:start;padding-bottom:55px}.footer-brand{text-decoration:none;font-size:25px;letter-spacing:-.07em;font-weight:700}.footer-brand span{font-size:9px;letter-spacing:.12em;font-weight:400;color:#a2aaa3;margin-left:7px}.footer-top>p{font-size:8px;line-height:1.9;letter-spacing:.12em;color:#8c968d;margin:0}.socials{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:15px}.socials a{font-size:9px;color:#c3cbc3;text-decoration:none;transition:color .4s ease}.socials a:hover{color:#a6c5a9}.footer-bottom{display:flex;justify-content:space-between;border-top:1px solid #262c27;padding-top:20px;font-size:8px;letter-spacing:.12em;color:#788178}.footer-bottom a{color:#aab4aa;text-decoration:none}
+  .reveal{opacity:0;transform:translate3d(0,30px,0);filter:blur(5px);transition:opacity 1.15s cubic-bezier(.2,.75,.25,1),transform 1.4s cubic-bezier(.2,.75,.25,1),filter 1.4s ease}.reveal.is-visible{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
+  @keyframes glow-drift{from{transform:translate3d(-18px,-10px,0) scale(.96)}to{transform:translate3d(18px,16px,0) scale(1.06)}}
+  @media(max-width:900px){.section-wrap{padding:100px 7vw}.service-grid{grid-template-columns:repeat(2,1fr)}.service-card:nth-child(2){border-right:0}.service-card:nth-child(3){padding-left:0;border-top:1px solid #303631}.service-card:nth-child(4){border-top:1px solid #303631}.work-grid{grid-template-columns:1fr 1fr}.work-three{grid-column:span 2}.intro{grid-template-columns:1fr;gap:35px}.footer-top{grid-template-columns:1fr 1fr}.socials{grid-column:span 2;justify-content:flex-start}}
+  @media(max-width:620px){.site-header{height:70px}.wordmark img{width:35px;height:35px}.menu-toggle{display:flex;width:42px;height:42px;border:1px solid #3b443d;border-radius:50%;background:transparent;flex-direction:column;align-items:center;justify-content:center;gap:5px}.menu-toggle span{width:15px;height:1px;background:#f2f4f1}.main-nav{display:none;position:absolute;top:69px;left:0;right:0;padding:24px;background:#0d110e;border-bottom:1px solid #29302a;flex-direction:column;align-items:stretch;gap:22px}.main-nav.is-open{display:flex}.main-nav .nav-cta{text-align:center}.hero{min-height:760px;padding:130px 25px 100px}.hero h1{font-size:clamp(48px,13vw,70px)}.hero-actions{align-items:flex-start;flex-direction:column;gap:22px}.hero-bottom{left:22px;right:22px;bottom:22px;font-size:7px}.hero-bottom span:last-child{display:none}.section-wrap{padding:85px 24px}.section-heading{display:block}.section-heading>p{margin-top:22px}.intro h2,.section-heading h2{font-size:48px}.service-grid{grid-template-columns:1fr}.service-card,.service-card:not(:first-child),.service-card:nth-child(3),.service-card:nth-child(4){padding:25px 0;min-height:245px;border-right:0;border-top:1px solid #303631}.service-card:first-child{border-top:0}.service-mark{margin:23px 0 15px}.manifesto{padding:90px 20px}.manifesto-line{font-size:clamp(40px,11vw,58px)}.work-grid{grid-template-columns:1fr}.work-three{grid-column:auto}.work-tile{min-height:270px}.process{padding-top:30px}.process-item{grid-template-columns:38px 1fr;gap:12px}.process-item p{grid-column:2}.contact-section{padding:95px 22px}.contact-inner h2{font-size:56px}.footer-top{grid-template-columns:1fr;gap:25px}.socials{grid-column:auto;justify-content:flex-start}.footer-bottom{gap:15px;flex-wrap:wrap}.footer-bottom span:last-child{display:none}}
+  @media(prefers-reduced-motion:reduce){:global(html){scroll-behavior:auto}.hero-glow{animation:none}.reveal{opacity:1;transform:none;filter:none;transition:none}.button,.socials a{transition:none}}
 </style>
