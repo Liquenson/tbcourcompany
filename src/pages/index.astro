@@ -798,4 +798,23 @@ const steps = [
   }
   @media(prefers-reduced-motion:reduce){.service-editorial-card,.service-editorial-arrow{transition:none}.service-editorial-card:hover .service-editorial-arrow{transform:none}}
 
+
+  /* Vídeos horizontales: tarjetas y marcos uniformes en proporción 16:9 */
+  .video-gallery--horizontal {
+    align-items: stretch;
+  }
+  .video-gallery--horizontal .video-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .video-gallery--horizontal .video-card video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: none;
+    object-fit: cover;
+    object-position: center;
+  }
+
 </style>
