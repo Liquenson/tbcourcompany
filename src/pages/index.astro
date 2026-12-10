@@ -404,7 +404,7 @@ const steps = [
           slides.forEach((slide, index) => slide.classList.toggle('is-active', index === active));
           if (counter) counter.textContent = String(active + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
         };
-        const stop = () => { window.clearInterval(timer); timer = null; };
+        const stop = () => { if (timer !== null) window.clearInterval(timer); timer = null; };
         const start = () => {
           stop();
           if (!paused && !document.hidden) timer = window.setInterval(() => show(active + 1), 3000);
