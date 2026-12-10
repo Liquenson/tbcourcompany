@@ -1,31 +1,36 @@
 # TBC Our Company — Media
 
-Esta guía describe la estructura real utilizada por la página principal (`src/pages/index.astro`).
+La página principal descubre automáticamente los archivos multimedia de las carpetas de galería durante cada compilación de Astro. No es necesario editar listas ni añadir referencias manuales en `src/pages/index.astro`.
 
-## Fotografías
+## Carpetas que alimentan la web
 
-| Carpeta | Cantidad | Formato |
-|---|---:|---|
-| `public/galeria/fotografias/` | 3 imágenes destacadas | WebP |
-| `public/galeria/fotografias/horizontal/` | 7 fotografías | WebP |
-| `public/galeria/fotografias/vertical/` | 9 fotografías | WebP |
+| Tipo | Carpeta | Presentación automática |
+|---|---|---|
+| Fotografías verticales | `public/galeria/fotografias/vertical/` | Galería vertical, numerada y ordenada por nombre |
+| Fotografías horizontales | `public/galeria/fotografias/horizontal/` | Galería horizontal, numerada y ordenada por nombre |
+| Vídeos verticales | `public/galeria/videos/vertical/` | Carrusel vertical con título derivado del archivo |
+| Vídeos horizontales | `public/galeria/videos/horizontal/` | Carrusel horizontal con título derivado del archivo |
 
-Las rutas públicas comienzan por `/galeria/fotografias/`. Los nombres de archivo, espacios y mayúsculas deben coincidir exactamente con las referencias del código.
+## Cómo añadir contenido
 
-## Vídeos
+1. Copia la foto o el vídeo en la carpeta correspondiente según su orientación.
+2. Usa un nombre descriptivo. Se admiten espacios, acentos, guiones y guiones bajos.
+3. Sube el archivo al repositorio GitHub (commit/push a `main`, o mediante un Pull Request).
+4. GitHub Actions valida el proyecto y Cloudflare Pages reconstruye y publica la web automáticamente al actualizarse `main`.
 
-| Carpeta | Cantidad | Formato |
-|---|---:|---|
-| `public/galeria/videos/horizontal/` | 4 vídeos | MP4 / H.264 |
-| `public/galeria/videos/vertical/` | 6 vídeos | MP4 / H.264 |
+En la siguiente compilación, el archivo se detecta y aparece en su galería sin modificar código. El orden es alfabético natural por nombre de archivo.
 
-La web utiliza las rutas públicas `/galeria/videos/horizontal/` y `/galeria/videos/vertical/`. Los vídeos tienen controles y reproducción en bucle. El autoplay silenciado se desactiva cuando el dispositivo solicita movimiento reducido o ahorro de datos.
+## Formatos admitidos
 
-## Mantenimiento
+- Fotografías: `.avif`, `.gif`, `.jpeg`, `.jpg`, `.png`, `.webp`.
+- Vídeos: `.mp4`, `.webm`, `.ogv`. Recomendado: MP4 con H.264 (y AAC si incluye audio).
 
-- Conserva los originales fuera de `public/` y coloca aquí solo las versiones optimizadas para web.
-- Usa MP4 con H.264 y audio AAC cuando corresponda.
-- Mantén cada archivo por debajo de 25 MiB para respetar el límite de tamaño por archivo de Cloudflare Pages.
-- No cambies nombres de archivos sin actualizar las referencias en `src/pages/index.astro`.
-- Después de modificar los medios, ejecuta `npm run check` y `npm run build`.
-- Comprueba que cada ruta referenciada existe dentro de `public/` y que los archivos llegan a `dist/`.
+La carpeta determina el formato visual: no se calcula la orientación leyendo los metadatos; coloca cada archivo en la carpeta vertical u horizontal adecuada.
+
+## Límites y recomendaciones
+
+- Mantén cada archivo por debajo de 25 MiB para respetar el límite por archivo de Cloudflare Pages.
+- Optimiza imágenes para web y conserva los originales fuera de `public/`.
+- Los vídeos se reproducen silenciados y en bucle según las políticas del navegador y las preferencias de ahorro de datos/movimiento reducido.
+- Los archivos añadidos a carpetas distintas de las cuatro indicadas no se incorporan automáticamente a estas galerías.
+- Si añades medios directamente al almacenamiento de Cloudflare, sin incluirlos en el repositorio, este descubrimiento no los verá: el escaneo se realiza durante la compilación desde los archivos versionados en Git.
