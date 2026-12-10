@@ -33,7 +33,7 @@ function discoverMedia(folder, type) {
   return files.map((name) => ({
     name,
     src: encodeURI(`/galeria/${folder}/${name}`),
-    title: name.replace(/\\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ').trim().toLocaleUpperCase('es-ES'),
+    title: name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().toLocaleUpperCase('es-ES'),
   }));
 }
 
