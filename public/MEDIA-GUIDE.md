@@ -1,32 +1,31 @@
 # TBC Our Company — Media
 
-Organización de archivos multimedia del portfolio.
+Esta guía describe la estructura real utilizada por la página principal (`src/pages/index.astro`).
 
-## Imágenes
+## Fotografías
 
-- `images/portfolio/featured/`: imágenes del banner principal y portadas audiovisuales.
-- `images/portfolio/photography/`: fotografía general.
-- `images/portfolio/urban/`: fotografía urbana.
-- `images/portfolio/landscapes/`: paisajes.
-- `images/portfolio/portraits/`: retratos.
+| Carpeta | Cantidad | Formato |
+|---|---:|---|
+| `public/galeria/fotografias/` | 3 imágenes destacadas | WebP |
+| `public/galeria/fotografias/horizontal/` | 7 fotografías | WebP |
+| `public/galeria/fotografias/vertical/` | 9 fotografías | WebP |
+
+Las rutas públicas comienzan por `/galeria/fotografias/`. Los nombres de archivo, espacios y mayúsculas deben coincidir exactamente con las referencias del código.
 
 ## Vídeos
 
-- `videos/showreel.mp4`: vídeo principal de presentación.
-- `videos/project-01.mp4`: primera pieza audiovisual.
-- `videos/project-02.mp4`: segunda pieza audiovisual.
+| Carpeta | Cantidad | Formato |
+|---|---:|---|
+| `public/galeria/videos/horizontal/` | 4 vídeos | MP4 / H.264 |
+| `public/galeria/videos/vertical/` | 6 vídeos | MP4 / H.264 |
 
-## Rutas utilizadas actualmente por la web
+La web utiliza las rutas públicas `/galeria/videos/horizontal/` y `/galeria/videos/vertical/`. Los vídeos tienen controles y reproducción en bucle. El autoplay silenciado se desactiva cuando el dispositivo solicita movimiento reducido o ahorro de datos.
 
-- `/images/portfolio/featured/featured-01.jpg`
-- `/images/portfolio/featured/featured-02.jpg`
-- `/images/portfolio/featured/featured-03.jpg`
-- `/images/portfolio/landscapes/photo-01.jpg`
-- `/images/portfolio/urban/photo-02.jpg`
-- `/images/portfolio/portraits/photo-03.jpg`
-- `/images/portfolio/featured/video-cover-01.jpg`
+## Mantenimiento
 
-Añade los archivos reales con esos nombres o actualiza las rutas en `src/pages/index.astro`.
-Usa imágenes optimizadas en WebP o AVIF cuando sea posible. Para vídeos web, MP4 con H.264 y resolución/tamaño optimizados.
-
-Los archivos `.mp4` no se crean como placeholders: súbelos cuando tengas los vídeos finales.
+- Conserva los originales fuera de `public/` y coloca aquí solo las versiones optimizadas para web.
+- Usa MP4 con H.264 y audio AAC cuando corresponda.
+- Mantén cada archivo por debajo de 25 MiB para respetar el límite de tamaño por archivo de Cloudflare Pages.
+- No cambies nombres de archivos sin actualizar las referencias en `src/pages/index.astro`.
+- Después de modificar los medios, ejecuta `npm run check` y `npm run build`.
+- Comprueba que cada ruta referenciada existe dentro de `public/` y que los archivos llegan a `dist/`.
