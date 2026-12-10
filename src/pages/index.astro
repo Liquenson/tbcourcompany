@@ -436,14 +436,14 @@ const steps = [
 
       // Reduce autoplay on devices that request less motion or data.
       const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const dataSaver = navigator.connection?.saveData === true;
+      const dataSaver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
       const videos = Array.from(document.querySelectorAll<HTMLVideoElement>('.video-card video'));
       const stopVideoPlayback = () => videos.forEach((video) => video.pause());
 
       if ('IntersectionObserver' in window && !motionPreference.matches && !dataSaver) {
         const videoVisibility = new IntersectionObserver((entries) => {
           entries.forEach((entry) => {
-            const video = entry.target;
+            const video = entry.target as HTMLVideoElement;
             if (entry.isIntersecting) video.play().catch(() => {});
             else video.pause();
           });
