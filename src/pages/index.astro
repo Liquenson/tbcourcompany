@@ -321,35 +321,35 @@ const steps = [
         if (!(target instanceof Element) || target.closest('.site-header')) return;
         closeMenu();
       });
-      document.querySelectorAll('.adaptive-media').forEach((media) => {
+      document.querySelectorAll<HTMLImageElement>('.adaptive-media').forEach((media) => {
         const setRatio = () => {
           if (media.naturalWidth && media.naturalHeight) {
-            media.closest('[data-media-frame]')?.style.setProperty('--media-ratio', media.naturalWidth + ' / ' + media.naturalHeight);
+            media.closest<HTMLElement>('[data-media-frame]')?.style.setProperty('--media-ratio', media.naturalWidth + ' / ' + media.naturalHeight);
           }
         };
         media.addEventListener('load', setRatio, { once: true });
         if (media.complete) setRatio();
       });
-      document.querySelectorAll('.video-feature video').forEach((video) => {
+      document.querySelectorAll<HTMLVideoElement>('.video-feature video').forEach((video) => {
         video.addEventListener('loadedmetadata', () => {
           video.style.aspectRatio = video.videoWidth + ' / ' + video.videoHeight;
         }, { once: true });
       });
       const reel = document.querySelector('.showreel');
       if (reel) {
-        const track = reel.querySelector('.showreel-track');
-        const slides = Array.from(reel.querySelectorAll('.showreel-slide'));
-        const current = reel.querySelector('.current-slide');
-        const progress = reel.querySelector('.showreel-progress span');
+        const track = reel.querySelector<HTMLElement>('.showreel-track')!;
+        const slides = Array.from(reel.querySelectorAll<HTMLElement>('.showreel-slide'));
+        const current = reel.querySelector<HTMLElement>('.current-slide')!;
+        const progress = reel.querySelector<HTMLElement>('.showreel-progress span')!;
         let active = 0;
-        let autoplay;
-        const showSlide = (index) => {
+        let autoplay: number | undefined;
+        const showSlide = (index: number) => {
           active = (index + slides.length) % slides.length;
           track.style.transform = 'translateX(-' + (active * 100) + '%)';
           current.textContent = String(active + 1).padStart(2, '0');
           progress.style.width = ((active + 1) / slides.length * 100) + '%';
         };
-        const stopAutoplay = () => window.clearInterval(autoplay);
+        const stopAutoplay = () => { if (autoplay !== undefined) window.clearInterval(autoplay); };
         const startAutoplay = () => {
           stopAutoplay();
           if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -365,22 +365,23 @@ const steps = [
         showSlide(0);
         startAutoplay();
       }
-      document.querySelectorAll('.filter-button').forEach((button) => {
+      document.querySelectorAll<HTMLButtonElement>('.filter-button').forEach((button) => {
         button.addEventListener('click', () => {
           const filter = button.getAttribute('data-filter');
-          document.querySelectorAll('.filter-button').forEach((item) => {
+          document.querySelectorAll<HTMLButtonElement>('.filter-button').forEach((item) => {
             const active = item === button;
             item.classList.toggle('is-active', active);
             item.setAttribute('aria-pressed', String(active));
           });
-          document.querySelectorAll('.work-tile').forEach((tile) => {
+          document.querySelectorAll<HTMLElement>('.work-tile').forEach((tile) => {
             tile.hidden = filter !== 'all' && tile.getAttribute('data-category') !== filter;
           });
         });
       });
-      document.querySelector('#inquiry-form')?.addEventListener('submit', (event) => {
+      document.querySelector<HTMLFormElement>('#inquiry-form')?.addEventListener('submit', (event: SubmitEvent) => {
         event.preventDefault();
         const form = event.currentTarget;
+        if (!(form instanceof HTMLFormElement)) return;
         const data = new FormData(form);
         const subject = encodeURIComponent('Nueva solicitud de proyecto - TBC Our Company');
         const body = encodeURIComponent(
@@ -390,15 +391,15 @@ const steps = [
         window.location.href = 'mailto:' + "tbcourcompanystudio@gmail.com" + '?subject=' + subject + '&body=' + body;
       });
       // Presentaciones fotográficas: avance cada 3 segundos y pausa fuera de pantalla.
-      document.querySelectorAll('[data-slideshow]').forEach((gallery) => {
-        const slides = Array.from(gallery.querySelectorAll('.photo-slide'));
-        const counter = gallery.querySelector('[data-slide-count]');
-        const toggle = gallery.querySelector('[data-toggle]');
+      document.querySelectorAll<HTMLElement>('[data-slideshow]').forEach((gallery) => {
+        const slides = Array.from(gallery.querySelectorAll<HTMLElement>('.photo-slide'));
+        const counter = gallery.querySelector<HTMLElement>('[data-slide-count]');
+        const toggle = gallery.querySelector<HTMLButtonElement>('[data-toggle]');
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         let active = 0;
-        let timer = null;
+        let timer: number | null = null;
         let paused = reducedMotion;
-        const show = (next) => {
+        const show = (next: number) => {
           active = (next + slides.length) % slides.length;
           slides.forEach((slide, index) => slide.classList.toggle('is-active', index === active));
           if (counter) counter.textContent = String(active + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
@@ -436,7 +437,7 @@ const steps = [
       // Reduce autoplay on devices that request less motion or data.
       const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
       const dataSaver = navigator.connection?.saveData === true;
-      const videos = Array.from(document.querySelectorAll('.video-card video'));
+      const videos = Array.from(document.querySelectorAll<HTMLVideoElement>('.video-card video'));
       const stopVideoPlayback = () => videos.forEach((video) => video.pause());
 
       if ('IntersectionObserver' in window && !motionPreference.matches && !dataSaver) {
@@ -470,15 +471,15 @@ const steps = [
             }
           });
         }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
-        document.querySelectorAll('.reveal').forEach((element) => observer.observe(element));
+        document.querySelectorAll<HTMLElement>('.reveal').forEach((element) => observer.observe(element));
       } else {
-        document.querySelectorAll('.reveal').forEach((element) => element.classList.add('is-visible'));
+        document.querySelectorAll<HTMLElement>('.reveal').forEach((element) => element.classList.add('is-visible'));
       }
     </script>
     <script>
       // Scroll horizontal con rueda vertical cuando el usuario está sobre una galería.
-      document.querySelectorAll('.video-gallery').forEach((gallery) => {
-        gallery.addEventListener('wheel', (event) => {
+      document.querySelectorAll<HTMLElement>('.video-gallery').forEach((gallery) => {
+        gallery.addEventListener('wheel', (event: WheelEvent) => {
           if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && gallery.scrollWidth > gallery.clientWidth) {
             event.preventDefault();
             gallery.scrollBy({ left: event.deltaY, behavior: 'auto' });
@@ -497,9 +498,9 @@ const steps = [
             }
           });
         }, { threshold: 0.12, rootMargin: '0px 0px -45px 0px' });
-        document.querySelectorAll('.reveal:not(.is-visible)').forEach((element) => cinematicReveal.observe(element));
+        document.querySelectorAll<HTMLElement>('.reveal:not(.is-visible)').forEach((element) => cinematicReveal.observe(element));
       } else {
-        document.querySelectorAll('.reveal').forEach((element) => element.classList.add('is-visible'));
+        document.querySelectorAll<HTMLElement>('.reveal').forEach((element) => element.classList.add('is-visible'));
       }
     </script>
   </body>
