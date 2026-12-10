@@ -9,14 +9,15 @@ const xUrl = 'https://x.com/ambrosiavisual?s=11';
 const contactEmail = 'tbcourcompanystudio@gmail.com';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const mediaRoot = new URL('../../public/galeria/', import.meta.url);
+const mediaRoot = fileURLToPath(new URL('../../public/galeria/', import.meta.url));
 const supportedImages = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.webp']);
 const supportedVideos = new Set(['.mp4', '.webm', '.ogv']);
 
 function discoverMedia(folder, type) {
   const extensions = type === 'image' ? supportedImages : supportedVideos;
-  const directory = join(mediaRoot.pathname, folder);
+  const directory = join(mediaRoot, folder);
   let files = [];
 
   try {
