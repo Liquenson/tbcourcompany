@@ -7,30 +7,31 @@ const facebookUrl = 'https://www.facebook.com/Cheosmoke/';
 const tiktokUrl = 'https://www.tiktok.com/@tbcourcompany';
 const xUrl = 'https://x.com/ambrosiavisual?s=11';
 const contactEmail = 'tbcourcompanystudio@gmail.com';
+// @ts-ignore -- Astro ejecuta este escaneo en Node durante la compilación estática.
 import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const mediaRoot = fileURLToPath(new URL('../../public/galeria/', import.meta.url));
+const mediaRoot = new URL('../../public/galeria/', import.meta.url).pathname;
+type MediaEntry = { name: string; isFile(): boolean };
 const supportedImages = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.webp']);
 const supportedVideos = new Set(['.mp4', '.webm', '.ogv']);
 
-function discoverMedia(folder, type) {
+function discoverMedia(folder: string, type: 'image' | 'video') {
   const extensions = type === 'image' ? supportedImages : supportedVideos;
-  const directory = join(mediaRoot, folder);
+  const directory = `${mediaRoot}${folder}`;
   let files = [];
 
   try {
-    files = readdirSync(directory, { withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => entry.name)
-      .filter((name) => extensions.has(name.slice(name.lastIndexOf('.')).toLowerCase()))
-      .sort((a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' }));
+    const entries = readdirSync(directory, { withFileTypes: true }) as MediaEntry[];
+    files = entries
+      .filter((entry: MediaEntry) => entry.isFile())
+      .map((entry: MediaEntry) => entry.name)
+      .filter((name: string) => extensions.has(name.slice(name.lastIndexOf('.')).toLowerCase()))
+      .sort((a: string, b: string) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' }));
   } catch (error) {
     console.warn(`[TBC media] No se pudo leer "${folder}":`, error);
   }
 
-  return files.map((name) => ({
+  return files.map((name: string) => ({
     name,
     src: encodeURI(`/galeria/${folder}/${name}`),
     title: name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().toLocaleUpperCase('es-ES'),
