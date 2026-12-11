@@ -6,15 +6,29 @@ import { readdirSync } from 'node:fs';
 // @ts-ignore -- APIs nativas de Node usadas únicamente durante la compilación.
 import { resolve } from 'node:path';
 // @ts-ignore -- API nativa de Node usada únicamente durante la compilación.
-import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+// @ts-ignore -- API nativa de Node usada únicamente durante la compilación.
+import { readFileSync } from 'node:fs';
 
 type Entry = { name: string; isFile(): boolean; isDirectory(): boolean };
 const imageExtensions = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.webp']);
 const videoExtensions = new Set(['.mp4', '.webm', '.ogv']);
+const seenContent = new Set<string>();
+const editorialTitles: Record<string, string> = {
+  'TESTROJONARANJA2': 'Test rojo naranja 2', 'bñnew1': 'Imagen BÑ 1', 'color2': 'Color 2',
+  'Sin títulosinefectos': 'Sin título, sin efectos', 'slow50 4k': 'Slow 50 · 4K',
+  'SLOW111': 'Slow 111', 'you2': 'You 2', 'ball1': 'Ball 1', 'ball2': 'Ball 2',
+  'smokee': 'Smokee', 'TAMRONOLAS': 'Tamron · Olas', 'ASADERO': 'Asadero',
+  'RECOMENDABLE': 'Recomendable', 'SET STU': 'Set Studio'
+};
+function formatTitle(filename: string) {
+  const raw = filename.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return editorialTitles[raw] ?? raw;
+}
 
 function discover(folder: string, kind: 'photo' | 'video') {
   const extensions = kind === 'photo' ? imageExtensions : videoExtensions;
-  const rootPath = resolve(fileURLToPath(new URL('../../../public/galeria/', import.meta.url)), folder);
+  const rootPath = resolve('public', 'galeria', folder);
   const files: Array<{ name: string; title: string; src: string }> = [];
   function walk(directory: string, relative = '') {
     let entries: Entry[] = [];
@@ -26,8 +40,11 @@ function discover(folder: string, kind: 'photo' | 'video') {
       else if (entry.isFile()) {
         const extension = entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase();
         if (extensions.has(extension)) {
-          const label = entry.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
-          files.push({ name: child, title: label, src: encodeURI(`/galeria/${folder}/${child}`) });
+          const absolutePath = resolve(directory, entry.name);
+          const fingerprint = createHash('sha256').update(readFileSync(absolutePath)).digest('hex');
+          if (seenContent.has(fingerprint)) continue;
+          seenContent.add(fingerprint);
+          files.push({ name: child, title: formatTitle(entry.name), src: encodeURI(`/galeria/${folder}/${child}`) });
         }
       }
     }
@@ -137,7 +154,7 @@ const horizontalVideos = discover('videos/horizontal', 'video');
     <section class="media-section" data-category="video" aria-label="Vídeo vertical">
       <div class="section-heading"><div><p class="eyebrow">03 — VIDEOGRAFÍA</p><h2>Vídeo <em>vertical.</em></h2></div><p>{verticalVideos.length} archivos</p></div>
       <div class="grid">
-        {verticalVideos.map((item)=><article class="item item--vertical"><video class="media" controls playsinline preload="metadata" aria-label={item.title}><source src={item.src} /></video><div class="caption"><strong>{item.title}</strong><span>VERTICAL</span></div></article>)}
+        {verticalVideos.map((item)=><article class="item item--vertical"><video class="media" controls playsinline muted preload="metadata" data-video-preview aria-label={item.title}><source src={item.src} /></video><div class="caption"><strong>{item.title}</strong><span>VERTICAL</span></div></article>)}
       </div>
     </section>
 
@@ -178,6 +195,20 @@ const horizontalVideos = discover('videos/horizontal', 'video');
       };
       img.addEventListener('load', classify, { once: true });
       if (img.complete) classify();
+    });
+    // Captura el primer fotograma disponible como miniatura local.
+    document.querySelectorAll<HTMLVideoElement>('[data-video-preview]').forEach((video) => {
+      video.addEventListener('loadeddata', () => {
+        if (video.poster || !video.videoWidth || !video.videoHeight) return;
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+          const context = canvas.getContext('2d');
+          if (!context) return;
+          context.drawImage(video, 0, 0, canvas.width, canvas.height);
+          video.poster = canvas.toDataURL('image/jpeg', 0.78);
+        } catch (error) { console.info('No se pudo generar la miniatura del vídeo:', error); }
+      }, { once: true });
     });
   </script>
 </body>
