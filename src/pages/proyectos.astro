@@ -28,7 +28,7 @@ function formatTitle(filename: string) {
 
 function discover(folder: string, kind: 'photo' | 'video') {
   const extensions = kind === 'photo' ? imageExtensions : videoExtensions;
-  const rootPath = resolve(process.cwd(), 'public', 'galeria', folder);
+  const rootPath = resolve('public', 'galeria', folder);
   const files: Array<{ name: string; title: string; src: string }> = [];
   function walk(directory: string, relative = '') {
     let entries: Entry[] = [];
