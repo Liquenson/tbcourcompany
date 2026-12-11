@@ -18,7 +18,7 @@ const supportedVideos = new Set(['.mp4', '.webm', '.ogv']);
 function discoverMedia(folder: string, type: 'image' | 'video') {
   const extensions = type === 'image' ? supportedImages : supportedVideos;
   const directory = `${mediaRoot}${folder}`;
-  let files = [];
+  let files: string[] = [];
 
   try {
     const entries = readdirSync(directory, { withFileTypes: true }) as MediaEntry[];
@@ -96,6 +96,7 @@ const steps = [
 
     <main>
       <section class="hero" id="inicio">
+        <img class="hero-backdrop" src="/galeria/fotografias/horizontal/_A748475.webp" alt="" fetchpriority="high" decoding="async" />
         <div class="hero-glow"></div>
         <div class="hero-content">
           <p class="eyebrow reveal"><span class="live-dot"></span> CREATIVE & MULTIMEDIA STUDIO · GRAN CANARIA</p>
@@ -144,6 +145,7 @@ const steps = [
           </div>
           <div class="showreel-progress" aria-hidden="true"><span></span></div>
         </div>
+        <div class="archive-link-row"><a class="editorial-link" href="/proyectos">Explorar todo el archivo creativo <span>↗</span></a></div>
       </section>
 
       <section class="gallery-section section-wrap" id="fotografia">
@@ -978,6 +980,19 @@ const steps = [
   }
   .main-nav a { transition: color .25s ease, opacity .25s ease; }
   .main-nav a:hover { color: var(--warm-bronze); }
+  .hero-backdrop {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 46%;
+    opacity: .46;
+    filter: saturate(.72);
+    transform: scale(1.025);
+  }
+  .archive-link-row { display: flex; justify-content: flex-end; padding-top: 24px; }
   .hero {
     min-height: min(940px, calc(100svh - 76px));
     display: flex;
@@ -1132,6 +1147,7 @@ const steps = [
     .video-gallery--horizontal .video-card { flex-basis: clamp(480px, 54vw, 760px); width: clamp(480px, 54vw, 760px); }
   }
   @media (max-width: 767px) {
+    .archive-link-row { justify-content: flex-start; }
     .site-header { position: sticky; }
     .hero { min-height: min(820px, calc(100svh - 70px)); }
     .process-story { grid-template-columns: 1fr; gap: 10px; }
