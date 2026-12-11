@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 type Entry = { name: string; isFile(): boolean; isDirectory(): boolean };
+type MediaItem = { name: string; title: string; src: string; orientation?: 'vertical' | 'horizontal' };
 const imageExtensions = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.webp']);
 const videoExtensions = new Set(['.mp4', '.webm', '.ogv']);
 const seenContent = new Set<string>();
@@ -26,39 +27,55 @@ function formatTitle(filename: string) {
   return editorialTitles[raw] ?? raw;
 }
 
-function discover(folder: string, kind: 'photo' | 'video') {
+function getWebpDimensions(data: ReturnType<typeof readFileSync>) {
+  if (data.toString('ascii', 0, 4) !== 'RIFF' || data.toString('ascii', 8, 12) !== 'WEBP') return null;
+  const chunk = data.toString('ascii', 12, 16);
+  if (chunk === 'VP8X' && data.length >= 30) {
+    return { width: 1 + data[24] + (data[25] << 8) + (data[26] << 16), height: 1 + data[27] + (data[28] << 8) + (data[29] << 16) };
+  }
+  if (chunk === 'VP8L' && data.length >= 25 && data[20] === 0x2f) {
+    const b1 = data[21], b2 = data[22], b3 = data[23], b4 = data[24];
+    return { width: 1 + b1 + ((b2 & 0x3f) << 8), height: 1 + ((b2 & 0xc0) >> 6) + (b3 << 2) + ((b4 & 0x0f) << 10) };
+  }
+  if (chunk === 'VP8 ' && data.length >= 30 && data[23] === 0x9d && data[24] === 0x01 && data[25] === 0x2a) {
+    return { width: data.readUInt16LE(26) & 0x3fff, height: data.readUInt16LE(28) & 0x3fff };
+  }
+  return null;
+}
+
+function discover(folder: string, kind: 'photo' | 'video'): MediaItem[] {
   const extensions = kind === 'photo' ? imageExtensions : videoExtensions;
   const rootPath = resolve('public', 'galeria', folder);
-  const files: Array<{ name: string; title: string; src: string }> = [];
+  const files: MediaItem[] = [];
   function walk(directory: string, relative = '') {
     let entries: Entry[] = [];
     try { entries = readdirSync(directory, { withFileTypes: true }) as Entry[]; }
     catch (error) { console.warn(`[TBC archive] Could not read ${directory}`, error); return; }
     for (const entry of entries) {
       const child = relative ? `${relative}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) walk(resolve(directory, entry.name), child);
-      else if (entry.isFile()) {
-        const extension = entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase();
-        if (extensions.has(extension)) {
-          const absolutePath = resolve(directory, entry.name);
-          const fingerprint = createHash('sha256').update(readFileSync(absolutePath)).digest('hex');
-          if (seenContent.has(fingerprint)) continue;
-          seenContent.add(fingerprint);
-          files.push({ name: child, title: formatTitle(entry.name), src: encodeURI(`/galeria/${folder}/${child}`) });
-        }
-      }
+      if (entry.isDirectory()) { walk(resolve(directory, entry.name), child); continue; }
+      if (!entry.isFile()) continue;
+      const extension = entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase();
+      if (!extensions.has(extension)) continue;
+      const absolutePath = resolve(directory, entry.name);
+      const data = readFileSync(absolutePath);
+      const fingerprint = createHash('sha256').update(data).digest('hex');
+      if (seenContent.has(fingerprint)) continue;
+      seenContent.add(fingerprint);
+      const dimensions = kind === 'photo' && extension === '.webp' ? getWebpDimensions(data) : null;
+      const orientation = dimensions ? (dimensions.height >= dimensions.width ? 'vertical' : 'horizontal') : undefined;
+      files.push({ name: child, title: formatTitle(entry.name), src: encodeURI(`/galeria/${folder}/${child}`), orientation });
     }
   }
   walk(rootPath);
   return files.sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' }));
 }
 
-const verticalPhotos = discover('fotografias/vertical', 'photo');
-const horizontalPhotos = discover('fotografias/horizontal', 'photo');
-const unclassifiedPhotos = discover('fotografias', 'photo').filter((file) => !file.name.includes('/'));
+const allPhotos = discover('fotografias', 'photo');
+const verticalPhotos = allPhotos.filter((item) => item.orientation === 'vertical');
+const horizontalPhotos = allPhotos.filter((item) => item.orientation === 'horizontal');
 const verticalVideos = discover('videos/vertical', 'video');
 const horizontalVideos = discover('videos/horizontal', 'video');
----
 <!doctype html>
 <html lang="es">
 <head>
@@ -136,12 +153,6 @@ const horizontalVideos = discover('videos/horizontal', 'video');
       <div class="grid" id="photo-vertical">
         {verticalPhotos.map((item)=><article class="item item--vertical"><img class="media" src={item.src} alt={item.title} loading="lazy" decoding="async" /><div class="caption"><strong>{item.title}</strong><span>VERTICAL</span></div></article>)}
       </div>
-      {unclassifiedPhotos.length > 0 && <div class="subsection" data-auto-section>
-        <div class="subheading"><span>Fotografías pendientes de clasificar</span><span>Orientación detectada automáticamente</span></div>
-        <div class="grid" id="photo-auto">
-          {unclassifiedPhotos.map((item)=><article class="item" data-auto-photo><img class="media" src={item.src} alt={item.title} loading="lazy" decoding="async" /><div class="caption"><strong>{item.title}</strong><span>FOTOGRAFÍA</span></div></article>)}
-        </div>
-      </div>}
     </section>
 
     <section class="media-section" data-category="photo" aria-label="Fotografía horizontal">
@@ -177,25 +188,6 @@ const horizontalVideos = discover('videos/horizontal', 'video');
       sections.forEach((section) => { section.hidden = filter !== 'all' && section.dataset.category !== filter; });
       if (noResults) noResults.hidden = sections.some((section) => !section.hidden);
     }));
-    document.querySelectorAll<HTMLImageElement>('[data-auto-photo] img').forEach((img) => {
-      const classify = () => {
-        const card = img.closest<HTMLElement>('[data-auto-photo]');
-        if (!card || !img.naturalWidth || !img.naturalHeight) return;
-        const vertical = img.naturalHeight > img.naturalWidth;
-        card.classList.add(vertical ? 'item--vertical' : 'item--horizontal');
-        const label = card.querySelector('span');
-        if (label) label.textContent = vertical ? 'VERTICAL' : 'HORIZONTAL';
-        const destination = document.querySelector(vertical ? '#photo-vertical' : '#photo-horizontal');
-        destination?.append(card);
-        const autoSection = document.querySelector<HTMLElement>('[data-auto-section]');
-        if (autoSection && !autoSection.querySelector('[data-auto-photo]')) autoSection.remove();
-        const count = destination?.children.length ?? 0;
-        const countLabel = document.querySelector<HTMLElement>(vertical ? '[data-count="photo-vertical"]' : '[data-count="photo-horizontal"]');
-        if (countLabel) countLabel.textContent = count + ' archivos';
-      };
-      img.addEventListener('load', classify, { once: true });
-      if (img.complete) classify();
-    });
     // Captura el primer fotograma disponible como miniatura local.
     document.querySelectorAll<HTMLVideoElement>('[data-video-preview]').forEach((video) => {
       video.addEventListener('loadeddata', () => {
