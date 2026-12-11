@@ -7,40 +7,43 @@ const facebookUrl = 'https://www.facebook.com/Cheosmoke/';
 const tiktokUrl = 'https://www.tiktok.com/@tbcourcompany';
 const xUrl = 'https://x.com/ambrosiavisual?s=11';
 const contactEmail = 'tbcourcompanystudio@gmail.com';
-const verticalPhotographs = [
-  { src: '/galeria/fotografias/vertical/416EFDCE-6E07-4DCD-9517-7FCFB3A2E8BB.webp', label: '01 — VERTICAL' },
-  { src: '/galeria/fotografias/vertical/TESTROJONARANJA2.webp', label: '02 — VERTICAL' },
-  { src: '/galeria/fotografias/vertical/_A740065.webp', label: '03 — VERTICAL' },
-  { src: '/galeria/fotografias/vertical/_A740362 (1).webp', label: '04 — VERTICAL' },
-  { src: '/galeria/fotografias/vertical/_A740739.webp', label: '05 — VERTICAL' },
-  { src: '/galeria/fotografias/vertical/_A740766-2.webp', label: '06 — VERTICAL' },
-  { src: '/galeria/fotografias/vertical/_A748444.webp', label: '07 — VERTICAL' },
-  { src: '/galeria/fotografias/vertical/_A748597.webp', label: '08 — VERTICAL' },
-  { src: '/galeria/fotografias/vertical/ball2.webp', label: '09 — VERTICAL' },
-];
-const horizontalPhotographs = [
-  { src: '/galeria/fotografias/horizontal/_A746438.webp', label: '01 — HORIZONTAL' },
-  { src: '/galeria/fotografias/horizontal/_A747927-2.webp', label: '02 — HORIZONTAL' },
-  { src: '/galeria/fotografias/horizontal/_A748475.webp', label: '03 — HORIZONTAL' },
-  { src: '/galeria/fotografias/horizontal/_A748563 (1).webp', label: '04 — HORIZONTAL' },
-  { src: '/galeria/fotografias/horizontal/_A748835.webp', label: '05 — HORIZONTAL' },
-  { src: '/galeria/fotografias/horizontal/_A749106-2.webp', label: '06 — HORIZONTAL' },
-  { src: '/galeria/fotografias/horizontal/_A749876.webp', label: '07 — HORIZONTAL' },
-];
-const verticalVideos = [
-  { src: '/galeria/videos/vertical/ASADERO.mp4', title: 'ASADERO' },
-  { src: '/galeria/videos/vertical/RECOMENDABLE.mp4', title: 'RECOMENDABLE' },
-  { src: '/galeria/videos/vertical/SET STU.mp4', title: 'SET STU' },
-  { src: '/galeria/videos/vertical/Sin títulosinefectos.mp4', title: 'SIN TÍTULO · SIN EFECTOS' },
-  { src: '/galeria/videos/vertical/smokee.mp4', title: 'SMOKEE' },
-  { src: '/galeria/videos/vertical/you2.mp4', title: 'YOU2' },
-];
-const horizontalVideos = [
-  { src: '/galeria/videos/horizontal/SLOW111.mp4', title: 'SLOW111' },
-  { src: '/galeria/videos/horizontal/TAMRONOLAS.mp4', title: 'TAMRONOLAS' },
-  { src: '/galeria/videos/horizontal/slow50-4k.mp4', title: 'SLOW50 · 4K' },
-  { src: '/galeria/videos/horizontal/suave.mp4', title: 'SUAVE' },
-];
+// @ts-ignore -- Astro ejecuta este escaneo en Node durante la compilación estática.
+import { readdirSync } from 'node:fs';
+
+const mediaRoot = new URL('../../public/galeria/', import.meta.url).pathname;
+type MediaEntry = { name: string; isFile(): boolean };
+const supportedImages = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.webp']);
+const supportedVideos = new Set(['.mp4', '.webm', '.ogv']);
+
+function discoverMedia(folder: string, type: 'image' | 'video') {
+  const extensions = type === 'image' ? supportedImages : supportedVideos;
+  const directory = `${mediaRoot}${folder}`;
+  let files: string[] = [];
+
+  try {
+    const entries = readdirSync(directory, { withFileTypes: true }) as MediaEntry[];
+    files = entries
+      .filter((entry: MediaEntry) => entry.isFile())
+      .map((entry: MediaEntry) => entry.name)
+      .filter((name: string) => extensions.has(name.slice(name.lastIndexOf('.')).toLowerCase()))
+      .sort((a: string, b: string) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' }));
+  } catch (error) {
+    console.warn(`[TBC media] No se pudo leer "${folder}":`, error);
+  }
+
+  return files.map((name: string) => ({
+    name,
+    src: encodeURI(`/galeria/${folder}/${name}`),
+    title: name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().toLocaleUpperCase('es-ES'),
+  }));
+}
+
+const verticalPhotographs = discoverMedia('fotografias/vertical', 'image')
+  .map((photo, index) => ({ ...photo, label: `${String(index + 1).padStart(2, '0')} — VERTICAL` }));
+const horizontalPhotographs = discoverMedia('fotografias/horizontal', 'image')
+  .map((photo, index) => ({ ...photo, label: `${String(index + 1).padStart(2, '0')} — HORIZONTAL` }));
+const verticalVideos = discoverMedia('videos/vertical', 'video');
+const horizontalVideos = discoverMedia('videos/horizontal', 'video');
 const services = [
   { number: '01', title: 'Branding & diseño', text: 'Identidad visual, dirección creativa y piezas gráficas que construyen una marca reconocible.' },
   { number: '02', title: 'Fotografía', text: 'Fotografía de producto, espacios, lifestyle y contenido visual con intención.' },
@@ -93,6 +96,7 @@ const steps = [
 
     <main>
       <section class="hero" id="inicio">
+        <img class="hero-backdrop" src="/galeria/fotografias/horizontal/_A748475.webp" alt="" fetchpriority="high" decoding="async" />
         <div class="hero-glow"></div>
         <div class="hero-content">
           <p class="eyebrow reveal"><span class="live-dot"></span> CREATIVE & MULTIMEDIA STUDIO · GRAN CANARIA</p>
@@ -141,6 +145,7 @@ const steps = [
           </div>
           <div class="showreel-progress" aria-hidden="true"><span></span></div>
         </div>
+        <div class="archive-link-row"><a class="editorial-link" href="/proyectos">Explorar todo el archivo creativo <span>↗</span></a></div>
       </section>
 
       <section class="gallery-section section-wrap" id="fotografia">
@@ -975,6 +980,19 @@ const steps = [
   }
   .main-nav a { transition: color .25s ease, opacity .25s ease; }
   .main-nav a:hover { color: var(--warm-bronze); }
+  .hero-backdrop {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 46%;
+    opacity: .46;
+    filter: saturate(.72);
+    transform: scale(1.025);
+  }
+  .archive-link-row { display: flex; justify-content: flex-end; padding-top: 24px; }
   .hero {
     min-height: min(940px, calc(100svh - 76px));
     display: flex;
@@ -1129,6 +1147,7 @@ const steps = [
     .video-gallery--horizontal .video-card { flex-basis: clamp(480px, 54vw, 760px); width: clamp(480px, 54vw, 760px); }
   }
   @media (max-width: 767px) {
+    .archive-link-row { justify-content: flex-start; }
     .site-header { position: sticky; }
     .hero { min-height: min(820px, calc(100svh - 70px)); }
     .process-story { grid-template-columns: 1fr; gap: 10px; }
