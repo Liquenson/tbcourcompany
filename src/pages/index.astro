@@ -12,7 +12,7 @@ import { readdirSync } from 'node:fs';
 // @ts-ignore -- API nativa de Node usada únicamente durante la compilación.
 import { resolve } from 'node:path';
 
-const mediaRoot = resolve(process.cwd(), 'public', 'galeria') + '/';
+const mediaRoot = resolve('public', 'galeria') + '/';
 type MediaEntry = { name: string; isFile(): boolean };
 const supportedImages = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.webp']);
 const supportedVideos = new Set(['.mp4', '.webm', '.ogv']);
