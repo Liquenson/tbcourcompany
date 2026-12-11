@@ -9,8 +9,10 @@ const xUrl = 'https://x.com/ambrosiavisual?s=11';
 const contactEmail = 'tbcourcompanystudio@gmail.com';
 // @ts-ignore -- Astro ejecuta este escaneo en Node durante la compilación estática.
 import { readdirSync } from 'node:fs';
+// @ts-ignore -- API nativa de Node usada únicamente durante la compilación.
+import { resolve } from 'node:path';
 
-const mediaRoot = new URL('../../public/galeria/', import.meta.url).pathname;
+const mediaRoot = resolve(process.cwd(), 'public', 'galeria') + '/';
 type MediaEntry = { name: string; isFile(): boolean };
 const supportedImages = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.webp']);
 const supportedVideos = new Set(['.mp4', '.webm', '.ogv']);
