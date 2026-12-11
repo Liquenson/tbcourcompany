@@ -4,9 +4,9 @@ const description = 'Archivo creativo de TBC Our Company: fotografía y vídeo o
 // @ts-ignore -- Astro ejecuta este escaneo en Node durante la compilación estática.
 import { readdirSync } from 'node:fs';
 // @ts-ignore -- APIs nativas de Node usadas únicamente durante la compilación.
-import { fileURLToPath } from 'node:url';
-// @ts-ignore -- APIs nativas de Node usadas únicamente durante la compilación.
 import { resolve } from 'node:path';
+// @ts-ignore -- API nativa de Node usada únicamente durante la compilación.
+import { fileURLToPath } from 'node:url';
 
 type Entry = { name: string; isFile(): boolean; isDirectory(): boolean };
 const imageExtensions = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.webp']);
@@ -14,7 +14,7 @@ const videoExtensions = new Set(['.mp4', '.webm', '.ogv']);
 
 function discover(folder: string, kind: 'photo' | 'video') {
   const extensions = kind === 'photo' ? imageExtensions : videoExtensions;
-  const rootPath = resolve(process.cwd(), 'public', 'galeria', folder);
+  const rootPath = resolve(fileURLToPath(new URL('../../../public/galeria/', import.meta.url)), folder);
   const files: Array<{ name: string; title: string; src: string }> = [];
   function walk(directory: string, relative = '') {
     let entries: Entry[] = [];
