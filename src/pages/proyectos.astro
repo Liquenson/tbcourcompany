@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 type Entry = { name: string; isFile(): boolean; isDirectory(): boolean };
 type MediaItem = { name: string; title: string; src: string; orientation?: 'vertical' | 'horizontal' };
 const imageExtensions = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.webp']);
-const videoExtensions = new Set(['.mp4', '.webm', '.ogv']);
+const videoExtensions = new Set(['.mp4', '.webm', '.ogv', '.mov']);
 const seenContent = new Set<string>();
 const editorialTitles: Record<string, string> = {
   'TESTROJONARANJA2': 'Test rojo naranja 2', 'bñnew1': 'Imagen BÑ 1', 'color2': 'Color 2',
@@ -27,7 +27,24 @@ function formatTitle(filename: string) {
   return editorialTitles[raw] ?? raw;
 }
 
-function getWebpDimensions(data: ReturnType<typeof readFileSync>) {
+function getImageDimensions(data: ReturnType<typeof readFileSync>, extension: string) {
+  if (extension === '.png' && data.length >= 24 && data.toString('ascii', 1, 4) === 'PNG') {
+    return { width: data.readUInt32BE(16), height: data.readUInt32BE(20) };
+  }
+  if (extension === '.jpeg' || extension === '.jpg') {
+    let offset = 2;
+    while (offset + 9 < data.length) {
+      if (data[offset] !== 0xff) { offset++; continue; }
+      const marker = data[offset + 1];
+      const length = data.readUInt16BE(offset + 2);
+      if ([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(marker)) {
+        return { height: data.readUInt16BE(offset + 5), width: data.readUInt16BE(offset + 7) };
+      }
+      if (length < 2) break;
+      offset += 2 + length;
+    }
+    return null;
+  }
   if (data.toString('ascii', 0, 4) !== 'RIFF' || data.toString('ascii', 8, 12) !== 'WEBP') return null;
   const chunk = data.toString('ascii', 12, 16);
   if (chunk === 'VP8X' && data.length >= 30) {
@@ -62,7 +79,7 @@ function discover(folder: string, kind: 'photo' | 'video'): MediaItem[] {
       const fingerprint = createHash('sha256').update(data).digest('hex');
       if (seenContent.has(fingerprint)) continue;
       seenContent.add(fingerprint);
-      const dimensions = kind === 'photo' && extension === '.webp' ? getWebpDimensions(data) : null;
+      const dimensions = kind === 'photo' ? getImageDimensions(data, extension) : null;
       const orientation = dimensions ? (dimensions.height >= dimensions.width ? 'vertical' : 'horizontal') : undefined;
       files.push({ name: child, title: formatTitle(entry.name), src: encodeURI(`/galeria/${folder}/${child}`), orientation });
     }
