@@ -14,7 +14,7 @@ const videoExtensions = new Set(['.mp4', '.webm', '.ogv']);
 
 function discover(folder: string, kind: 'photo' | 'video') {
   const extensions = kind === 'photo' ? imageExtensions : videoExtensions;
-  const rootPath = resolve(fileURLToPath(new URL('../../public/galeria/', import.meta.url)), folder);
+  const rootPath = resolve(process.cwd(), 'public', 'galeria', folder);
   const files: Array<{ name: string; title: string; src: string }> = [];
   function walk(directory: string, relative = '') {
     let entries: Entry[] = [];
