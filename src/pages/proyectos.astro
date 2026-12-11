@@ -3,6 +3,8 @@ const title = 'Proyectos | TBC Our Company';
 const description = 'Archivo creativo de TBC Our Company: fotografía y vídeo organizados por orientación vertical y horizontal.';
 // @ts-ignore -- Astro ejecuta este escaneo en Node durante la compilación estática.
 import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 
 type Entry = { name: string; isFile(): boolean; isDirectory(): boolean };
 const imageExtensions = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.webp']);
@@ -10,15 +12,15 @@ const videoExtensions = new Set(['.mp4', '.webm', '.ogv']);
 
 function discover(folder: string, kind: 'photo' | 'video') {
   const extensions = kind === 'photo' ? imageExtensions : videoExtensions;
-  const root = new URL(`../../public/galeria/${folder}/`, import.meta.url);
+  const rootPath = resolve(fileURLToPath(new URL('../../public/galeria/', import.meta.url)), folder);
   const files: Array<{ name: string; title: string; src: string }> = [];
-  function walk(directory: URL, relative = '') {
+  function walk(directory: string, relative = '') {
     let entries: Entry[] = [];
     try { entries = readdirSync(directory, { withFileTypes: true }) as Entry[]; }
-    catch (error) { console.warn(`[TBC archive] Could not read ${directory.pathname}`, error); return; }
+    catch (error) { console.warn(`[TBC archive] Could not read ${directory}`, error); return; }
     for (const entry of entries) {
       const child = relative ? `${relative}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) walk(new URL(`${encodeURIComponent(entry.name)}/`, directory), child);
+      if (entry.isDirectory()) walk(resolve(directory, entry.name), child);
       else if (entry.isFile()) {
         const extension = entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase();
         if (extensions.has(extension)) {
@@ -28,7 +30,7 @@ function discover(folder: string, kind: 'photo' | 'video') {
       }
     }
   }
-  walk(root);
+  walk(rootPath);
   return files.sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' }));
 }
 
