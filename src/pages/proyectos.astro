@@ -22,7 +22,7 @@ const editorialTitles: Record<string, string> = {
   'RECOMENDABLE': 'Recomendable', 'SET STU': 'Set Studio'
 };
 function formatTitle(filename: string) {
-  const raw = filename.replace(/\\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ').trim();
+  const raw = filename.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
   return editorialTitles[raw] ?? raw;
 }
 
@@ -40,8 +40,11 @@ function discover(folder: string, kind: 'photo' | 'video') {
       else if (entry.isFile()) {
         const extension = entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase();
         if (extensions.has(extension)) {
-          const label = entry.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
-          files.push({ name: child, title: label, src: encodeURI(`/galeria/${folder}/${child}`) });
+          const absolutePath = resolve(directory, entry.name);
+          const fingerprint = createHash('sha256').update(readFileSync(absolutePath)).digest('hex');
+          if (seenContent.has(fingerprint)) continue;
+          seenContent.add(fingerprint);
+          files.push({ name: child, title: formatTitle(entry.name), src: encodeURI(`/galeria/${folder}/${child}`) });
         }
       }
     }
