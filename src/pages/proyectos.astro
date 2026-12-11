@@ -1,6 +1,7 @@
 ---
 const title = 'Proyectos | TBC Our Company';
 const description = 'Archivo creativo de TBC Our Company: fotografía, videografía y proyectos visuales.';
+// @ts-ignore -- Astro ejecuta este escaneo en Node durante la compilación estática.
 import { readdirSync } from 'node:fs';
 type Entry = { name: string; isFile(): boolean };
 function list(folder: string, extensions: string[]) {
