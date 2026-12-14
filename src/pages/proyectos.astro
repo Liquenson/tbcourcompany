@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 // @ts-ignore -- Hashes locales para evitar duplicados en el archivo.
 import { createHash } from 'node:crypto';
+import { slugify } from '../lib/archive';
 
 type DirEntry = { name: string; isFile(): boolean; isDirectory(): boolean };
 type MediaItem = { name: string; title: string; src: string; type: 'photo' | 'video'; orientation: 'vertical' | 'horizontal'; folder: string };
@@ -166,7 +167,7 @@ const horizontalVideos = videos.length - verticalVideos;
     .open-item{position:absolute;inset:0;z-index:2;display:block}
     .caption{padding:14px 15px 15px;display:flex;justify-content:space-between;gap:12px;align-items:center}
     .caption strong{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;overflow-wrap:anywhere}
-    .caption span{font-size:8px;color:#c79b7b;letter-spacing:.1em;white-space:nowrap}
+    .caption span{font-size:8px;color:#c79b7b;letter-spacing:.1em;white-space:nowrap}\n    .detail-link{font-size:8px;color:#c79b7b;letter-spacing:.1em;white-space:nowrap}\n    .detail-link:hover{text-decoration:underline;text-underline-offset:4px}
     .empty{display:none;padding:70px 20px;text-align:center;color:#aeb8c4;border:1px dashed #ffffff30}
     .empty.is-visible{display:block}
     .archive-note{margin-top:52px;padding:24px;border-left:2px solid #c79b7b;background:#11171d;color:#aeb8c4;font-size:12px;line-height:1.8}
@@ -231,7 +232,7 @@ const horizontalVideos = videos.length - verticalVideos;
               <span class="type-tag">{item.type === 'photo' ? 'Fotografía' : 'Vídeo'}</span>
               <a class="open-item" href={item.src} aria-label={'Abrir ' + item.title} data-open-item></a>
             </div>
-            <div class="caption"><strong>{item.title}</strong><span>{item.orientation === 'vertical' ? 'VERTICAL' : 'HORIZONTAL'}</span></div>
+            <div class="caption"><strong>{item.title}</strong><a class="detail-link" href={`/proyectos/${slugify(item.folder + '/' + item.name.replace(/\\.[^.]+$/, ''))}/`}>VER PIEZA ↗</a><span>{item.orientation === 'vertical' ? 'VERTICAL' : 'HORIZONTAL'}</span></div>
           </article>
         ))}
       </div>
