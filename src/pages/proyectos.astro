@@ -1,110 +1,22 @@
 ---
-const title = 'Proyectos y archivo creativo | TBC Our Company';
-const description = 'Explora el archivo completo de TBC Our Company: fotografía y vídeo, en formatos vertical y horizontal. Todo nuestro contenido creativo en un solo lugar.';
-// @ts-ignore -- El escaneo de archivos se ejecuta durante la compilación estática de Astro.
-import { readdirSync, readFileSync } from 'node:fs';
-// @ts-ignore -- Rutas locales usadas únicamente en tiempo de build.
-import { resolve } from 'node:path';
-// @ts-ignore -- Hashes locales para evitar duplicados en el archivo.
-import { createHash } from 'node:crypto';
-import { slugify } from '../lib/archive';
+import { getArchiveEntries } from '../lib/archive';
 
-type DirEntry = { name: string; isFile(): boolean; isDirectory(): boolean };
-type MediaItem = { name: string; title: string; src: string; type: 'photo' | 'video'; orientation: 'vertical' | 'horizontal'; folder: string };
-const imageExtensions = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.webp']);
-const videoExtensions = new Set(['.mp4', '.webm', '.ogv', '.mov']);
-const seen = new Set<string>();
-const editorialTitles: Record<string, string> = {
-  'TESTROJONARANJA2': 'Test rojo naranja', 'Sin títulosinefectos': 'Sin título, sin efectos',
-  'slow50-4k': 'Slow 50 · 4K', 'SLOW111': 'Slow 111', 'TAMRONOLAS': 'Tamron · Olas',
-  'SET STU': 'Set Studio', 'RECOMENDABLE': 'Recomendable', 'ASADERO': 'Asadero',
-  'smokee': 'Smokee', 'arty1': 'Arty 01', 'din': 'Din', 'relaxhouse': 'Relax House',
-  'CORTO1': 'Corto 01', 'NEGRO': 'Negro', 'suave': 'Suave', 'car': 'Car'
-};
-function titleFrom(name: string) {
-  const raw = name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return editorialTitles[name.replace(/\.[^.]+$/, '')] ?? raw;
-}
-function imageOrientation(data: any, ext: string): 'vertical' | 'horizontal' {
-  let width = 0, height = 0;
-  if (ext === '.png' && data.length >= 24) { width = data.readUInt32BE(16); height = data.readUInt32BE(20); }
-  if ((ext === '.jpg' || ext === '.jpeg') && data.length > 4) {
-    let offset = 2;
-    while (offset + 9 < data.length) {
-      if (data[offset] !== 0xff) { offset++; continue; }
-      const marker = data[offset + 1], length = data.readUInt16BE(offset + 2);
-      if ([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(marker)) {
-        height = data.readUInt16BE(offset + 5); width = data.readUInt16BE(offset + 7); break;
-      }
-      if (length < 2) break;
-      offset += 2 + length;
-    }
-  }
-  if (ext === '.webp' && data.toString('ascii', 0, 4) === 'RIFF') {
-    const chunk = data.toString('ascii', 12, 16);
-    if (chunk === 'VP8X' && data.length >= 30) {
-      width = 1 + data[24] + (data[25] << 8) + (data[26] << 16);
-      height = 1 + data[27] + (data[28] << 8) + (data[29] << 16);
-    } else if (chunk === 'VP8L' && data.length >= 25 && data[20] === 0x2f) {
-      const a=data[21],b=data[22],c=data[23],d=data[24];
-      width=1+a+((b&0x3f)<<8); height=1+((b&0xc0)>>6)+(c<<2)+((d&0x0f)<<10);
-    } else if (chunk === 'VP8 ' && data.length >= 30) {
-      width=data.readUInt16LE(26)&0x3fff; height=data.readUInt16LE(28)&0x3fff;
-    }
-  }
-  return width && height && height > width ? 'vertical' : 'horizontal';
-}
-function discover(folder: string, type: 'photo' | 'video'): MediaItem[] {
-  // @ts-ignore -- API de Node disponible durante el build estático.
-  const root = resolve('public', 'galeria', folder);
-  const extensions = type === 'photo' ? imageExtensions : videoExtensions;
-  const items: MediaItem[] = [];
-  function walk(dir: string, relative = '') {
-    let entries: DirEntry[] = [];
-    try {
-      // @ts-ignore -- API de Node disponible durante el build estático.
-      entries = readdirSync(dir, { withFileTypes: true }) as DirEntry[];
-    } catch { return; }
-    for (const entry of entries) {
-      const child = relative ? `${relative}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) {
-        // @ts-ignore -- API de Node disponible durante el build estático.
-        walk(resolve(dir, entry.name), child); continue;
-      }
-      if (!entry.isFile()) continue;
-      const ext = entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase();
-      if (!extensions.has(ext)) continue;
-      // @ts-ignore -- API de Node disponible durante el build estático.
-      const file = resolve(dir, entry.name);
-      let orientation: 'vertical' | 'horizontal';
-      if (type === 'photo') {
-        // @ts-ignore -- API de Node disponible durante el build estático.
-        const data = readFileSync(file);
-        // @ts-ignore -- API de Node disponible durante el build estático.
-        const fingerprint = createHash('sha256').update(data).digest('hex');
-        if (seen.has(fingerprint)) continue;
-        seen.add(fingerprint);
-        orientation = imageOrientation(data, ext);
-      } else {
-        orientation = folder.includes('/vertical') ? 'vertical' : 'horizontal';
-      }
-      items.push({
-        name: child, title: titleFrom(entry.name),
-        src: encodeURI(`/galeria/${folder}/${child}`),
-        type, orientation, folder
-      });
-    }
-  }
-  walk(root);
-  return items.sort((a,b) => a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' }));
-}
-const photos = discover('fotografias', 'photo');
-const videos = [...discover('videos/vertical', 'video'), ...discover('videos/horizontal', 'video')];
-const media = [...photos, ...videos];
-const verticalPhotos = photos.filter(item => item.orientation === 'vertical').length;
+const title = 'Archivo creativo | TBC Our Company';
+const description = 'Explora el archivo completo de TBC Our Company: fotografía y videografía organizadas por orientación.';
+const media = getArchiveEntries();
+const photos = media.filter((item) => item.type === 'photo');
+const videos = media.filter((item) => item.type === 'video');
+const verticalPhotos = photos.filter((item) => item.orientation === 'vertical').length;
 const horizontalPhotos = photos.length - verticalPhotos;
-const verticalVideos = videos.filter(item => item.orientation === 'vertical').length;
+const verticalVideos = videos.filter((item) => item.orientation === 'vertical').length;
 const horizontalVideos = videos.length - verticalVideos;
+const groups = [
+  { id: 'fotografia-vertical', number: '01', title: 'Fotografía', subtitle: 'Formato vertical', items: photos.filter((item) => item.type === 'photo' && item.orientation === 'vertical') },
+  { id: 'fotografia-horizontal', number: '02', title: 'Fotografía', subtitle: 'Formato horizontal', items: photos.filter((item) => item.type === 'photo' && item.orientation === 'horizontal') },
+  { id: 'video-vertical', number: '03', title: 'Videografía', subtitle: 'Vídeo vertical', items: videos.filter((item) => item.orientation === 'vertical') },
+  { id: 'video-horizontal', number: '04', title: 'Videografía', subtitle: 'Vídeo horizontal', items: videos.filter((item) => item.orientation === 'horizontal') }
+].filter((group) => group.items.length > 0);
+
 ---
 <!doctype html>
 <html lang="es">
@@ -223,20 +135,28 @@ const horizontalVideos = videos.length - verticalVideos;
         <input class="search" id="search" type="search" placeholder="Buscar una pieza..." aria-label="Buscar contenido por nombre" />
       </div>
       <div class="result-line"><span>ARCHIVO VISUAL · TBC STUDIO</span><strong id="result-count">{media.length} piezas visibles</strong></div>
-      <div class="grid" id="media-grid">
-        {media.map((item, index) => (
-          <article class:list={['item', item.orientation === 'horizontal' && 'item--horizontal']} data-item data-type={item.type} data-orientation={item.orientation} data-search={item.title.toLocaleLowerCase('es-ES')} data-src={item.src} data-title={item.title} data-kind={item.type} data-index={index}>
-            <div class="thumb">
-              {item.type === 'photo'
-                ? <img src={item.src} alt={item.title} loading="lazy" decoding="async" />
-                : <div class="video-cover"><video class="video-preview" src={item.src} muted playsinline loop autoplay preload="metadata" aria-label={'Vista previa de ' + item.title}></video><span class="play" aria-hidden="true">▶</span></div>}
-              <span class="type-tag">{item.type === 'photo' ? 'Fotografía' : 'Vídeo'}</span>
-              <a class="open-item" href={item.src} aria-label={'Abrir ' + item.title} data-open-item></a>
-            </div>
-            <div class="caption"><strong>{item.title}</strong><a class="detail-link" href={`/proyectos/${slugify(item.folder + '/' + item.name.replace(/\.[^.]+$/, ''))}/`}>VER PIEZA ↗</a><span>{item.orientation === 'vertical' ? 'VERTICAL' : 'HORIZONTAL'}</span></div>
-          </article>
-        ))}
-      </div>
+      {groups.map((group) => (
+        <section class="archive-group" data-group={group.id} aria-labelledby={group.id}>
+          <div class="group-heading">
+            <div><span class="group-number">{group.number} — {group.title}</span><h2 id={group.id}>{group.subtitle}</h2></div>
+            <span class="group-count">{group.items.length} {group.items.length === 1 ? 'archivo' : 'archivos'}</span>
+          </div>
+          <div class="grid">
+            {group.items.map((item, index) => (
+              <article class:list={['item', item.orientation === 'horizontal' && 'item--horizontal']} data-item data-type={item.type} data-orientation={item.orientation} data-search={item.title.toLocaleLowerCase('es-ES')} data-src={item.src} data-title={item.title} data-kind={item.type} data-index={index}>
+                <div class="thumb">
+                  {item.type === 'photo'
+                    ? <img src={item.src} alt={item.title} loading="lazy" decoding="async" />
+                    : <div class="video-cover"><video class="video-preview" src={item.src} muted playsinline loop autoplay preload="metadata" aria-label={'Vista previa de ' + item.title}></video><span class="play" aria-hidden="true">▶</span></div>}
+                  <span class="type-tag">{item.type === 'photo' ? 'Fotografía' : 'Vídeo'}</span>
+                  <a class="open-item" href={item.src} aria-label={'Abrir ' + item.title} data-open-item></a>
+                </div>
+                <div class="caption"><strong>{item.title}</strong><a class="detail-link" href={'/proyectos/' + item.slug + '/'}>VER PIEZA ↗</a><span>{item.orientation === 'vertical' ? 'VERTICAL' : 'HORIZONTAL'}</span></div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
       <p class="empty" id="empty">No encontramos contenido con esos filtros. Prueba otra búsqueda o categoría.</p>
     </section>
     <aside class="archive-note"><strong>El archivo crece con nosotros.</strong> Cada nueva fotografía o pieza audiovisual que añadimos a las carpetas de la galería se incorpora automáticamente aquí en la siguiente publicación de la web.</aside>
@@ -251,6 +171,7 @@ const horizontalVideos = videos.length - verticalVideos;
   </dialog>
   <script>
     const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-item]'));
+    const archiveGroups = Array.from(document.querySelectorAll<HTMLElement>('[data-group]'));
     const typeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-type]'));
     const orientationButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-orientation]'));
     const search = document.querySelector<HTMLInputElement>('#search')!;
@@ -276,6 +197,7 @@ const horizontalVideos = videos.length - verticalVideos;
         return match;
       });
       count.textContent = visibleCards.length + (visibleCards.length === 1 ? ' pieza visible' : ' piezas visibles');
+      archiveGroups.forEach(group => { group.hidden = !group.querySelector('[data-item]:not([hidden])'); });
       empty.classList.toggle('is-visible', visibleCards.length === 0);
     }
     typeButtons.forEach(button => button.addEventListener('click', () => {
