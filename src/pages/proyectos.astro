@@ -235,18 +235,18 @@ const horizontalVideos = videos.length - verticalVideos;
     </div>
   </dialog>
   <script>
-    const cards = Array.from(document.querySelectorAll('[data-item]'));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-item]'));
     const typeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-type]'));
     const orientationButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-orientation]'));
-    const search = document.querySelector<HTMLInputElement>('#search');
-    const count = document.querySelector<HTMLElement>('#result-count');
-    const empty = document.querySelector<HTMLElement>('#empty');
-    const dialog = document.querySelector<HTMLDialogElement>('#viewer');
-    const viewerImage = document.querySelector<HTMLImageElement>('#viewer-image');
-    const viewerVideo = document.querySelector<HTMLVideoElement>('#viewer-video');
-    const viewerTitle = document.querySelector<HTMLElement>('#viewer-title');
-    const viewerMeta = document.querySelector<HTMLElement>('#viewer-meta');
-    const download = document.querySelector<HTMLAnchorElement>('#download');
+    const search = document.querySelector<HTMLInputElement>('#search')!;
+    const count = document.querySelector<HTMLElement>('#result-count')!;
+    const empty = document.querySelector<HTMLElement>('#empty')!;
+    const dialog = document.querySelector<HTMLDialogElement>('#viewer')!;
+    const viewerImage = document.querySelector<HTMLImageElement>('#viewer-image')!;
+    const viewerVideo = document.querySelector<HTMLVideoElement>('#viewer-video')!;
+    const viewerTitle = document.querySelector<HTMLElement>('#viewer-title')!;
+    const viewerMeta = document.querySelector<HTMLElement>('#viewer-meta')!;
+    const download = document.querySelector<HTMLAnchorElement>('#download')!;
     let activeType = 'all';
     let activeOrientation = 'all';
     let visibleCards = [];
@@ -292,7 +292,7 @@ const horizontalVideos = videos.length - verticalVideos;
       else { viewerImage.src = src; viewerImage.alt = card.dataset.title; }
     }
     cards.forEach((card, index) => {
-      card.querySelector('[data-open-item]').addEventListener('click', event => {
+      card.querySelector<HTMLAnchorElement>('[data-open-item]')?.addEventListener('click', event => {
         event.preventDefault();
         visibleCards = cards.filter(item => !item.hidden);
         showCard(visibleCards.indexOf(card));
