@@ -1,9 +1,9 @@
 ---
 const title = 'Proyectos y archivo creativo | TBC Our Company';
 const description = 'Explora el archivo completo de TBC Our Company: fotografía y vídeo, en formatos vertical y horizontal. Todo nuestro contenido creativo en un solo lugar.';
-import { readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { createHash } from 'node:crypto';
+// @ts-ignore -- El escaneo de archivos se ejecuta durante la compilación estática de Astro.\nimport { readdirSync, readFileSync } from 'node:fs';
+// @ts-ignore -- Rutas locales usadas únicamente en tiempo de build.\nimport { resolve } from 'node:path';
+// @ts-ignore -- Hashes locales para evitar duplicados en el archivo.\nimport { createHash } from 'node:crypto';
 
 type DirEntry = { name: string; isFile(): boolean; isDirectory(): boolean };
 type MediaItem = { name: string; title: string; src: string; type: 'photo' | 'video'; orientation: 'vertical' | 'horizontal'; folder: string };
