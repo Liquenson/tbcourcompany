@@ -203,7 +203,10 @@ const groups = [
         return match;
       });
       count.textContent = visibleCards.length + (visibleCards.length === 1 ? ' pieza visible' : ' piezas visibles');
-      archiveGroups.forEach(group => {\n        const groupCards = group.querySelectorAll('[data-item]');\n        group.hidden = groupCards.length > 0 && !group.querySelector('[data-item]:not([hidden])');\n      });
+      archiveGroups.forEach(group => {
+        const groupCards = group.querySelectorAll('[data-item]');
+        group.hidden = groupCards.length > 0 && !group.querySelector('[data-item]:not([hidden])');
+      });
       empty.classList.toggle('is-visible', visibleCards.length === 0);
     }
     typeButtons.forEach(button => button.addEventListener('click', () => {
