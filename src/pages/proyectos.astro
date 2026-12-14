@@ -249,14 +249,14 @@ const horizontalVideos = videos.length - verticalVideos;
     const download = document.querySelector<HTMLAnchorElement>('#download')!;
     let activeType = 'all';
     let activeOrientation = 'all';
-    let visibleCards = [];
+    let visibleCards: HTMLElement[] = [];
     let currentIndex = 0;
     function applyFilters() {
       const query = search.value.trim().toLocaleLowerCase('es-ES');
       visibleCards = cards.filter(card => {
         const match = (activeType === 'all' || card.dataset.type === activeType)
           && (activeOrientation === 'all' || card.dataset.orientation === activeOrientation)
-          && (!query || card.dataset.search.includes(query));
+          && (!query || (card.dataset.search ?? '').includes(query));
         card.hidden = !match;
         return match;
       });
@@ -264,24 +264,24 @@ const horizontalVideos = videos.length - verticalVideos;
       empty.classList.toggle('is-visible', visibleCards.length === 0);
     }
     typeButtons.forEach(button => button.addEventListener('click', () => {
-      activeType = button.dataset.type;
+      activeType = button.dataset.type ?? 'all';
       typeButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
       applyFilters();
     }));
     orientationButtons.forEach(button => button.addEventListener('click', () => {
-      activeOrientation = button.dataset.orientation;
+      activeOrientation = button.dataset.orientation ?? 'all';
       orientationButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
       applyFilters();
     }));
     search.addEventListener('input', applyFilters);
-    function showCard(index) {
+    function showCard(index: number) {
       if (!visibleCards.length) return;
       currentIndex = (index + visibleCards.length) % visibleCards.length;
       const card = visibleCards[currentIndex];
       const isVideo = card.dataset.kind === 'video';
-      const src = card.dataset.src;
-      viewerTitle.textContent = card.dataset.title;
-      viewerMeta.textContent = (isVideo ? 'VÍDEO' : 'FOTOGRAFÍA') + ' · ' + card.dataset.orientation.toUpperCase() + ' · ' + (currentIndex + 1) + ' / ' + visibleCards.length;
+      const src = card.dataset.src ?? '';
+      viewerTitle.textContent = card.dataset.title ?? 'Contenido';
+      viewerMeta.textContent = (isVideo ? 'VÍDEO' : 'FOTOGRAFÍA') + ' · ' + (card.dataset.orientation ?? 'horizontal').toUpperCase() + ' · ' + (currentIndex + 1) + ' / ' + visibleCards.length;
       download.href = src;
       viewerImage.hidden = isVideo;
       viewerVideo.hidden = !isVideo;
@@ -289,9 +289,9 @@ const horizontalVideos = videos.length - verticalVideos;
       viewerVideo.removeAttribute('src');
       viewerVideo.load();
       if (isVideo) { viewerVideo.src = src; viewerVideo.load(); }
-      else { viewerImage.src = src; viewerImage.alt = card.dataset.title; }
+      else { viewerImage.src = src; viewerImage.alt = card.dataset.title ?? 'Fotografía de TBC'; }
     }
-    cards.forEach((card, index) => {
+    cards.forEach((card) => {
       card.querySelector<HTMLAnchorElement>('[data-open-item]')?.addEventListener('click', event => {
         event.preventDefault();
         visibleCards = cards.filter(item => !item.hidden);
