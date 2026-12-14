@@ -6,6 +6,10 @@ const description = 'Explora el archivo completo de TBC Our Company: fotografía
 const media = getArchiveEntries();
 const photos = media.filter((item) => item.type === 'photo');
 const videos = media.filter((item) => item.type === 'video');
+const verticalPhotos = photos.filter((item) => item.orientation === 'vertical').length;
+const horizontalPhotos = photos.length - verticalPhotos;
+const verticalVideos = videos.filter((item) => item.orientation === 'vertical').length;
+const horizontalVideos = videos.length - verticalVideos;
 const groups = [
   { id: 'fotografia-vertical', number: '01', title: 'Fotografía', subtitle: 'Formato vertical', items: photos.filter((item) => item.type === 'photo' && item.orientation === 'vertical') },
   { id: 'fotografia-horizontal', number: '02', title: 'Fotografía', subtitle: 'Formato horizontal', items: photos.filter((item) => item.type === 'photo' && item.orientation === 'horizontal') },
