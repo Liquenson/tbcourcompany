@@ -18,7 +18,7 @@ npm run check
 npm run build
 ```
 
-El script valida primero que existan exactamente 8 archivos en cada una de las cuatro categorías. Si la validación falla, no modifica la galería.
+El script comprueba que existan las cuatro carpetas de origen y procesa todos los archivos compatibles que encuentre en ellas. No hay un límite fijo de 8 archivos: puedes añadir contenido nuevo sin modificar el script. Las categorías pueden tener cantidades diferentes.
 
 ## Salida
 
