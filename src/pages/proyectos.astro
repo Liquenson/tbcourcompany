@@ -1,9 +1,12 @@
 ---
 const title = 'Proyectos y archivo creativo | TBC Our Company';
 const description = 'Explora el archivo completo de TBC Our Company: fotografía y vídeo, en formatos vertical y horizontal. Todo nuestro contenido creativo en un solo lugar.';
-// @ts-ignore -- El escaneo de archivos se ejecuta durante la compilación estática de Astro.\nimport { readdirSync, readFileSync } from 'node:fs';
-// @ts-ignore -- Rutas locales usadas únicamente en tiempo de build.\nimport { resolve } from 'node:path';
-// @ts-ignore -- Hashes locales para evitar duplicados en el archivo.\nimport { createHash } from 'node:crypto';
+// @ts-ignore -- El escaneo de archivos se ejecuta durante la compilación estática de Astro.
+import { readdirSync, readFileSync } from 'node:fs';
+// @ts-ignore -- Rutas locales usadas únicamente en tiempo de build.
+import { resolve } from 'node:path';
+// @ts-ignore -- Hashes locales para evitar duplicados en el archivo.
+import { createHash } from 'node:crypto';
 
 type DirEntry = { name: string; isFile(): boolean; isDirectory(): boolean };
 type MediaItem = { name: string; title: string; src: string; type: 'photo' | 'video'; orientation: 'vertical' | 'horizontal'; folder: string };
@@ -51,23 +54,33 @@ function imageOrientation(data: any, ext: string): 'vertical' | 'horizontal' {
   return width && height && height > width ? 'vertical' : 'horizontal';
 }
 function discover(folder: string, type: 'photo' | 'video'): MediaItem[] {
-  // @ts-ignore -- API de Node disponible durante el build estático.\n  const root = resolve('public', 'galeria', folder);
+  // @ts-ignore -- API de Node disponible durante el build estático.
+  const root = resolve('public', 'galeria', folder);
   const extensions = type === 'photo' ? imageExtensions : videoExtensions;
   const items: MediaItem[] = [];
   function walk(dir: string, relative = '') {
     let entries: DirEntry[] = [];
-    try {\n      // @ts-ignore -- API de Node disponible durante el build estático.\n      entries = readdirSync(dir, { withFileTypes: true }) as DirEntry[];\n    } catch { return; }
+    try {
+      // @ts-ignore -- API de Node disponible durante el build estático.
+      entries = readdirSync(dir, { withFileTypes: true }) as DirEntry[];
+    } catch { return; }
     for (const entry of entries) {
       const child = relative ? `${relative}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) {\n        // @ts-ignore -- API de Node disponible durante el build estático.\n        walk(resolve(dir, entry.name), child); continue;\n      }
+      if (entry.isDirectory()) {
+        // @ts-ignore -- API de Node disponible durante el build estático.
+        walk(resolve(dir, entry.name), child); continue;
+      }
       if (!entry.isFile()) continue;
       const ext = entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase();
       if (!extensions.has(ext)) continue;
-      // @ts-ignore -- API de Node disponible durante el build estático.\n      const file = resolve(dir, entry.name);
+      // @ts-ignore -- API de Node disponible durante el build estático.
+      const file = resolve(dir, entry.name);
       let orientation: 'vertical' | 'horizontal';
       if (type === 'photo') {
-        // @ts-ignore -- API de Node disponible durante el build estático.\n        const data = readFileSync(file);
-        // @ts-ignore -- API de Node disponible durante el build estático.\n        const fingerprint = createHash('sha256').update(data).digest('hex');
+        // @ts-ignore -- API de Node disponible durante el build estático.
+        const data = readFileSync(file);
+        // @ts-ignore -- API de Node disponible durante el build estático.
+        const fingerprint = createHash('sha256').update(data).digest('hex');
         if (seen.has(fingerprint)) continue;
         seen.add(fingerprint);
         orientation = imageOrientation(data, ext);
