@@ -21,7 +21,7 @@ function titleFrom(name: string) {
   const raw = name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
   return editorialTitles[name.replace(/\.[^.]+$/, '')] ?? raw;
 }
-function imageOrientation(data: ReturnType<typeof readFileSync>, ext: string): 'vertical' | 'horizontal' {
+function imageOrientation(data: any, ext: string): 'vertical' | 'horizontal' {
   let width = 0, height = 0;
   if (ext === '.png' && data.length >= 24) { width = data.readUInt32BE(16); height = data.readUInt32BE(20); }
   if ((ext === '.jpg' || ext === '.jpeg') && data.length > 4) {
@@ -51,23 +51,23 @@ function imageOrientation(data: ReturnType<typeof readFileSync>, ext: string): '
   return width && height && height > width ? 'vertical' : 'horizontal';
 }
 function discover(folder: string, type: 'photo' | 'video'): MediaItem[] {
-  const root = resolve('public', 'galeria', folder);
+  // @ts-ignore -- API de Node disponible durante el build estático.\n  const root = resolve('public', 'galeria', folder);
   const extensions = type === 'photo' ? imageExtensions : videoExtensions;
   const items: MediaItem[] = [];
   function walk(dir: string, relative = '') {
     let entries: DirEntry[] = [];
-    try { entries = readdirSync(dir, { withFileTypes: true }) as DirEntry[]; } catch { return; }
+    try {\n      // @ts-ignore -- API de Node disponible durante el build estático.\n      entries = readdirSync(dir, { withFileTypes: true }) as DirEntry[];\n    } catch { return; }
     for (const entry of entries) {
       const child = relative ? `${relative}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) { walk(resolve(dir, entry.name), child); continue; }
+      if (entry.isDirectory()) {\n        // @ts-ignore -- API de Node disponible durante el build estático.\n        walk(resolve(dir, entry.name), child); continue;\n      }
       if (!entry.isFile()) continue;
       const ext = entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase();
       if (!extensions.has(ext)) continue;
-      const file = resolve(dir, entry.name);
+      // @ts-ignore -- API de Node disponible durante el build estático.\n      const file = resolve(dir, entry.name);
       let orientation: 'vertical' | 'horizontal';
       if (type === 'photo') {
-        const data = readFileSync(file);
-        const fingerprint = createHash('sha256').update(data).digest('hex');
+        // @ts-ignore -- API de Node disponible durante el build estático.\n        const data = readFileSync(file);
+        // @ts-ignore -- API de Node disponible durante el build estático.\n        const fingerprint = createHash('sha256').update(data).digest('hex');
         if (seen.has(fingerprint)) continue;
         seen.add(fingerprint);
         orientation = imageOrientation(data, ext);
