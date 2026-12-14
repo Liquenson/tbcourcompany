@@ -63,6 +63,12 @@ const groups = [
     .search{min-width:min(100%,240px);padding:11px 15px;border:1px solid #ffffff35;border-radius:30px;background:#11171d;color:#f1eee8;outline:none;font-size:11px}
     .search:focus{border-color:#c79b7b}
     .result-line{display:flex;justify-content:space-between;gap:16px;align-items:center;margin:26px 0 20px;color:#9da8b5;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+    .archive-group{margin:0 0 clamp(58px,8vw,112px)}
+    .group-heading{display:flex;flex-direction:column;align-items:flex-start;margin:0 0 24px}
+    .group-number{color:#d2c8bc;font-size:10px;letter-spacing:.18em;text-transform:uppercase}
+    .group-heading h2{margin:14px 0 12px;color:#f1eee8;font-size:clamp(44px,7vw,88px);line-height:.98;letter-spacing:-.065em;font-weight:400}
+    .group-heading h2 em{color:#c79b7b;font-family:Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.055em}
+    .group-count{color:#aeb8c4;font-size:11px;letter-spacing:.04em}
     .result-line strong{color:#c79b7b;font-weight:500}
     .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
     .item{grid-column:span 3;min-width:0;border:1px solid #ffffff1a;background:#11171d;overflow:hidden;position:relative}
@@ -138,7 +144,7 @@ const groups = [
       {groups.map((group) => (
         <section class="archive-group" data-group={group.id} aria-labelledby={group.id}>
           <div class="group-heading">
-            <div><span class="group-number">{group.number} — {group.title}</span><h2 id={group.id}>{group.subtitle}</h2></div>
+            <div><span class="group-number">{group.number} — {group.title}</span><h2 id={group.id}>{group.subtitle.split(' ').slice(0, -1).join(' ')} <em>{group.subtitle.split(' ').slice(-1)[0]}.</em></h2></div>
             <span class="group-count">{group.items.length} {group.items.length === 1 ? 'archivo' : 'archivos'}</span>
           </div>
           <div class="grid">
