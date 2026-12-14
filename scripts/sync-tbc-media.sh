@@ -45,17 +45,12 @@ count_media() {
     | wc -l
 }
 
-expected=(8 8 8 8)
 dirs=("$PHOTO_V" "$PHOTO_H" "$VIDEO_V" "$VIDEO_H")
 
+# El número de archivos es libre: las carpetas pueden crecer sin cambiar el script.
 for i in 0 1 2 3; do
   actual="$(count_media "${dirs[$i]}")"
-
-  if [[ "$actual" -ne "${expected[$i]}" ]]; then
-    echo "ERROR: Categoría $((i+1)): se esperaban 8 archivos y hay $actual."
-    echo "No se ha modificado la galería."
-    exit 1
-  fi
+  echo "Categoría $((i+1)): $actual archivos detectados."
 done
 
 # Crear copia de seguridad de la galería anterior
