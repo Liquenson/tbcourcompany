@@ -232,7 +232,7 @@ const horizontalVideos = videos.length - verticalVideos;
               <span class="type-tag">{item.type === 'photo' ? 'Fotografía' : 'Vídeo'}</span>
               <a class="open-item" href={item.src} aria-label={'Abrir ' + item.title} data-open-item></a>
             </div>
-            <div class="caption"><strong>{item.title}</strong><a class="detail-link" href={`/proyectos/${slugify(item.folder + '/' + item.name.replace(/\\.[^.]+$/, ''))}/`}>VER PIEZA ↗</a><span>{item.orientation === 'vertical' ? 'VERTICAL' : 'HORIZONTAL'}</span></div>
+            <div class="caption"><strong>{item.title}</strong><a class="detail-link" href={`/proyectos/${slugify(item.folder + '/' + item.name.replace(/\.[^.]+$/, ''))}/`}>VER PIEZA ↗</a><span>{item.orientation === 'vertical' ? 'VERTICAL' : 'HORIZONTAL'}</span></div>
           </article>
         ))}
       </div>
