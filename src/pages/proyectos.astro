@@ -15,7 +15,7 @@ const groups = [
   { id: 'video-vertical', number: '02', title: 'Videografía', subtitle: 'Vídeo vertical', items: videos.filter((item) => item.orientation === 'vertical') },
   { id: 'fotografia-horizontal', number: '03', title: 'Fotografía', subtitle: 'Formato horizontal', items: photos.filter((item) => item.orientation === 'horizontal') },
   { id: 'video-horizontal', number: '04', title: 'Videografía', subtitle: 'Vídeo horizontal', items: videos.filter((item) => item.orientation === 'horizontal') }
-].filter((group) => group.items.length > 0);
+];
 
 ---
 <!doctype html>
@@ -203,7 +203,7 @@ const groups = [
         return match;
       });
       count.textContent = visibleCards.length + (visibleCards.length === 1 ? ' pieza visible' : ' piezas visibles');
-      archiveGroups.forEach(group => { group.hidden = !group.querySelector('[data-item]:not([hidden])'); });
+      archiveGroups.forEach(group => {\n        const groupCards = group.querySelectorAll('[data-item]');\n        group.hidden = groupCards.length > 0 && !group.querySelector('[data-item]:not([hidden])');\n      });
       empty.classList.toggle('is-visible', visibleCards.length === 0);
     }
     typeButtons.forEach(button => button.addEventListener('click', () => {
