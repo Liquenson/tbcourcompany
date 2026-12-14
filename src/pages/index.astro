@@ -87,7 +87,7 @@ const steps = [
         <span></span><span></span>
       </button>
       <nav id="main-nav" class="main-nav" aria-label="Navegación principal">
-        <a href="#portfolio">Proyectos</a>
+        <a href="/proyectos">Proyectos</a>
         <a href="#fotografia">Fotografía</a>
         <a href="#videografia">Vídeo</a>
         <a href="#servicios">Servicios</a>
@@ -129,15 +129,15 @@ const steps = [
         <div class="showreel reveal" aria-label="Carrusel de proyectos destacados">
           <div class="showreel-track">
             <article class="showreel-slide slide-photo" data-media-frame>
-              <img class="adaptive-media" src="/galeria/fotografias/_A740739.webp" alt="Proyecto fotográfico destacado de TBC Our Company" loading="eager" />
+              <img class="adaptive-media" src="/galeria/fotografias/vertical/_A740739.webp" alt="Proyecto fotográfico destacado de TBC Our Company" loading="eager" />
               <div class="slide-caption"><span>01 / FOTOGRAFÍA</span><h3>La fuerza de<br /><em>un instante.</em></h3><a href="#fotografia">Explorar fotografía ↗</a></div>
             </article>
             <article class="showreel-slide slide-video" data-media-frame>
-              <img class="adaptive-media" src="/galeria/fotografias/_A740740.webp" alt="Proyecto audiovisual destacado de TBC Our Company" loading="lazy" />
+              <img class="adaptive-media" src="/galeria/fotografias/horizontal/_A746413.webp" alt="Proyecto audiovisual destacado de TBC Our Company" loading="lazy" />
               <div class="slide-caption"><span>02 / VIDEOGRAFÍA</span><h3>Imágenes que<br /><em>cobran vida.</em></h3><a href="#videografia">Explorar vídeo ↗</a></div>
             </article>
             <article class="showreel-slide slide-creative" data-media-frame>
-              <img class="adaptive-media" src="/galeria/fotografias/_A740766-2.webp" alt="Proyecto creativo y visual de TBC Our Company" loading="lazy" />
+              <img class="adaptive-media" src="/galeria/fotografias/vertical/_A746447ojo.webp" alt="Proyecto creativo y visual de TBC Our Company" loading="lazy" />
               <div class="slide-caption"><span>03 / VISUAL STORIES</span><h3>Creatividad<br /><em>sin límites.</em></h3><a href="#contacto">Crear un proyecto ↗</a></div>
             </article>
           </div>
@@ -167,7 +167,7 @@ const steps = [
             ))}
             <div class="slideshow-controls">
               <button type="button" data-prev aria-label="Fotografía vertical anterior">←</button>
-              <span data-slide-count>01 / 09</span>
+              <span data-slide-count>01 / {verticalPhotographs.length}</span>
               <button type="button" data-next aria-label="Fotografía vertical siguiente">→</button>
               <button type="button" data-toggle aria-pressed="true" aria-label="Pausar presentación">Ⅱ</button>
             </div>
@@ -185,7 +185,7 @@ const steps = [
             ))}
             <div class="slideshow-controls">
               <button type="button" data-prev aria-label="Fotografía horizontal anterior">←</button>
-              <span data-slide-count>01 / 07</span>
+              <span data-slide-count>01 / {horizontalPhotographs.length}</span>
               <button type="button" data-next aria-label="Fotografía horizontal siguiente">→</button>
               <button type="button" data-toggle aria-pressed="true" aria-label="Pausar presentación">Ⅱ</button>
             </div>
@@ -231,7 +231,7 @@ const steps = [
             ))}
           </div>
         </div>
-        <p class="gallery-note">10 VÍDEOS · AUTOPLAY SILENCIADO · BUCLE · CONTROLES DISPONIBLES</p>
+        <p class="gallery-note">{verticalVideos.length + horizontalVideos.length} VÍDEOS · AUTOPLAY SILENCIADO · BUCLE · CONTROLES DISPONIBLES · <a href="/proyectos">VER ARCHIVO COMPLETO ↗</a></p>
       </section>
 
       <section class="services-section section-wrap" id="servicios">

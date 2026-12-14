@@ -1,98 +1,109 @@
 ---
-const title = 'Proyectos | TBC Our Company';
-const description = 'Archivo creativo de TBC Our Company: fotografía y vídeo organizados por orientación vertical y horizontal.';
-// @ts-ignore -- Astro ejecuta este escaneo en Node durante la compilación estática.
-import { readdirSync } from 'node:fs';
-// @ts-ignore -- APIs nativas de Node usadas únicamente durante la compilación.
+const title = 'Proyectos y archivo creativo | TBC Our Company';
+const description = 'Explora el archivo completo de TBC Our Company: fotografía y vídeo, en formatos vertical y horizontal. Todo nuestro contenido creativo en un solo lugar.';
+// @ts-ignore -- El escaneo de archivos se ejecuta durante la compilación estática de Astro.
+import { readdirSync, readFileSync } from 'node:fs';
+// @ts-ignore -- Rutas locales usadas únicamente en tiempo de build.
 import { resolve } from 'node:path';
-// @ts-ignore -- API nativa de Node usada únicamente durante la compilación.
+// @ts-ignore -- Hashes locales para evitar duplicados en el archivo.
 import { createHash } from 'node:crypto';
-// @ts-ignore -- API nativa de Node usada únicamente durante la compilación.
-import { readFileSync } from 'node:fs';
 
-type Entry = { name: string; isFile(): boolean; isDirectory(): boolean };
-type MediaItem = { name: string; title: string; src: string; orientation?: 'vertical' | 'horizontal' };
+type DirEntry = { name: string; isFile(): boolean; isDirectory(): boolean };
+type MediaItem = { name: string; title: string; src: string; type: 'photo' | 'video'; orientation: 'vertical' | 'horizontal'; folder: string };
 const imageExtensions = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.webp']);
 const videoExtensions = new Set(['.mp4', '.webm', '.ogv', '.mov']);
-const seenContent = new Set<string>();
+const seen = new Set<string>();
 const editorialTitles: Record<string, string> = {
-  'TESTROJONARANJA2': 'Test rojo naranja 2', 'bñnew1': 'Imagen BÑ 1', 'color2': 'Color 2',
-  'Sin títulosinefectos': 'Sin título, sin efectos', 'slow50 4k': 'Slow 50 · 4K',
-  'SLOW111': 'Slow 111', 'you2': 'You 2', 'ball1': 'Ball 1', 'ball2': 'Ball 2',
-  'smokee': 'Smokee', 'TAMRONOLAS': 'Tamron · Olas', 'ASADERO': 'Asadero',
-  'RECOMENDABLE': 'Recomendable', 'SET STU': 'Set Studio'
+  'TESTROJONARANJA2': 'Test rojo naranja', 'Sin títulosinefectos': 'Sin título, sin efectos',
+  'slow50-4k': 'Slow 50 · 4K', 'SLOW111': 'Slow 111', 'TAMRONOLAS': 'Tamron · Olas',
+  'SET STU': 'Set Studio', 'RECOMENDABLE': 'Recomendable', 'ASADERO': 'Asadero',
+  'smokee': 'Smokee', 'arty1': 'Arty 01', 'din': 'Din', 'relaxhouse': 'Relax House',
+  'CORTO1': 'Corto 01', 'NEGRO': 'Negro', 'suave': 'Suave', 'car': 'Car'
 };
-function formatTitle(filename: string) {
-  const raw = filename.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return editorialTitles[raw] ?? raw;
+function titleFrom(name: string) {
+  const raw = name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return editorialTitles[name.replace(/\.[^.]+$/, '')] ?? raw;
 }
-
-function getImageDimensions(data: ReturnType<typeof readFileSync>, extension: string) {
-  if (extension === '.png' && data.length >= 24 && data.toString('ascii', 1, 4) === 'PNG') {
-    return { width: data.readUInt32BE(16), height: data.readUInt32BE(20) };
-  }
-  if (extension === '.jpeg' || extension === '.jpg') {
+function imageOrientation(data: any, ext: string): 'vertical' | 'horizontal' {
+  let width = 0, height = 0;
+  if (ext === '.png' && data.length >= 24) { width = data.readUInt32BE(16); height = data.readUInt32BE(20); }
+  if ((ext === '.jpg' || ext === '.jpeg') && data.length > 4) {
     let offset = 2;
     while (offset + 9 < data.length) {
       if (data[offset] !== 0xff) { offset++; continue; }
-      const marker = data[offset + 1];
-      const length = data.readUInt16BE(offset + 2);
-      if ([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(marker)) {
-        return { height: data.readUInt16BE(offset + 5), width: data.readUInt16BE(offset + 7) };
+      const marker = data[offset + 1], length = data.readUInt16BE(offset + 2);
+      if ([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(marker)) {
+        height = data.readUInt16BE(offset + 5); width = data.readUInt16BE(offset + 7); break;
       }
       if (length < 2) break;
       offset += 2 + length;
     }
-    return null;
   }
-  if (data.toString('ascii', 0, 4) !== 'RIFF' || data.toString('ascii', 8, 12) !== 'WEBP') return null;
-  const chunk = data.toString('ascii', 12, 16);
-  if (chunk === 'VP8X' && data.length >= 30) {
-    return { width: 1 + data[24] + (data[25] << 8) + (data[26] << 16), height: 1 + data[27] + (data[28] << 8) + (data[29] << 16) };
-  }
-  if (chunk === 'VP8L' && data.length >= 25 && data[20] === 0x2f) {
-    const b1 = data[21], b2 = data[22], b3 = data[23], b4 = data[24];
-    return { width: 1 + b1 + ((b2 & 0x3f) << 8), height: 1 + ((b2 & 0xc0) >> 6) + (b3 << 2) + ((b4 & 0x0f) << 10) };
-  }
-  if (chunk === 'VP8 ' && data.length >= 30 && data[23] === 0x9d && data[24] === 0x01 && data[25] === 0x2a) {
-    return { width: data.readUInt16LE(26) & 0x3fff, height: data.readUInt16LE(28) & 0x3fff };
-  }
-  return null;
-}
-
-function discover(folder: string, kind: 'photo' | 'video'): MediaItem[] {
-  const extensions = kind === 'photo' ? imageExtensions : videoExtensions;
-  const rootPath = resolve('public', 'galeria', folder);
-  const files: MediaItem[] = [];
-  function walk(directory: string, relative = '') {
-    let entries: Entry[] = [];
-    try { entries = readdirSync(directory, { withFileTypes: true }) as Entry[]; }
-    catch (error) { console.warn(`[TBC archive] Could not read ${directory}`, error); return; }
-    for (const entry of entries) {
-      const child = relative ? `${relative}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) { walk(resolve(directory, entry.name), child); continue; }
-      if (!entry.isFile()) continue;
-      const extension = entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase();
-      if (!extensions.has(extension)) continue;
-      const absolutePath = resolve(directory, entry.name);
-      const data = readFileSync(absolutePath);
-      const fingerprint = createHash('sha256').update(data).digest('hex');
-      if (seenContent.has(fingerprint)) continue;
-      seenContent.add(fingerprint);
-      const dimensions = kind === 'photo' ? getImageDimensions(data, extension) : null;
-      const orientation = dimensions ? (dimensions.height >= dimensions.width ? 'vertical' : 'horizontal') : undefined;
-      files.push({ name: child, title: formatTitle(entry.name), src: encodeURI(`/galeria/${folder}/${child}`), orientation });
+  if (ext === '.webp' && data.toString('ascii', 0, 4) === 'RIFF') {
+    const chunk = data.toString('ascii', 12, 16);
+    if (chunk === 'VP8X' && data.length >= 30) {
+      width = 1 + data[24] + (data[25] << 8) + (data[26] << 16);
+      height = 1 + data[27] + (data[28] << 8) + (data[29] << 16);
+    } else if (chunk === 'VP8L' && data.length >= 25 && data[20] === 0x2f) {
+      const a=data[21],b=data[22],c=data[23],d=data[24];
+      width=1+a+((b&0x3f)<<8); height=1+((b&0xc0)>>6)+(c<<2)+((d&0x0f)<<10);
+    } else if (chunk === 'VP8 ' && data.length >= 30) {
+      width=data.readUInt16LE(26)&0x3fff; height=data.readUInt16LE(28)&0x3fff;
     }
   }
-  walk(rootPath);
-  return files.sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' }));
+  return width && height && height > width ? 'vertical' : 'horizontal';
 }
-
-const allPhotos = discover('fotografias', 'photo');
-const verticalPhotos = allPhotos.filter((item) => item.orientation === 'vertical');
-const horizontalPhotos = allPhotos.filter((item) => item.orientation === 'horizontal');
-const verticalVideos = discover('videos/vertical', 'video');
-const horizontalVideos = discover('videos/horizontal', 'video');
+function discover(folder: string, type: 'photo' | 'video'): MediaItem[] {
+  // @ts-ignore -- API de Node disponible durante el build estático.
+  const root = resolve('public', 'galeria', folder);
+  const extensions = type === 'photo' ? imageExtensions : videoExtensions;
+  const items: MediaItem[] = [];
+  function walk(dir: string, relative = '') {
+    let entries: DirEntry[] = [];
+    try {
+      // @ts-ignore -- API de Node disponible durante el build estático.
+      entries = readdirSync(dir, { withFileTypes: true }) as DirEntry[];
+    } catch { return; }
+    for (const entry of entries) {
+      const child = relative ? `${relative}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        // @ts-ignore -- API de Node disponible durante el build estático.
+        walk(resolve(dir, entry.name), child); continue;
+      }
+      if (!entry.isFile()) continue;
+      const ext = entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase();
+      if (!extensions.has(ext)) continue;
+      // @ts-ignore -- API de Node disponible durante el build estático.
+      const file = resolve(dir, entry.name);
+      let orientation: 'vertical' | 'horizontal';
+      if (type === 'photo') {
+        // @ts-ignore -- API de Node disponible durante el build estático.
+        const data = readFileSync(file);
+        // @ts-ignore -- API de Node disponible durante el build estático.
+        const fingerprint = createHash('sha256').update(data).digest('hex');
+        if (seen.has(fingerprint)) continue;
+        seen.add(fingerprint);
+        orientation = imageOrientation(data, ext);
+      } else {
+        orientation = folder.includes('/vertical') ? 'vertical' : 'horizontal';
+      }
+      items.push({
+        name: child, title: titleFrom(entry.name),
+        src: encodeURI(`/galeria/${folder}/${child}`),
+        type, orientation, folder
+      });
+    }
+  }
+  walk(root);
+  return items.sort((a,b) => a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' }));
+}
+const photos = discover('fotografias', 'photo');
+const videos = [...discover('videos/vertical', 'video'), ...discover('videos/horizontal', 'video')];
+const media = [...photos, ...videos];
+const verticalPhotos = photos.filter(item => item.orientation === 'vertical').length;
+const horizontalPhotos = photos.length - verticalPhotos;
+const verticalVideos = videos.filter(item => item.orientation === 'vertical').length;
+const horizontalVideos = videos.length - verticalVideos;
 ---
 <!doctype html>
 <html lang="es">
@@ -101,54 +112,80 @@ const horizontalVideos = discover('videos/horizontal', 'video');
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#080909" />
   <meta name="description" content={description} />
+  <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://tbcourcompany.com/proyectos" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="TBC Our Company" />
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
+  <meta property="og:url" content="https://tbcourcompany.com/proyectos" />
+  <meta name="twitter:card" content="summary_large_image" />
   <title>{title}</title>
   <style>
     :global(*){box-sizing:border-box}
-    :global(html){background:#080909;color:#f0eee9;scroll-behavior:smooth}
-    :global(body){margin:0;font-family:Arial,Helvetica,sans-serif;background:#080909}
+    :global(html){background:#080909;color:#f1eee8;scroll-behavior:smooth}
+    :global(body){margin:0;background:#080909;color:#f1eee8;font-family:Arial,Helvetica,sans-serif}
+    :global(button),:global(input){font:inherit}
     a{color:inherit;text-decoration:none}
-    .top{min-height:76px;padding:18px clamp(20px,6vw,100px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff20;position:sticky;top:0;z-index:5;background:#080909ed;backdrop-filter:blur(16px)}
+    .top{height:76px;padding:0 clamp(20px,6vw,100px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff20;position:sticky;top:0;z-index:10;background:#080909eF;backdrop-filter:blur(18px)}
     .brand{display:flex;align-items:center;gap:12px;font-size:11px;letter-spacing:.16em;font-weight:700}
     .brand img{width:38px;height:38px;object-fit:contain}
-    .back{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#c79b7b}
-    main{max-width:1760px;margin:auto;padding:clamp(54px,8vw,120px) clamp(20px,6vw,100px) 110px}
-    .eyebrow{color:#c79b7b;font-size:10px;letter-spacing:.2em;text-transform:uppercase}
-    h1{font-size:clamp(58px,10vw,148px);line-height:.9;letter-spacing:-.075em;font-weight:400;margin:24px 0}
+    .back,.eyebrow{color:#c79b7b}
+    .back{font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+    main{max-width:1760px;margin:auto;padding:clamp(54px,8vw,112px) clamp(20px,6vw,100px) 110px}
+    .hero{display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:end}
+    .eyebrow{font-size:10px;letter-spacing:.2em;text-transform:uppercase}
+    h1{font-size:clamp(58px,10vw,144px);line-height:.86;letter-spacing:-.08em;font-weight:400;margin:24px 0}
     h1 em,h2 em{color:#c79b7b;font-family:Georgia,serif;font-weight:400}
-    .intro{max-width:620px;color:#aeb8c4;line-height:1.8;font-size:15px}
-    .filters{display:flex;flex-wrap:wrap;gap:10px;margin:48px 0 70px}
-    .filters button{border:1px solid #ffffff35;background:transparent;color:#f0eee9;padding:12px 18px;border-radius:30px;cursor:pointer;font-size:11px;letter-spacing:.08em}
-    .filters button[aria-pressed=true]{background:#f0eee9;color:#080909;border-color:#f0eee9}
-    .media-section{margin:0 0 clamp(76px,10vw,140px);scroll-margin-top:100px}
-    .section-heading{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:26px;padding-bottom:18px;border-bottom:1px solid #ffffff25}
-    .section-heading h2{font-size:clamp(34px,5vw,68px);font-weight:400;letter-spacing:-.055em;line-height:.98;margin:12px 0 0}
-    .section-heading p{color:#aeb8c4;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
-    .subsection{margin-top:34px}
-    .subheading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;color:#c79b7b;font-size:10px;letter-spacing:.16em;text-transform:uppercase}
-    .subheading span:last-child{color:#8994a1}
+    .intro{max-width:480px;color:#aeb8c4;font-size:15px;line-height:1.85;margin:0 0 8px}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:58px 0 50px}
+    .stat{padding:20px 22px;border:1px solid #ffffff20;background:linear-gradient(145deg,#141b22,#0b0e11)}
+    .stat strong{display:block;font-size:clamp(30px,4vw,48px);font-weight:400;letter-spacing:-.06em}
+    .stat span{display:block;margin-top:8px;color:#9da8b5;font-size:9px;letter-spacing:.16em;text-transform:uppercase}
+    .toolbar{position:sticky;top:76px;z-index:8;padding:18px 0;background:#080909ed;backdrop-filter:blur(14px);border-top:1px solid #ffffff18;border-bottom:1px solid #ffffff18;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .filters,.formats{display:flex;gap:8px;flex-wrap:wrap}
+    .filters button,.formats button{border:1px solid #ffffff35;background:transparent;color:#eae7e1;padding:10px 15px;border-radius:30px;cursor:pointer;font-size:10px;letter-spacing:.08em;transition:background .2s,color .2s,border .2s}
+    .filters button[aria-pressed=true],.formats button[aria-pressed=true]{background:#f1eee8;color:#080909;border-color:#f1eee8}
+    .search{min-width:min(100%,240px);padding:11px 15px;border:1px solid #ffffff35;border-radius:30px;background:#11171d;color:#f1eee8;outline:none;font-size:11px}
+    .search:focus{border-color:#c79b7b}
+    .result-line{display:flex;justify-content:space-between;gap:16px;align-items:center;margin:26px 0 20px;color:#9da8b5;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+    .result-line strong{color:#c79b7b;font-weight:500}
     .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
-    .item{grid-column:span 3;min-width:0;background:#111923;border:1px solid #ffffff18;overflow:hidden}
-    .item--vertical{grid-column:span 3}
-    .item--horizontal{grid-column:span 6}
-    .media{display:block;width:100%;height:auto;object-fit:cover;background:#111923}
-    .item--vertical .media{aspect-ratio:3/4}
-    .item--horizontal .media{aspect-ratio:16/10}
-    .item video{height:auto;object-fit:contain}
-    .caption{padding:13px 15px 15px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .item{grid-column:span 3;min-width:0;border:1px solid #ffffff1a;background:#11171d;overflow:hidden;position:relative}
+    .item--horizontal{grid-column:span 4}
+    .item[hidden]{display:none}
+    .thumb{width:100%;display:block;position:relative;overflow:hidden;background:#151d25;aspect-ratio:4/5}
+    .item--horizontal .thumb{aspect-ratio:4/3}
+    .thumb img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .65s cubic-bezier(.2,.7,.2,1),filter .4s}
+    .item:hover .thumb img{transform:scale(1.045);filter:brightness(.78)}
+    .video-cover{height:100%;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#35404b,#151b22 60%,#0b0e11)}
+    .video-cover::before{content:"";position:absolute;inset:0;background:linear-gradient(145deg,transparent 30%,#0008)}
+    .play{position:relative;width:54px;height:54px;border:1px solid #ffffff9c;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:17px;padding-left:3px}
+    .type-tag{position:absolute;left:13px;top:13px;padding:7px 9px;background:#080909b8;color:#f1eee8;font-size:8px;letter-spacing:.16em;text-transform:uppercase;backdrop-filter:blur(8px)}
+    .open-item{position:absolute;inset:0;z-index:2;display:block}
+    .caption{padding:14px 15px 15px;display:flex;justify-content:space-between;gap:12px;align-items:center}
     .caption strong{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;overflow-wrap:anywhere}
-    .caption span{font-size:9px;color:#c79b7b;letter-spacing:.1em;white-space:nowrap}
-    .empty{color:#aeb8c4;padding:22px 0;font-size:13px}
-    .hidden-section{display:none}
-    footer{border-top:1px solid #ffffff20;padding:26px clamp(20px,6vw,100px);color:#aeb8c4;font-size:10px;letter-spacing:.12em;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-    @media(max-width:900px){.item--vertical{grid-column:span 4}.item--horizontal{grid-column:span 6}}
-    @media(max-width:600px){.top{min-height:64px}.brand img{width:30px;height:30px}.filters{margin:36px 0 54px}.section-heading{display:block}.section-heading p{margin-top:14px}.grid{gap:9px}.item--vertical{grid-column:span 6}.item--horizontal{grid-column:span 12}.caption{padding:10px}.caption strong{font-size:9px}.subheading{font-size:9px}h1{font-size:clamp(54px,17vw,86px)}}
-    @media(prefers-reduced-motion:reduce){:global(html){scroll-behavior:auto}}
+    .caption span{font-size:8px;color:#c79b7b;letter-spacing:.1em;white-space:nowrap}
+    .empty{display:none;padding:70px 20px;text-align:center;color:#aeb8c4;border:1px dashed #ffffff30}
+    .empty.is-visible{display:block}
+    .archive-note{margin-top:52px;padding:24px;border-left:2px solid #c79b7b;background:#11171d;color:#aeb8c4;font-size:12px;line-height:1.8}
+    .archive-note strong{color:#f1eee8;font-weight:500}
+    footer{border-top:1px solid #ffffff20;padding:26px clamp(20px,6vw,100px);color:#aeb8c4;font-size:9px;letter-spacing:.12em;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+    dialog{width:min(1100px,calc(100% - 28px));max-width:none;max-height:calc(100% - 28px);padding:0;border:1px solid #ffffff30;background:#080909;color:#f1eee8}
+    dialog::backdrop{background:#000d;backdrop-filter:blur(8px)}
+    .viewer{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:calc(100vh - 30px)}
+    .viewer-head,.viewer-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 18px;background:#10161c}
+    .viewer-head strong{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:500}
+    .viewer-actions{display:flex;gap:8px;align-items:center}
+    .viewer button,.download{border:1px solid #ffffff45;background:transparent;color:#f1eee8;padding:9px 12px;font-size:10px;cursor:pointer}
+    .viewer-stage{min-height:220px;max-height:calc(100vh - 160px);display:grid;place-items:center;background:#050607;overflow:hidden}
+    .viewer-stage img,.viewer-stage video{display:block;max-width:100%;max-height:calc(100vh - 170px);width:auto;height:auto;object-fit:contain}
+    .viewer-stage video{width:100%;max-height:calc(100vh - 170px)}
+    .viewer-foot{color:#aeb8c4;font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+    @media(max-width:850px){.hero{grid-template-columns:1fr;gap:8px}.intro{max-width:640px}.item{grid-column:span 4}.item--horizontal{grid-column:span 6}}
+    @media(max-width:600px){.top{height:64px}.brand img{width:30px;height:30px}.back{font-size:9px}.hero h1{font-size:clamp(56px,17vw,86px)}.stats{gap:7px;margin:38px 0}.stat{padding:14px 12px}.stat span{font-size:7px;letter-spacing:.1em}.toolbar{top:64px;display:block}.toolbar-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.search{width:100%;margin-top:12px}.formats{margin-top:10px}.filters button,.formats button{padding:9px 12px;font-size:9px}.grid{gap:9px}.item{grid-column:span 6}.item--horizontal{grid-column:span 6}.caption{padding:10px}.caption strong{font-size:9px}.caption span{font-size:7px}.result-line{font-size:8px}.viewer-head,.viewer-foot{padding:11px}.viewer-head strong{font-size:9px}.viewer-actions{gap:4px}.viewer button,.download{padding:8px;font-size:9px}}
+    @media(prefers-reduced-motion:reduce){:global(html){scroll-behavior:auto}.thumb img{transition:none}}
   </style>
 </head>
 <body>
@@ -157,69 +194,135 @@ const horizontalVideos = discover('videos/horizontal', 'video');
     <a class="back" href="/">← Volver al estudio</a>
   </header>
   <main>
-    <p class="eyebrow">TBC OUR COMPANY · ARCHIVO CREATIVO</p>
-    <h1>El trabajo<br /><em>habla.</em></h1>
-    <p class="intro">Todo nuestro universo visual, organizado por disciplina y orientación. Cada archivo compatible de la galería se incorpora automáticamente en su sección correspondiente.</p>
-    <div class="filters" role="group" aria-label="Filtrar archivo">
-      <button type="button" data-filter="all" aria-pressed="true">Todo</button>
-      <button type="button" data-filter="photo" aria-pressed="false">Fotografía</button>
-      <button type="button" data-filter="video" aria-pressed="false">Vídeo</button>
-    </div>
-
-    <section class="media-section" data-category="photo" aria-label="Fotografía vertical">
-      <div class="section-heading"><div><p class="eyebrow">01 — FOTOGRAFÍA</p><h2>Formato <em>vertical.</em></h2></div><p data-count="photo-vertical">{verticalPhotos.length} archivos</p></div>
-      <div class="grid" id="photo-vertical">
-        {verticalPhotos.map((item)=><article class="item item--vertical"><img class="media" src={item.src} alt={item.title} loading="lazy" decoding="async" /><div class="caption"><strong>{item.title}</strong><span>VERTICAL</span></div></article>)}
-      </div>
+    <section class="hero">
+      <div><p class="eyebrow">TBC OUR COMPANY · PORTFOLIO ABIERTO</p><h1>Todo lo que<br /><em>creamos.</em></h1></div>
+      <p class="intro">Un espacio para explorar nuestro trabajo sin quedarte solo con una selección. Fotografía y vídeo, cada pieza organizada y disponible para descubrirla en detalle.</p>
     </section>
-
-    <section class="media-section" data-category="photo" aria-label="Fotografía horizontal">
-      <div class="section-heading"><div><p class="eyebrow">02 — FOTOGRAFÍA</p><h2>Formato <em>horizontal.</em></h2></div><p data-count="photo-horizontal">{horizontalPhotos.length} archivos</p></div>
-      <div class="grid" id="photo-horizontal">
-        {horizontalPhotos.map((item)=><article class="item item--horizontal"><img class="media" src={item.src} alt={item.title} loading="lazy" decoding="async" /><div class="caption"><strong>{item.title}</strong><span>HORIZONTAL</span></div></article>)}
-      </div>
+    <section class="stats" aria-label="Resumen del archivo">
+      <div class="stat"><strong>{media.length.toString().padStart(2,'0')}</strong><span>Piezas en el archivo</span></div>
+      <div class="stat"><strong>{photos.length.toString().padStart(2,'0')}</strong><span>Fotografías · {verticalPhotos} verticales / {horizontalPhotos} horizontales</span></div>
+      <div class="stat"><strong>{videos.length.toString().padStart(2,'0')}</strong><span>Vídeos · {verticalVideos} verticales / {horizontalVideos} horizontales</span></div>
     </section>
-
-    <section class="media-section" data-category="video" aria-label="Vídeo vertical">
-      <div class="section-heading"><div><p class="eyebrow">03 — VIDEOGRAFÍA</p><h2>Vídeo <em>vertical.</em></h2></div><p>{verticalVideos.length} archivos</p></div>
-      <div class="grid">
-        {verticalVideos.map((item)=><article class="item item--vertical"><video class="media" controls playsinline muted preload="metadata" data-video-preview aria-label={item.title}><source src={item.src} /></video><div class="caption"><strong>{item.title}</strong><span>VERTICAL</span></div></article>)}
+    <section aria-label="Archivo de proyectos">
+      <div class="toolbar">
+        <div class="toolbar-top">
+          <div class="filters" role="group" aria-label="Filtrar por contenido">
+            <button type="button" data-type="all" aria-pressed="true">Todo</button>
+            <button type="button" data-type="photo" aria-pressed="false">Fotografía</button>
+            <button type="button" data-type="video" aria-pressed="false">Vídeo</button>
+          </div>
+          <span class="eyebrow">EXPLORA EL ARCHIVO</span>
+        </div>
+        <div class="formats" role="group" aria-label="Filtrar por formato">
+          <button type="button" data-orientation="all" aria-pressed="true">Todos los formatos</button>
+          <button type="button" data-orientation="vertical" aria-pressed="false">Vertical</button>
+          <button type="button" data-orientation="horizontal" aria-pressed="false">Horizontal</button>
+        </div>
+        <input class="search" id="search" type="search" placeholder="Buscar una pieza..." aria-label="Buscar contenido por nombre" />
       </div>
-    </section>
-
-    <section class="media-section" data-category="video" aria-label="Vídeo horizontal">
-      <div class="section-heading"><div><p class="eyebrow">04 — VIDEOGRAFÍA</p><h2>Vídeo <em>horizontal.</em></h2></div><p>{horizontalVideos.length} archivos</p></div>
-      <div class="grid">
-        {horizontalVideos.map((item)=><article class="item item--horizontal"><video class="media" controls playsinline preload="metadata" aria-label={item.title}><source src={item.src} /></video><div class="caption"><strong>{item.title}</strong><span>HORIZONTAL</span></div></article>)}
+      <div class="result-line"><span>ARCHIVO VISUAL · TBC STUDIO</span><strong id="result-count">{media.length} piezas visibles</strong></div>
+      <div class="grid" id="media-grid">
+        {media.map((item, index) => (
+          <article class:list={['item', item.orientation === 'horizontal' && 'item--horizontal']} data-item data-type={item.type} data-orientation={item.orientation} data-search={item.title.toLocaleLowerCase('es-ES')} data-src={item.src} data-title={item.title} data-kind={item.type} data-index={index}>
+            <div class="thumb">
+              {item.type === 'photo'
+                ? <img src={item.src} alt={item.title} loading="lazy" decoding="async" />
+                : <div class="video-cover" aria-hidden="true"><span class="play">▶</span></div>}
+              <span class="type-tag">{item.type === 'photo' ? 'Fotografía' : 'Vídeo'}</span>
+              <a class="open-item" href={item.src} aria-label={'Abrir ' + item.title} data-open-item></a>
+            </div>
+            <div class="caption"><strong>{item.title}</strong><span>{item.orientation === 'vertical' ? 'VERTICAL' : 'HORIZONTAL'}</span></div>
+          </article>
+        ))}
       </div>
+      <p class="empty" id="empty">No encontramos contenido con esos filtros. Prueba otra búsqueda o categoría.</p>
     </section>
-    <p class="empty" id="no-results" hidden>No hay archivos en esta categoría todavía.</p>
+    <aside class="archive-note"><strong>El archivo crece con nosotros.</strong> Cada nueva fotografía o pieza audiovisual que añadimos a las carpetas de la galería se incorpora automáticamente aquí en la siguiente publicación de la web.</aside>
   </main>
   <footer><span>© {new Date().getFullYear()} TBC OUR COMPANY</span><span>CREATIVE & MULTIMEDIA STUDIO · GRAN CANARIA</span><a href="/#contacto">HABLEMOS ↗</a></footer>
+  <dialog id="viewer" aria-label="Vista ampliada del contenido">
+    <div class="viewer">
+      <div class="viewer-head"><strong id="viewer-title">Contenido</strong><div class="viewer-actions"><button type="button" id="previous" aria-label="Contenido anterior">←</button><button type="button" id="next" aria-label="Contenido siguiente">→</button><button type="button" id="close" aria-label="Cerrar">✕</button></div></div>
+      <div class="viewer-stage"><img id="viewer-image" alt="" hidden /><video id="viewer-video" controls playsinline preload="metadata" hidden></video></div>
+      <div class="viewer-foot"><span id="viewer-meta"></span><a class="download" id="download" href="#" target="_blank" rel="noopener">Abrir archivo ↗</a></div>
+    </div>
+  </dialog>
   <script>
-    const filters = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter]'));
-    const sections = Array.from(document.querySelectorAll<HTMLElement>('.media-section'));
-    const noResults = document.querySelector<HTMLElement>('#no-results');
-    filters.forEach((button) => button.addEventListener('click', () => {
-      const filter = button.dataset.filter;
-      filters.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
-      sections.forEach((section) => { section.hidden = filter !== 'all' && section.dataset.category !== filter; });
-      if (noResults) noResults.hidden = sections.some((section) => !section.hidden);
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-item]'));
+    const typeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-type]'));
+    const orientationButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-orientation]'));
+    const search = document.querySelector<HTMLInputElement>('#search')!;
+    const count = document.querySelector<HTMLElement>('#result-count')!;
+    const empty = document.querySelector<HTMLElement>('#empty')!;
+    const dialog = document.querySelector<HTMLDialogElement>('#viewer')!;
+    const viewerImage = document.querySelector<HTMLImageElement>('#viewer-image')!;
+    const viewerVideo = document.querySelector<HTMLVideoElement>('#viewer-video')!;
+    const viewerTitle = document.querySelector<HTMLElement>('#viewer-title')!;
+    const viewerMeta = document.querySelector<HTMLElement>('#viewer-meta')!;
+    const download = document.querySelector<HTMLAnchorElement>('#download')!;
+    let activeType = 'all';
+    let activeOrientation = 'all';
+    let visibleCards: HTMLElement[] = [];
+    let currentIndex = 0;
+    function applyFilters() {
+      const query = search.value.trim().toLocaleLowerCase('es-ES');
+      visibleCards = cards.filter(card => {
+        const match = (activeType === 'all' || card.dataset.type === activeType)
+          && (activeOrientation === 'all' || card.dataset.orientation === activeOrientation)
+          && (!query || (card.dataset.search ?? '').includes(query));
+        card.hidden = !match;
+        return match;
+      });
+      count.textContent = visibleCards.length + (visibleCards.length === 1 ? ' pieza visible' : ' piezas visibles');
+      empty.classList.toggle('is-visible', visibleCards.length === 0);
+    }
+    typeButtons.forEach(button => button.addEventListener('click', () => {
+      activeType = button.dataset.type ?? 'all';
+      typeButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      applyFilters();
     }));
-    // Captura el primer fotograma disponible como miniatura local.
-    document.querySelectorAll<HTMLVideoElement>('[data-video-preview]').forEach((video) => {
-      video.addEventListener('loadeddata', () => {
-        if (video.poster || !video.videoWidth || !video.videoHeight) return;
-        try {
-          const canvas = document.createElement('canvas');
-          canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-          const context = canvas.getContext('2d');
-          if (!context) return;
-          context.drawImage(video, 0, 0, canvas.width, canvas.height);
-          video.poster = canvas.toDataURL('image/jpeg', 0.78);
-        } catch (error) { console.info('No se pudo generar la miniatura del vídeo:', error); }
-      }, { once: true });
+    orientationButtons.forEach(button => button.addEventListener('click', () => {
+      activeOrientation = button.dataset.orientation ?? 'all';
+      orientationButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      applyFilters();
+    }));
+    search.addEventListener('input', applyFilters);
+    function showCard(index: number) {
+      if (!visibleCards.length) return;
+      currentIndex = (index + visibleCards.length) % visibleCards.length;
+      const card = visibleCards[currentIndex];
+      const isVideo = card.dataset.kind === 'video';
+      const src = card.dataset.src ?? '';
+      viewerTitle.textContent = card.dataset.title ?? 'Contenido';
+      viewerMeta.textContent = (isVideo ? 'VÍDEO' : 'FOTOGRAFÍA') + ' · ' + (card.dataset.orientation ?? 'horizontal').toUpperCase() + ' · ' + (currentIndex + 1) + ' / ' + visibleCards.length;
+      download.href = src;
+      viewerImage.hidden = isVideo;
+      viewerVideo.hidden = !isVideo;
+      viewerVideo.pause();
+      viewerVideo.removeAttribute('src');
+      viewerVideo.load();
+      if (isVideo) { viewerVideo.src = src; viewerVideo.load(); }
+      else { viewerImage.src = src; viewerImage.alt = card.dataset.title ?? 'Fotografía de TBC'; }
+    }
+    cards.forEach((card) => {
+      card.querySelector<HTMLAnchorElement>('[data-open-item]')?.addEventListener('click', event => {
+        event.preventDefault();
+        visibleCards = cards.filter(item => !item.hidden);
+        showCard(visibleCards.indexOf(card));
+        dialog.showModal();
+      });
     });
+    document.querySelector<HTMLButtonElement>('#close')?.addEventListener('click', () => dialog.close());
+    document.querySelector<HTMLButtonElement>('#previous')?.addEventListener('click', () => showCard(currentIndex - 1));
+    document.querySelector<HTMLButtonElement>('#next')?.addEventListener('click', () => showCard(currentIndex + 1));
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener('close', () => { viewerVideo.pause(); viewerVideo.removeAttribute('src'); viewerVideo.load(); });
+    document.addEventListener('keydown', event => {
+      if (!dialog.open) return;
+      if (event.key === 'ArrowRight') showCard(currentIndex + 1);
+      if (event.key === 'ArrowLeft') showCard(currentIndex - 1);
+    });
+    applyFilters();
   </script>
 </body>
 </html>
