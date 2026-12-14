@@ -21,7 +21,7 @@ function titleFrom(name: string) {
   const raw = name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
   return editorialTitles[name.replace(/\.[^.]+$/, '')] ?? raw;
 }
-function imageOrientation(data: Buffer, ext: string): 'vertical' | 'horizontal' {
+function imageOrientation(data: ReturnType<typeof readFileSync>, ext: string): 'vertical' | 'horizontal' {
   let width = 0, height = 0;
   if (ext === '.png' && data.length >= 24) { width = data.readUInt32BE(16); height = data.readUInt32BE(20); }
   if ((ext === '.jpg' || ext === '.jpeg') && data.length > 4) {
@@ -236,17 +236,17 @@ const horizontalVideos = videos.length - verticalVideos;
   </dialog>
   <script>
     const cards = Array.from(document.querySelectorAll('[data-item]'));
-    const typeButtons = Array.from(document.querySelectorAll('[data-type]'));
-    const orientationButtons = Array.from(document.querySelectorAll('[data-orientation]'));
-    const search = document.querySelector('#search');
-    const count = document.querySelector('#result-count');
-    const empty = document.querySelector('#empty');
-    const dialog = document.querySelector('#viewer');
-    const viewerImage = document.querySelector('#viewer-image');
-    const viewerVideo = document.querySelector('#viewer-video');
-    const viewerTitle = document.querySelector('#viewer-title');
-    const viewerMeta = document.querySelector('#viewer-meta');
-    const download = document.querySelector('#download');
+    const typeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-type]'));
+    const orientationButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-orientation]'));
+    const search = document.querySelector<HTMLInputElement>('#search');
+    const count = document.querySelector<HTMLElement>('#result-count');
+    const empty = document.querySelector<HTMLElement>('#empty');
+    const dialog = document.querySelector<HTMLDialogElement>('#viewer');
+    const viewerImage = document.querySelector<HTMLImageElement>('#viewer-image');
+    const viewerVideo = document.querySelector<HTMLVideoElement>('#viewer-video');
+    const viewerTitle = document.querySelector<HTMLElement>('#viewer-title');
+    const viewerMeta = document.querySelector<HTMLElement>('#viewer-meta');
+    const download = document.querySelector<HTMLAnchorElement>('#download');
     let activeType = 'all';
     let activeOrientation = 'all';
     let visibleCards = [];
@@ -299,9 +299,9 @@ const horizontalVideos = videos.length - verticalVideos;
         dialog.showModal();
       });
     });
-    document.querySelector('#close').addEventListener('click', () => dialog.close());
-    document.querySelector('#previous').addEventListener('click', () => showCard(currentIndex - 1));
-    document.querySelector('#next').addEventListener('click', () => showCard(currentIndex + 1));
+    document.querySelector<HTMLButtonElement>('#close')?.addEventListener('click', () => dialog.close());
+    document.querySelector<HTMLButtonElement>('#previous')?.addEventListener('click', () => showCard(currentIndex - 1));
+    document.querySelector<HTMLButtonElement>('#next')?.addEventListener('click', () => showCard(currentIndex + 1));
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
     dialog.addEventListener('close', () => { viewerVideo.pause(); viewerVideo.removeAttribute('src'); viewerVideo.load(); });
     document.addEventListener('keydown', event => {
