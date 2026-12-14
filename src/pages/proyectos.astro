@@ -70,9 +70,9 @@ const groups = [
     .group-heading h2 em{color:#c79b7b;font-family:Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.055em}
     .group-count{color:#aeb8c4;font-size:11px;letter-spacing:.04em}
     .result-line strong{color:#c79b7b;font-weight:500}
-    .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
-    .item{grid-column:span 3;min-width:0;border:1px solid #ffffff1a;background:#11171d;overflow:hidden;position:relative}
-    .item--horizontal{grid-column:span 4}
+    .grid{display:flex;gap:16px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:#c79b7b #11171d;padding:0 0 10px}
+    .item{flex:0 0 calc((100% - 48px)/4);min-width:0;scroll-snap-align:start;border:1px solid #ffffff1a;background:#11171d;overflow:hidden;position:relative}
+    .item--horizontal{flex-basis:calc((100% - 32px)/3)}
     .item[hidden]{display:none}
     .thumb{width:100%;display:block;position:relative;overflow:hidden;background:#151d25;aspect-ratio:4/5}
     .item--horizontal .thumb{aspect-ratio:4/3}
@@ -103,8 +103,9 @@ const groups = [
     .viewer-stage img,.viewer-stage video{display:block;max-width:100%;max-height:calc(100vh - 170px);width:auto;height:auto;object-fit:contain}
     .viewer-stage video{width:100%;max-height:calc(100vh - 170px)}
     .viewer-foot{color:#aeb8c4;font-size:9px;letter-spacing:.12em;text-transform:uppercase}
-    @media(max-width:850px){.hero{grid-template-columns:1fr;gap:8px}.intro{max-width:640px}.item{grid-column:span 4}.item--horizontal{grid-column:span 6}}
-    @media(max-width:600px){.top{height:64px}.brand img{width:30px;height:30px}.back{font-size:9px}.hero h1{font-size:clamp(56px,17vw,86px)}.stats{gap:7px;margin:38px 0}.stat{padding:14px 12px}.stat span{font-size:7px;letter-spacing:.1em}.toolbar{top:64px;display:block}.toolbar-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.search{width:100%;margin-top:12px}.formats{margin-top:10px}.filters button,.formats button{padding:9px 12px;font-size:9px}.grid{gap:9px}.item{grid-column:span 6}.item--horizontal{grid-column:span 6}.caption{padding:10px}.caption strong{font-size:9px}.caption span{font-size:7px}.result-line{font-size:8px}.viewer-head,.viewer-foot{padding:11px}.viewer-head strong{font-size:9px}.viewer-actions{gap:4px}.viewer button,.download{padding:8px;font-size:9px}}
+    @media(max-width:850px){.hero{grid-template-columns:1fr;gap:8px}.intro{max-width:640px}.item{flex-basis:calc((100% - 32px)/3)}.item--horizontal{flex-basis:calc((100% - 16px)/2)}}
+    @media(max-width:600px){.top{height:64px}.brand img{width:30px;height:30px}.back{font-size:9px}.hero h1{font-size:clamp(56px,17vw,86px)}.stats{gap:7px;margin:38px 0}.stat{padding:14px 12px}.stat span{font-size:7px;letter-spacing:.1em}.toolbar{top:64px;display:block}.toolbar-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.search{width:100%;margin-top:12px}.formats{margin-top:10px}.filters button,.formats button{padding:9px 12px;font-size:9px}.grid{gap:9px}.item{flex-basis:calc((100% - 9px)/2)}.item--horizontal{flex-basis:calc((100% - 9px)/2)}.caption{padding:10px}.caption strong{font-size:9px}.caption span{font-size:7px}.result-line{font-size:8px}.viewer-head,.viewer-foot{padding:11px}.viewer-head strong{font-size:9px}.viewer-actions{gap:4px}.viewer button,.download{padding:8px;font-size:9px}}
+    .grid::-webkit-scrollbar{height:5px}.grid::-webkit-scrollbar-track{background:#11171d}.grid::-webkit-scrollbar-thumb{background:#c79b7b;border-radius:10px}
     @media(prefers-reduced-motion:reduce){:global(html){scroll-behavior:auto}.thumb img{transition:none}}
   </style>
 </head>
@@ -256,6 +257,40 @@ const groups = [
       if (event.key === 'ArrowLeft') showCard(currentIndex - 1);
     });
     applyFilters();
+
+    // Carrusel automático independiente por sección: avanza una tarjeta cada 3 segundos.
+    const carousels = archiveGroups.map(group => group.querySelector<HTMLElement>('.grid')).filter((track): track is HTMLElement => Boolean(track));
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    carousels.forEach(track => {
+      let timer: number | undefined;
+      const cardsInTrack = () => Array.from(track.querySelectorAll<HTMLElement>('[data-item]:not([hidden])'));
+      const stop = () => { if (timer !== undefined) window.clearInterval(timer); timer = undefined; };
+      const start = () => {
+        stop();
+        if (reducedMotion.matches || document.hidden || track.matches(':hover') || track.contains(document.activeElement)) return;
+        if (cardsInTrack().length < 2) return;
+        timer = window.setInterval(() => {
+          const visible = cardsInTrack();
+          if (visible.length < 2) { stop(); return; }
+          const maxScroll = track.scrollWidth - track.clientWidth;
+          if (track.scrollLeft >= maxScroll - 8) {
+            track.scrollTo({ left: 0, behavior: 'smooth' });
+          } else {
+            const next = visible.find(card => card.offsetLeft > track.scrollLeft + 8);
+            track.scrollTo({ left: next ? next.offsetLeft : maxScroll, behavior: 'smooth' });
+          }
+        }, 3000);
+      };
+      track.addEventListener('mouseenter', stop);
+      track.addEventListener('mouseleave', start);
+      track.addEventListener('focusin', stop);
+      track.addEventListener('focusout', start);
+      track.addEventListener('touchstart', stop, { passive: true });
+      track.addEventListener('touchend', () => window.setTimeout(start, 5000), { passive: true });
+      document.addEventListener('visibilitychange', start);
+      reducedMotion.addEventListener('change', start);
+      start();
+    });
   </script>
 </body>
 </html>
