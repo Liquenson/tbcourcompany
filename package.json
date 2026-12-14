@@ -15,7 +15,9 @@
     "astro": "7.4.14",
     "typescript": "6.0.3"
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "@types/node": "^24.10.1"
+  },
   "overrides": {
     "svgo": {
       "css-select": "7.0.0",

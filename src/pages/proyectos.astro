@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 // @ts-ignore -- Hashes locales para evitar duplicados en el archivo.
 import { createHash } from 'node:crypto';
+import { slugify } from '../lib/archive';
 
 type DirEntry = { name: string; isFile(): boolean; isDirectory(): boolean };
 type MediaItem = { name: string; title: string; src: string; type: 'photo' | 'video'; orientation: 'vertical' | 'horizontal'; folder: string };
@@ -159,14 +160,15 @@ const horizontalVideos = videos.length - verticalVideos;
     .item--horizontal .thumb{aspect-ratio:4/3}
     .thumb img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .65s cubic-bezier(.2,.7,.2,1),filter .4s}
     .item:hover .thumb img{transform:scale(1.045);filter:brightness(.78)}
-    .video-cover{height:100%;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#35404b,#151b22 60%,#0b0e11)}
-    .video-cover::before{content:"";position:absolute;inset:0;background:linear-gradient(145deg,transparent 30%,#0008)}
-    .play{position:relative;width:54px;height:54px;border:1px solid #ffffff9c;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:17px;padding-left:3px}
+    .video-cover{height:100%;width:100%;position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 35%,#35404b,#151b22 60%,#0b0e11)}
+    .video-cover::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(145deg,transparent 30%,#0008);pointer-events:none}
+    .video-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+    .play{position:relative;z-index:2;width:54px;height:54px;border:1px solid #ffffff9c;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:17px;padding-left:3px;pointer-events:none}
     .type-tag{position:absolute;left:13px;top:13px;padding:7px 9px;background:#080909b8;color:#f1eee8;font-size:8px;letter-spacing:.16em;text-transform:uppercase;backdrop-filter:blur(8px)}
     .open-item{position:absolute;inset:0;z-index:2;display:block}
     .caption{padding:14px 15px 15px;display:flex;justify-content:space-between;gap:12px;align-items:center}
     .caption strong{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;overflow-wrap:anywhere}
-    .caption span{font-size:8px;color:#c79b7b;letter-spacing:.1em;white-space:nowrap}
+    .caption span{font-size:8px;color:#c79b7b;letter-spacing:.1em;white-space:nowrap}\n    .detail-link{font-size:8px;color:#c79b7b;letter-spacing:.1em;white-space:nowrap}\n    .detail-link:hover{text-decoration:underline;text-underline-offset:4px}
     .empty{display:none;padding:70px 20px;text-align:center;color:#aeb8c4;border:1px dashed #ffffff30}
     .empty.is-visible{display:block}
     .archive-note{margin-top:52px;padding:24px;border-left:2px solid #c79b7b;background:#11171d;color:#aeb8c4;font-size:12px;line-height:1.8}
@@ -227,11 +229,11 @@ const horizontalVideos = videos.length - verticalVideos;
             <div class="thumb">
               {item.type === 'photo'
                 ? <img src={item.src} alt={item.title} loading="lazy" decoding="async" />
-                : <div class="video-cover" aria-hidden="true"><span class="play">▶</span></div>}
+                : <div class="video-cover"><video class="video-preview" src={item.src} muted playsinline loop autoplay preload="metadata" aria-label={'Vista previa de ' + item.title}></video><span class="play" aria-hidden="true">▶</span></div>}
               <span class="type-tag">{item.type === 'photo' ? 'Fotografía' : 'Vídeo'}</span>
               <a class="open-item" href={item.src} aria-label={'Abrir ' + item.title} data-open-item></a>
             </div>
-            <div class="caption"><strong>{item.title}</strong><span>{item.orientation === 'vertical' ? 'VERTICAL' : 'HORIZONTAL'}</span></div>
+            <div class="caption"><strong>{item.title}</strong><a class="detail-link" href={`/proyectos/${slugify(item.folder + '/' + item.name.replace(/\.[^.]+$/, ''))}/`}>VER PIEZA ↗</a><span>{item.orientation === 'vertical' ? 'VERTICAL' : 'HORIZONTAL'}</span></div>
           </article>
         ))}
       </div>
