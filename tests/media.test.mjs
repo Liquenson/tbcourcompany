@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { Readable } from 'node:stream';
+import { guardInventory, plan } from '../scripts/media/plan.mjs';
+import { r2, probeBucket } from '../scripts/media/r2.mjs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { copyFile, mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises';
@@ -92,23 +96,32 @@ test('lista explícita por SHA y derivado, simulación sin secretos, sin fugas',
 test('fallo de transferencia, reanudación, publicación condicional al final e idempotencia', async () => {
   const { root,report,prepared,item } = await fixture();
   const catalog = approved(prepared,[{ ...item,title:'Obra' }],report);
-  const stored = new Map([['catalog.json',{ ETag:'old' }]]);
+  const initial = Buffer.from(JSON.stringify({version:1,items:[]}));
+  const stored = new Map([['catalog.json',{ ETag:'old', bytes:initial, ContentLength:initial.length,
+    Metadata:{sha256:createHash('sha256').update(initial).digest('hex')} }]]);
   const puts = [];
   let fail = true;
   const client = {
     async send(command) {
       const { Key, Body, IfMatch, IfNoneMatch, Metadata } = command.input;
+      if (command.constructor.name === 'GetObjectCommand') {
+        const data = stored.get(Key);
+        const Body = Readable.from([data.bytes]);
+        Body.transformToByteArray = async () => data.bytes;
+        return { ...data, Body };
+      }
       if (command.constructor.name === 'HeadObjectCommand') {
         if (stored.has(Key)) return stored.get(Key);
         throw Object.assign(Error(),{ $metadata:{ httpStatusCode:404 } });
       }
       if (Key === 'catalog.json') assert.equal(IfMatch,'old');
       else assert.equal(IfNoneMatch,'*');
-      let length = 0;
-      for await (const chunk of Body) length += chunk.length;
+      const chunks = [];
+      for await (const chunk of Body) chunks.push(Buffer.from(chunk));
+      const bytes = Buffer.concat(chunks);
       if (Key === item.thumb && fail) throw Error('interrupción');
       puts.push(Key);
-      stored.set(Key,{ Metadata,ContentLength:length,ETag:'new' });
+      stored.set(Key,{ Metadata,ContentLength:bytes.length,bytes,ETag:'new' });
     },
   };
   const send = () => upload(root,catalog,{client,bucket:'test'});
@@ -127,9 +140,17 @@ test('SDK S3 contra servidor HTTP de bucle local, sin credenciales reales', asyn
   const { root,report,prepared,item } = await fixture();
   const catalog = approved(prepared,[{ ...item,title:'Obra' }],report);
   const stored = new Map();
+  let concurrent = false;
+  let lostResponse = false;
+  let commits = 0;
   const server = createServer(async (req,res) => {
     const key = req.url.split('?')[0];
     const current = stored.get(key);
+    if (req.method === 'GET') {
+      if (!current) return res.writeHead(404,{'Content-Type':'application/xml'}).end('<Error><Code>NoSuchKey</Code></Error>');
+      return res.writeHead(200,{ETag:'"etag"', 'Content-Length':current.body.length,
+        'x-amz-meta-sha256':current.id}).end(current.body);
+    }
     if (req.method === 'HEAD') {
       if (!current) res.writeHead(404);
       else res.writeHead(200,{ ETag:'"etag"', 'Content-Length':current.body.length,
@@ -137,7 +158,11 @@ test('SDK S3 contra servidor HTTP de bucle local, sin credenciales reales', asyn
     } else if (req.method === 'PUT' && (current ? req.headers['if-match'] === '"etag"' : req.headers['if-none-match'] === '*')) {
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
-      stored.set(key,{ id:req.headers['x-amz-meta-sha256'],body:Buffer.concat(chunks) });
+      if (key === '/test/catalog.json') commits++;
+      if (!concurrent) stored.set(key,{ id:req.headers['x-amz-meta-sha256'],body:Buffer.concat(chunks) });
+      if (concurrent || lostResponse) {
+        return res.writeHead(412,{'Content-Type':'application/xml'}).end('<Error><Code>PreconditionFailed</Code></Error>');
+      }
       res.writeHead(200);
     } else res.writeHead(412);
     res.end();
@@ -152,8 +177,89 @@ test('SDK S3 contra servidor HTTP de bucle local, sin credenciales reales', asyn
     assert.deepEqual(await upload(root,catalog,{client,bucket:'test'}),{uploaded:0,changed:true});
     assert.equal(JSON.parse(stored.get('/test/catalog.json').body).items[0].title,'Segundo título');
     assert.equal(stored.size,3);
+    concurrent = true;
+    catalog.items[0].title = 'Tercer título';
+    await assert.rejects(upload(root,catalog,{client,bucket:'test'}),{ code:'CATALOG_CONFLICT' });
+    assert.equal(commits,3);
+    assert.equal(JSON.parse(stored.get('/test/catalog.json').body).items[0].title,'Segundo título');
+    const checkpoint = join(root,'reports','last-verified.json');
+    assert.equal((await json(checkpoint)).items[0].title,'Segundo título');
+    concurrent = false;
+    lostResponse = true;
+    assert.deepEqual(await upload(root,catalog,{client,bucket:'test'}),{uploaded:0,changed:true});
+    assert.equal((await json(checkpoint)).items[0].title,'Tercer título');
+    lostResponse = false;
+    const backup = stored.get('/test/catalog.json');
+    stored.delete('/test/catalog.json');
+    await assert.rejects(upload(root,catalog,{client,bucket:'test'}),/Falta el catálogo/);
+    assert.equal(commits,4);
+    stored.set('/test/catalog.json',backup);
+    const changed = structuredClone(catalog);
+    changed.items[0].id = '1'.repeat(64);
+    changed.items[0].src = 'objects/' + changed.items[0].id + '.webp';
+    await assert.rejects(upload(root,changed,{client,bucket:'test'}),/Retirada/);
+    const key = '/test/' + item.src;
+    stored.get(key).body[0] ^= 1;
+    await assert.rejects(upload(root,catalog,{client,bucket:'test'}),/dañado/);
+    stored.get('/test/catalog.json').body[0] ^= 1;
+    await assert.rejects(upload(root,catalog,{client,bucket:'test'}),/Hash del catálogo/);
   } finally {
     client.destroy();
     server.close();
   }
+});
+
+test('plan sin mutación, baja local bloqueada y caché intacta', async () => {
+  const { root,report } = await fixture();
+  const before = await hash(join(root,'prepared.json'));
+  const empty = { ...report, originals:[] };
+  const lost = await plan(root,report,empty);
+  assert.equal(lost.blocked,true);
+  assert.equal(lost.totals.missing,2);
+  assert.equal(lost.absent.length,1);
+  await assert.rejects(guardInventory(root,report,empty),{code:'SOURCE_REMOVAL_BLOCKED'});
+  await assert.rejects(sync('',root,empty),{code:'PREPARED_REMOVAL_BLOCKED'});
+  const next = structuredClone(report);
+  next.originals.push({ ...report.originals[0], path:'new.png', id:'0'.repeat(64) });
+  const result = await plan(root,report,next);
+  assert.deepEqual(result.totals,{ added:1, changed:0, missing:0, pending:1, reusable:1, skipped:1 });
+  assert.equal(await hash(join(root,'prepared.json')),before);
+});
+
+test('preflight aislado, sin AWS por defecto ni pruebas de escritura', async () => {
+  assert.throws(() => r2({ AWS_ACCESS_KEY_ID:'fixture',AWS_SECRET_ACCESS_KEY:'fixture' }));
+  const env = { R2_ACCOUNT_ID:'a'.repeat(32), R2_BUCKET:'tbc-test', R2_ACCESS_KEY_ID:'fixture', R2_SECRET_ACCESS_KEY:'fixture' };
+  assert.throws(() => r2({ ...env,R2_JURISDICTION:'invalid' }));
+  for (const bucket of ['tbc-test','tbc-media']) {
+    assert.throws(() => r2({ ...env,R2_BUCKET:bucket,R2_JURISDICTION:'eu' }),{code:'R2_TARGET_MISMATCH'});
+  }
+  const commands = [];
+  const client = { async send(command) {
+    commands.push(command.constructor.name);
+    if (command.input.Key) throw Object.assign(Error(),{name:'NoSuchKey',$metadata:{httpStatusCode:404}});
+    return {};
+  }};
+  assert.deepEqual(await probeBucket({ client, bucket:'fixture' }),{listing:true,catalog:'absent',write:'untested'});
+  assert.deepEqual(commands,['ListObjectsV2Command','GetObjectCommand']);
+});
+
+test('reintento transitorio con flujo nuevo y fallo permanente sin escritura del catálogo', async () => {
+  const {root,report,prepared,item} = await fixture();
+  const catalog = approved(prepared,[{ ...item,title:'Obra' }],report);
+  let attempts = 0;
+  const client = { async send(command) {
+    if (command.input.Key === 'catalog.json') {
+      assert.equal(command.constructor.name,'GetObjectCommand');
+      throw Object.assign(Error(),{name:'NoSuchKey',$metadata:{httpStatusCode:404}});
+    }
+    if (command.constructor.name === 'HeadObjectCommand')
+      throw Object.assign(Error(),{$metadata:{httpStatusCode:404}});
+    const chunks = [];
+    for await (const chunk of command.input.Body) chunks.push(chunk);
+    assert.deepEqual(Buffer.concat(chunks),await readFile(join(root,item.src)));
+    attempts++;
+    throw Object.assign(Error('upload'),{$metadata:{httpStatusCode:attempts === 1 ? 503 : 403}});
+  }};
+  await assert.rejects(upload(root,catalog,{client,bucket:'test'}),/upload/);
+  assert.equal(attempts,2);
 });

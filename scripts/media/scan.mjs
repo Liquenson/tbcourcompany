@@ -7,6 +7,8 @@ import exifr from 'exifr';
 import { hash, retry } from './files.mjs';
 
 export const run = promisify(execFile);
+// Evita interpretar listas de reproducción o referencias a otros archivos como vídeos.
+export const videoInput = ['-protocol_whitelist','file','-format_whitelist','mov,mp4,m4a,3gp,3g2,mj2,matroska,webm'];
 export const groups = [
   ['01 — FOTOGRAFÍA/Formato vertical', 'fotografias/vertical'],
   ['02 — FOTOGRAFÍA/Formato horizontal', 'fotografias/horizontal'],
@@ -28,11 +30,13 @@ async function* walk(root, sub) {
 
 export async function probe(path, type) {
   if (type === 'video') {
-    const { stdout } = await run('ffprobe', ['-v','error','-protocol_whitelist','file',
+    const { stdout } = await run('ffprobe', ['-v','error',...videoInput,
       '-show_streams','-show_format',
       '-of','json',path], { timeout: 60000 });
     const data = JSON.parse(stdout);
     const v = data.streams.find(s => s.codec_type === 'video');
+    if (!v || !Number.isFinite(Number(data.format.duration)) || !(Number(data.format.duration) > 0))
+      throw Error('Vídeo sin pista o duración válida');
     const rotation = v.side_data_list?.find(x => x.rotation)?.rotation || Number(v.tags?.rotate) || 0;
     const swap = Math.abs(rotation) % 180 === 90;
     return { format: v.codec_name, width: swap ? v.height : v.width, height: swap ? v.width : v.height,
@@ -65,7 +69,9 @@ export async function inventory(root, published, previous = []) {
       const old = known.get(file.path);
       let record;
       if (old && old.size === file.size && old.mtimeMs === file.mtimeMs) {
-        record = old;
+        if (!/^[a-f0-9]{64}$/.test(old.id) || old.type !== type || old.section !== section)
+          throw Error('Inventario no válido, recalcular con --full');
+        record = { ...old };
       } else {
         const id = await retry(() => hash(absolute));
         record = { ...file, id, type, section };
@@ -77,6 +83,7 @@ export async function inventory(root, published, previous = []) {
           Object.assign(record, meta, { orientation });
           if (!meta.width || !meta.height) throw Error('Dimensiones ausentes');
           if (meta.format === 'arw') record.skip = 'raw';
+          else if (type === 'photo' && !['heif','png','jpeg','webp','tiff'].includes(meta.format)) record.skip = 'unsupported';
           else if (meta.pages > 1 || meta.width === meta.height || !section.endsWith(orientation)) record.skip = 'review';
         }
         const end = await lstat(absolute);

@@ -14,8 +14,9 @@ const libs = join(homedir(), '.cache/ms-playwright/tbc-libs');
 const build = [process.env.npm_execpath, 'run', 'build'];
 try {
   run(build, { PUBLIC_MEDIA_CATALOG_URL: 'http://127.0.0.1:4891/catalog.json' });
-  run(['tests/browser.mjs'], existsSync(libs)
-    ? { LD_LIBRARY_PATH: [process.env.LD_LIBRARY_PATH, libs].filter(Boolean).join(':') } : {});
+  const browserEnv = existsSync(libs)
+    ? { LD_LIBRARY_PATH: [process.env.LD_LIBRARY_PATH, libs].filter(Boolean).join(':') } : {};
+  for (const file of ['tests/browser.mjs', 'tests/live-catalog.mjs']) run([file], browserEnv);
 } finally {
   // Do not leave a build pointing to the fixture endpoint.
   run(build);

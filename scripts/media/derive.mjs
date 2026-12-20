@@ -3,15 +3,28 @@ import { join } from 'node:path';
 import { lstat, rename } from 'node:fs/promises';
 import sharp from 'sharp';
 import { hash, json, retry, save } from './files.mjs';
-import { probe, run } from './scan.mjs';
+import { probe, run, videoInput } from './scan.mjs';
 
 const profile = 'web-v1';
 const fit = size => ({ width: size, height: size, fit: 'inside', withoutEnlargement: true });
-const ffmpeg = args => run('ffmpeg', ['-nostdin','-v','error','-xerror','-n','-protocol_whitelist','file',...args], { timeout: 3600000 });
+const ffmpeg = args => run('ffmpeg', ['-nostdin','-v','error','-xerror','-n',...videoInput,...args], { timeout: 3600000 });
 
 export async function verifyObject(root, key) {
-  if (!/^objects\/[a-f0-9]{64}\.(mp4|webp)$/.test(key) ||
+  if (typeof key !== 'string' || !/^objects\/[a-f0-9]{64}\.(mp4|webp)$/.test(key) ||
       await hash(join(root, key)) !== key.slice(8, 72)) throw Error('Objeto ausente o corrupto');
+}
+
+export async function verifyPrepared(root, item, file) {
+  const video = file.type === 'video';
+  if (item.id !== file.id || item.type !== file.type || item.orientation !== file.orientation ||
+      typeof item.src !== 'string' || !item.src.endsWith(video ? '.mp4' : '.webp') ||
+      typeof item.thumb !== 'string' || !item.thumb.endsWith('.webp') ||
+      !Number.isSafeInteger(item.width) || !Number.isSafeInteger(item.height) ||
+      item.width <= 0 || item.height <= 0 || item.width > file.width || item.height > file.height ||
+      Math.max(item.width, item.height) > (video ? 1920 : 2560) ||
+      Math.abs(item.width / item.height - file.width / file.height) > 0.02) throw Error('Caché incompatible');
+  await verifyObject(root, item.src);
+  await verifyObject(root, item.thumb);
 }
 
 async function store(root, path, ext) {
@@ -41,8 +54,11 @@ async function convert(source, root, file) {
   const meta = await probe(output, file.type);
   const thumbMeta = await probe(thumbnail, 'photo');
   if (thumbMeta.format !== 'webp' || !thumbMeta.width || !meta.width ||
+      thumbMeta.hasExif || meta.hasExif || Math.max(thumbMeta.width, thumbMeta.height) > 640 ||
+      Math.abs(thumbMeta.width / thumbMeta.height - meta.width / meta.height) > 0.02 ||
       meta.format !== (video ? 'h264' : 'webp') ||
       Math.abs(meta.width / meta.height - file.width / file.height) > 0.02 ||
+      (video && meta.audio !== (file.audio ? 'aac' : undefined)) ||
       (video && !(Math.abs(meta.duration - file.duration) < 1))) throw Error('Derivado inválido');
   const stat = await lstat(input);
   if (stat.size !== file.size || stat.mtimeMs !== file.mtimeMs || await hash(input) !== file.id)
@@ -53,6 +69,11 @@ async function convert(source, root, file) {
 }
 
 export async function sync(source, root, report, log = console.log) {
+  const previous = await json(join(root,'prepared.json'), { items: [] });
+  if (report.originals.some(f => !/^[a-f0-9]{64}$/.test(f.id))) throw Error('Identificador no válido');
+  const current = new Set(report.originals.filter(f => !f.skip && !f.duplicate).map(f => f.id));
+  if (previous.items.some(item => !current.has(item.id)))
+    throw Object.assign(Error(), { code: 'PREPARED_REMOVAL_BLOCKED' });
   const items = [];
   let reused = 0;
   for (const file of report.originals) {
@@ -61,9 +82,7 @@ export async function sync(source, root, report, log = console.log) {
     let item;
     try {
       item = await json(path);
-      if (item.id !== file.id || item.type !== file.type || item.orientation !== file.orientation) throw Error();
-      await verifyObject(root, item.src);
-      await verifyObject(root, item.thumb);
+      await verifyPrepared(root, item, file);
       reused++;
     } catch {
       item = await retry(() => convert(source, root, file), 2);
@@ -72,6 +91,9 @@ export async function sync(source, root, report, log = console.log) {
     }
     items.push(item);
   }
-  await save(join(root,'prepared.json'), { version: 1, items });
+  if (JSON.stringify(items) !== JSON.stringify(previous.items) || !previous.version) {
+    if (previous.items.length) await save(join(root,'reports',randomUUID() + '-prepared.json'), previous);
+    await save(join(root,'prepared.json'), { version: 1, items });
+  }
   return { prepared: items.length, reused };
 }

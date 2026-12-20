@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { run } from './scan.mjs';
+import { run, videoInput } from './scan.mjs';
 
 // Visual triage only. A small pixel distance cannot establish identity or rights.
 async function sample(root, file) {
@@ -10,7 +10,7 @@ async function sample(root, file) {
   }
   const frames = [];
   for (const fraction of [0.33, 0.67]) {
-    const { stdout } = await run('ffmpeg', ['-nostdin','-v','error','-protocol_whitelist','file',
+    const { stdout } = await run('ffmpeg', ['-nostdin','-v','error',...videoInput,
       '-ss',String(file.duration * fraction),'-threads','2','-i',path,'-frames:v','1','-vf','scale=32:32',
       '-pix_fmt','rgb24','-f','rawvideo','pipe:1'], { encoding: 'buffer', timeout: 60000 });
     if (stdout.length !== 3072) throw Error('Fotograma incompleto');

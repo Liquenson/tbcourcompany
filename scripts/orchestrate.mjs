@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFile, readdir } from 'node:fs/promises';
+import { profiles } from './profiles.mjs';
 import { join } from 'node:path';
 import { init, save, state } from './media/files.mjs';
 
@@ -11,10 +11,8 @@ if (branch !== 'agentes-tbcweb' || git('remote','get-url','origin') !== 'https:/
   throw Error('Revisar rama o remoto');
 await init();
 const report = { branch, head: git('rev-parse','HEAD'), dirty: !!git('status','--porcelain'), start: new Date(), checks: [] };
-const index = await readFile('AGENTS.md', 'utf8');
-const profiles = (await readdir('.agents')).filter(file => file.endsWith('.md'));
-if (profiles.length !== 16 || profiles.some(file => !index.includes('(.agents/' + file + ')')))
-  throw Error('Índice de perfiles incompleto');
+report.profiles = await profiles(process.cwd());
+console.log('Perfiles de instrucciones comprobados', report.profiles.length);
 
 const checks = [
   ['Security', 'audit'],
@@ -22,9 +20,15 @@ const checks = [
   ['QA & Testing', 'test'],
   ['UX/UI Design · Performance', 'run', 'test:browser'],
 ];
-if (args.includes('--media')) checks.push(['Media Asset Management', 'run', 'media:scan'],
+if (args.includes('--media')) checks.push(['Media Asset Management', 'run', 'media:plan'],
   ['Photography · Video Production', 'run', 'media:sync']);
 for (const [area, ...command] of checks) {
+  if (git('branch','--show-current') !== branch || git('rev-parse','HEAD') !== report.head)
+    throw Error('Cambió la rama o HEAD durante la validación');
+  if (command[1] === 'media:sync' && !report.checks.at(-1).ok) {
+    report.checks.push({ area, command: 'npm run media:sync', ok:false, skipped:true });
+    continue;
+  }
   const start = Date.now();
   const result = spawnSync(process.execPath, [process.env.npm_execpath, ...command],
     { stdio: 'inherit', env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' } });

@@ -1,6 +1,6 @@
 [
   {
-    "AllowedOrigins": ["https://tbcourcompany.com"],
+    "AllowedOrigins": ["https://tbcourcompany.com", "https://www.tbcourcompany.com", "https://agentes-tbcweb.tbcourcompany.pages.dev"],
     "AllowedMethods": ["GET", "HEAD"],
     "AllowedHeaders": ["Range"],
     "ExposeHeaders": ["ETag", "Content-Length", "Content-Range"],

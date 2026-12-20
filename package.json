@@ -15,7 +15,11 @@
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node scripts/browser-check.mjs",
     "orchestrate": "node scripts/orchestrate.mjs",
-    "media:compare": "flock -n . node scripts/media/cli.mjs compare"
+    "media:compare": "flock -n . node scripts/media/cli.mjs compare",
+    "media:plan": "flock -n . node scripts/media/cli.mjs plan",
+    "media:review": "flock -n . node scripts/media/review.mjs",
+    "cloudflare:check": "node scripts/media/cloudflare.mjs",
+    "r2:check": "node scripts/media/preflight.mjs"
   },
   "dependencies": {
     "@astrojs/check": "0.9.12",
