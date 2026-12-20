@@ -6,7 +6,7 @@ Codex debe leer esta guía, el [protocolo del coordinador](.agents/master-orches
 
 Los 16 perfiles son instrucciones para Codex. Un mismo asistente puede asumir varios perfiles en secuencia. La delegación requiere que la sesión admita subagentes y esté autorizada. Identifica quién hizo cada tarea y distingue la revisión propia de la revisión independiente. Abrir una ficha no inicia ningún proceso.
 
-El comando `npm run orchestrate` coordina la validación del software y genera un informe. Para incluir el inventario y la sincronización local de medios, ejecuta `npm run orchestrate -- --media` desde el proyecto en WSL. Usa este modo solo cuando la tarea requiera procesar la biblioteca. Consulta `package.json` y la implementación del comando para conocer su alcance exacto. Los scripts ejecutan operaciones concretas. El criterio editorial, la autorización de derechos y la decisión de publicar corresponden a personas responsables. Registra como pendiente toda comprobación sin evidencia.
+El comando `npm run orchestrate` coordina la validación del software y genera un informe. Para simular el inventario y preparar derivados solo si el plan permite continuar, ejecuta `npm run orchestrate -- --media` desde el proyecto en WSL. Usa este modo solo cuando la tarea requiera procesar la biblioteca. Consulta `package.json` y la implementación del comando para conocer su alcance exacto. Los scripts ejecutan operaciones concretas. El criterio editorial, la autorización de derechos y la decisión de publicar corresponden a personas responsables. Registra como pendiente toda comprobación sin evidencia.
 
 ## Reglas comunes
 
@@ -17,6 +17,12 @@ El comando `npm run orchestrate` coordina la validación del software y genera u
 - Una coincidencia de nombre, hash o aspecto no concede derechos. Exige autorización de cada pieza identificada por SHA-256 antes de publicarla. Cambiar el contenido invalida la aprobación anterior. Los casos dudosos quedan fuera.
 - Sin autorización explícita, no publiques medios, no escribas en R2, no despliegues en producción, no actives facturación ni servicios y no contactes a terceros. Un push puede generar vistas previas públicas. Revisa antes el contenido y el destino.
 - Prueba con archivos sintéticos o derivados ya públicos. Evita filtrar rutas locales, datos EXIF, identidades o material inédito en pruebas versionadas.
+
+## Operación multimedia
+
+- La [guía operativa](scripts/README-tbc-media.md) distingue la simulación de Windows, la preparación privada y la publicación. Mantén la tarea cada 15 minutos en `plan`. Comprueba su estado con `bash scripts/windows-schedule.sh status`.
+- Ante ausencias o sustituciones bloqueadas, conserva el inventario, los derivados y el último catálogo verificado. Comprueba los SHA-256 con `npm run media:plan -- --full`. Nunca vacíes el estado para saltar una protección.
+- Cloudflare debe corresponder a Default account y a la zona de tbcourcompany.com. Usa `npm run cloudflare:check` con un token REST de lectura independiente de S3. Un 403 deja pendiente la comprobación. La única combinación prevista para el publicador es la cuenta fijada en el código y `tbc-media`.
 
 ## Distribución del trabajo
 

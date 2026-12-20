@@ -13,3 +13,5 @@ Mantén reproducibles las pruebas, el procesamiento desde Windows y la entrega d
 ## Validación e informe
 
 Simula una transferencia interrumpida. El catálogo anterior debe seguir siendo utilizable. Registra pasos de reanudación, versión anterior recuperable, estados de CI, costes estimados y dependencias externas. Si hay un destino incierto o un fallo de permisos, suspende las escrituras y consulta al coordinador. Nunca registres credenciales.
+
+Verifica el modo plan con `bash scripts/windows-schedule.sh status` y revisa el último resultado, su hora y la próxima ejecución. Consulta `npm run cloudflare:check` con acceso REST de lectura. Para S3, usa `npm run r2:check -- --remote` con credenciales de objeto limitadas al bucket. El listado y la lectura dejan pendiente el permiso de escritura.

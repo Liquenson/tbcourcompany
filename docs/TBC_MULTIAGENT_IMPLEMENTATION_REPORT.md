@@ -1,8 +1,54 @@
 # TBC OUR COMPANY · Informe de implementación
 
-20 de diciembre de 2026 · Rama [agentes-tbcweb](https://github.com/Liquenson/tbcourcompany/tree/agentes-tbcweb) · Base `c563395`
+20 de diciembre de 2026 · Rama [agentes-tbcweb](https://github.com/Liquenson/tbcourcompany/tree/agentes-tbcweb) · Base de la reanudación `9422cfd`
 
-## Resultado
+## Cierre de la reanudación
+
+**Verificado en local.** Se recuperaron los 11 cambios y 10 archivos nuevos encontrados en el árbol, incluida la plantilla de entorno sin claves. La rama coincidía con el remoto en `9422cfd`. El examen completo con `git fsck` terminó correctamente. Se conservaron las copias estáticas, los originales y los respaldos. La ingesta sigue en simulación. No se activaron suscripciones, modificaron recursos de Cloudflare ni autorizaron medios o producción.
+
+| Responsable efectivo | Entrega y comprobación |
+| --- | --- |
+| Coordinador | Integración, seguridad, operaciones S3, consultas REST y DNS, comprobación del árbol y ejecución del orquestador. Revisión propia del código y de los cambios entregados |
+| Agente de medios, fotografía y vídeo | Lecturas SHA-256 independientes antes y después, validación de contenedores, rutas, caché y derivados. Pruebas sobre muestras sintéticas y lectura de la biblioteca |
+| Agente de interfaz, QA, accesibilidad, rendimiento y SEO | Contrato público, navegación del vídeo, pruebas de actualización, errores, cuatro galerías y enlaces. Ensayo independiente en Chromium |
+| Agente de Windows | Inspección real del programador, controles de configuración, bloqueo y parámetros. Sin reinstalación ni modificación de la tarea |
+
+Los 16 perfiles son instrucciones. El orquestador comprueba el índice, los títulos y las secciones. Los tres agentes participaron en esta reanudación. Los informes recuperados de la etapa anterior incluían una revisión fallida y otra corregida de 45 piezas, además de las seis fases de validación satisfactorias. Se contrastaron con el código integrado.
+
+### Evidencia actual
+
+| Control | Estado y resultado |
+| --- | --- |
+| Integridad | **Verificado**. Coinciden rutas, tamaños, fechas y SHA-256 de los 50 originales antes y después. 5.546.127.103 bytes, cero bajas o duplicados. Índice de preparados sin cambios |
+| Revisión y preparación | **Verificado**. `npm run media:review` valida 29 fotos y 16 vídeos, más 45 miniaturas, 348.789.846 bytes en conjunto. Decodificación completa, 74 WebP sin EXIF/XMP/IPTC y 16 MP4 H.264/AAC con faststart. 48 búsquedas correctas y diferencia de duración máxima de 39 ms. La nueva sincronización reutilizó las 45 piezas |
+| Selección | **Bloqueado** para publicación. Cinco RAW horizontales con previsualización, ninguno aprobado. 31 similitudes iniciales y otra probable al alinear siete muestras de vídeo. Sin decisiones de derechos. `npm run media:publish` devuelve MISSING_APPROVALS |
+| Software | **Verificado**. `npm run orchestrate -- --media` superó seis fases bajo Node 26.14.0 y npm 12.2.3. 19 pruebas Node, 0 vulnerabilidades notificadas, 0 errores, avisos o sugerencias de Astro. Dos compilaciones de 44 páginas incluida la restauración de la normal |
+| Privacidad | **Verificado**. Ningún SHA de los 50 originales ni de los 90 objetos privados aparece entre los 128 archivos de dist. Sin URL de ensayo ni rutas privadas en los textos compilados. Git excluye el estado local |
+| Integración S3 local | **Verificado** con SDK y servidor HTTP de prueba. Fallos antes del JSON, recuperación, integridad remota, bajas, interrupción, reintento, conflicto 412, respuesta perdida y catálogo desaparecido. Se rechazan cuentas ajenas y otro bucket. Verificación de lectura REST simulada con datos ficticios |
+| Chromium 161.0.8219.4 | **Verificado**. Filtros, carruseles, pausa, visor, teclado, ambos formatos de vídeo con rangos simulados, 41 fichas canónicas y 24 miniaturas. Alta aprobada sintética sin modificar src ni dist. El catálogo sigue disponible con la fuente desconectada. Sin almacén funciona la selección estática |
+| Accesibilidad y rendimiento | **Verificado** en emulación. Sin desbordamiento a 320, 390, 768 y 1440 px. Axe sin infracciones a 390 y 1440 px. Con movimiento reducido a 390 px, las dos pasadas dinámicas midieron 2.631 y 926 KiB, 69–73 y 52–59 ms para portada y archivo, sin peticiones iniciales de vídeo. **Sin ejecutar** en dispositivos físicos o con lector de pantalla |
+| Windows | **Verificado**. Una tarea interactiva limitada en modo plan cada 15 minutos, sin solapamiento, límite de 12 minutos y dos reintentos a intervalos de dos minutos. ShellCheck y prueba de bloqueo superados. Ejecución automática observada a las 23:26:37 CET, código 0, dryRun activo y 45 reutilizables. Requiere sesión iniciada y alimentación de red |
+
+### Cloudflare y entrega
+
+- **Verificado** en la base `9422cfd`. Actions, Pages y Workers Builds finalizaron satisfactoriamente. Los controles identifican el proyecto y Worker `tbcourcompany` en la cuenta prevista y muestran una vista previa para la rama. El dominio, www y la [vista previa de rama](https://agentes-tbcweb.tbcourcompany.pages.dev/) devolvieron HTTP 200. Las consultas A, AAAA y CNAME de `media.tbcourcompany.com` devolvieron NXDOMAIN.
+- **Bloqueado**. Wrangler solo enumeró otra cuenta. Las solicitudes GET de la cuenta y zona previstas, Pages, registros DNS y listado R2 devolvieron 403. No se puede inferir si hay suscripción, bucket o permisos de escritura. Falta acceso REST de lectura de la cuenta correcta y el par de claves S3 específico del bucket. No se ha certificado el destino efectivo de producción ni el consumo acumulado.
+- **Sin ejecutar**. Creación de recursos, conexión DNS, escritura o comprobación de CORS y rangos en R2 real, publicación de medios y despliegue de producción. Siguen a cargo de administración y del responsable editorial según la [guía de activación y recuperación](../scripts/README-tbc-media.md).
+- **Coste estimado**. Los 0,349 GB de derivados suponen 0 USD adicionales mensuales si quedan cuotas gratuitas de R2 Standard. Una primera carga de los 90 objetos más el catálogo implicaría 91 PUT sin reintentos. El plan de Windows no llama a R2. Aplican las [tarifas y redondeos por unidad de Cloudflare](https://developers.cloudflare.com/r2/pricing/). No es una comprobación de factura.
+
+### Cambios de arquitectura
+
+- [419e9fd](https://github.com/Liquenson/tbcourcompany/commit/419e9fd) restringe campos, origen, identidad y tamaño del catálogo y conserva la búsqueda nativa del reproductor.
+- [449e346](https://github.com/Liquenson/tbcourcompany/commit/449e346) integra el plan de Windows, la revisión de medios, las consultas de diagnóstico y la publicación. HEAD comprueba tamaño y metadatos. GET recalcula el SHA de los bytes. El JSON se escribe al final con condición ETag o de inexistencia, y se relee antes de marcarlo como verificado. La operación atómica se limita al JSON. Las copias ya enviadas pueden ser accesibles por URL directa en un bucket público.
+- El commit documental de cierre actualiza los procedimientos. Consultar [Actions de la rama](https://github.com/Liquenson/tbcourcompany/actions?query=branch%3Aagentes-tbcweb) y los controles del SHA final para el resultado posterior al push.
+
+---
+
+## Registro histórico de la primera implementación
+
+Las secciones siguientes documentan el estado anterior desde `c563395` hasta `9422cfd`. Para operar la versión vigente usa el cierre superior y el manual actualizado.
+
+### Resultado inicial
 
 La preparación local funciona con la biblioteca real de Windows. La web consume un catálogo dinámico opcional y conserva una selección estática si la red falla. La publicación externa sigue desactivada. No se han enviado originales, derivados nuevos ni decisiones editoriales a GitHub o R2. No se ha iniciado ningún despliegue de producción, activado facturación, cambiado DNS ni registrado una tarea de Windows.
 

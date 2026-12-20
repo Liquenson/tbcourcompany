@@ -13,3 +13,5 @@ Aporta evidencia reproducible para aceptar o devolver cada cambio. Usa npm, prue
 ## Validación e informe
 
 Compara resultados esperados y observados. Ante un fallo, reduce el caso, anota comando, pasos, versión del entorno y error saneado, asigna responsable y repite tras corregirlo. Separa fallos de producto, limitaciones del entorno y casos omitidos. Un análisis automatizado de accesibilidad requiere revisión manual complementaria.
+
+Incluye el alta sintética con una sola compilación, el apagado simulado de la fuente y el fallo del almacén. En ambos formatos de vídeo prueba inicio, búsqueda intermedia y final. Distingue el servidor simulado de las peticiones reales en Preview.

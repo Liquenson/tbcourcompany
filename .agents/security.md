@@ -13,3 +13,5 @@ Protege originales, secretos y contenido aún sin autorización. Usa `npm audit`
 ## Validación e informe
 
 Usa `git check-ignore` y `git ls-files` para detectar registros privados rastreados por error. Comprueba mediante pruebas locales el rechazo de contenido sin permiso. Si encuentras exposición, detén la publicación, identifica el alcance sin replicar el valor y escala la revocación al responsable. Informa riesgo, evidencia saneada, mitigación y estado de validación.
+
+Comprueba el rechazo de otra cuenta, del bucket equivocado y de campos privados en el catálogo. Simula 403, 412, pérdida de respuesta y alteración de bytes. Exige que el marcador last-verified solo avance al confirmar el SHA remoto.

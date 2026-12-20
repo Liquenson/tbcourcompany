@@ -14,3 +14,5 @@ Mantén la correspondencia entre originales, derivados y catálogo. Usa `npm run
 ## Validación e informe
 
 Repite el proceso sin cambios y verifica la reutilización. Compara los hashes de entrada antes y después. Contrasta `inventory.json` y `prepared.json` en `.tbc-media/` y distingue derivados locales de piezas efectivamente publicadas. Aísla archivos corruptos o inestables, registra la causa en privado y vuelve a comprobarlos tras la corrección. Informa cantidades por sección, coincidencias, pendientes, fallos y bytes generados.
+
+Ejecuta `npm run media:plan` antes de sincronizar. Si desaparecen rutas o SHA preparados, conserva los índices y consulta el informe de bloqueo. Tras la sincronización, actualiza las comparaciones y usa `npm run media:review` para comprobar los derivados y separar los RAW.

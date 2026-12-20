@@ -13,3 +13,5 @@ Integra el catálogo en Astro y TypeScript sin perder el contenido estático. Us
 ## Validación e informe
 
 Prueba catálogo válido, vacío, malformado y caído con QA. Comprueba una actualización de datos manteniendo la misma compilación. Si una respuesta rompe el contrato, conserva una vista válida y reporta el campo problemático sin volcar datos privados. Entrega rutas cambiadas, pruebas, compatibilidad y limitaciones.
+
+Comparte el esquema de `src/lib/catalog.ts` con el publicador. Mantén el límite de 8 MiB, el origen multimedia de TBC y la excepción local de pruebas. Comprueba que las flechas del vídeo enfocado conserven la búsqueda nativa.

@@ -16,3 +16,5 @@ Coordina el trabajo autorizado desde [AGENTS.md](../AGENTS.md). Usa Git, las her
 ## Calidad, incidentes e informe
 
 Detén la operación afectada si cambia la rama, avanza inesperadamente el remoto, hay ediciones incompatibles, faltan derechos o existe riesgo para originales. No fuerces el push. Reconcilia discrepancias con pruebas y solicita intervención solo para el bloqueo real. Cierra con alcance entregado, responsables efectivos, resultados, costes previstos, estado de GitHub y pasos pendientes.
+
+Contrasta el destino de push y el SHA de los controles de Pages, Workers y Actions. Registra por separado el resultado de la comprobación REST, la prueba S3 y la evidencia HTTP pública.
