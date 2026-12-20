@@ -1,0 +1,106 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { extname, join, basename } from 'node:path';
+import { lstat, readdir, readFile, realpath } from 'node:fs/promises';
+import sharp from 'sharp';
+import exifr from 'exifr';
+import { hash, retry } from './files.mjs';
+
+export const run = promisify(execFile);
+export const groups = [
+  ['01 — FOTOGRAFÍA/Formato vertical', 'fotografias/vertical'],
+  ['02 — FOTOGRAFÍA/Formato horizontal', 'fotografias/horizontal'],
+  ['03 — VIDEOGRAFÍA/Vídeo vertical', 'videos/vertical'],
+  ['04 — VIDEOGRAFÍA/Vídeo horizontal', 'videos/horizontal'],
+];
+
+async function* walk(root, sub) {
+  const dir = join(root, sub);
+  if (await realpath(dir) !== dir) throw Error('Enlace de directorio rechazado');
+  for (const name of (await readdir(dir)).sort()) {
+    const path = join(sub, name);
+    const stat = await lstat(join(root, path));
+    if (stat.isDirectory()) yield* walk(root, path);
+    else if (stat.isFile()) yield { path, size: stat.size, mtimeMs: stat.mtimeMs };
+    else throw Error('Enlace o archivo especial rechazado');
+  }
+}
+
+export async function probe(path, type) {
+  if (type === 'video') {
+    const { stdout } = await run('ffprobe', ['-v','error','-protocol_whitelist','file',
+      '-show_streams','-show_format',
+      '-of','json',path], { timeout: 60000 });
+    const data = JSON.parse(stdout);
+    const v = data.streams.find(s => s.codec_type === 'video');
+    const rotation = v.side_data_list?.find(x => x.rotation)?.rotation || Number(v.tags?.rotate) || 0;
+    const swap = Math.abs(rotation) % 180 === 90;
+    return { format: v.codec_name, width: swap ? v.height : v.width, height: swap ? v.width : v.height,
+      rotation, fps: v.avg_frame_rate, duration: Number(data.format.duration),
+      audio: data.streams.find(s => s.codec_type === 'audio')?.codec_name };
+  }
+  if (/\.arw$/i.test(path)) {
+    const data = await exifr.parse(await readFile(path), { translateValues: false, gps: false });
+    const swap = data.Orientation >= 5;
+    return { format: 'arw', width: swap ? data.ExifImageHeight : data.ExifImageWidth,
+      height: swap ? data.ExifImageWidth : data.ExifImageHeight, exifOrientation: data.Orientation };
+  }
+  const m = await sharp(path).metadata();
+  return { format: m.format, width: m.autoOrient.width, height: m.autoOrient.height,
+    exifOrientation: m.orientation, space: m.space, hasExif: !!m.exif, pages: m.pages };
+}
+
+function stem(path) {
+  return basename(path, extname(path)).normalize('NFC').toLowerCase();
+}
+
+export async function inventory(root, published, previous = []) {
+  const known = new Map(previous.map(f => [f.path, f]));
+  const files = [];
+  const seen = new Set();
+  for (const [original, section] of groups) {
+    const type = section.startsWith('videos') ? 'video' : 'photo';
+    for await (const file of walk(root, published ? section : original)) {
+      const absolute = join(root, file.path);
+      const old = known.get(file.path);
+      let record;
+      if (old && old.size === file.size && old.mtimeMs === file.mtimeMs) {
+        record = old;
+      } else {
+        const id = await retry(() => hash(absolute));
+        record = { ...file, id, type, section };
+        const allowed = type === 'photo' ? /\.(avif|png|jpe?g|webp|tiff?|arw)$/i : /\.(mp4|mov|webm|m4v)$/i;
+        if (!allowed.test(file.path)) record.skip = 'unsupported';
+        else {
+          const meta = await retry(() => probe(absolute, type));
+          const orientation = meta.width > meta.height ? 'horizontal' : 'vertical';
+          Object.assign(record, meta, { orientation });
+          if (!meta.width || !meta.height) throw Error('Dimensiones ausentes');
+          if (meta.format === 'arw') record.skip = 'raw';
+          else if (meta.pages > 1 || meta.width === meta.height || !section.endsWith(orientation)) record.skip = 'review';
+        }
+        const end = await lstat(absolute);
+        if (end.size !== file.size || end.mtimeMs !== file.mtimeMs) throw Error('Original en escritura, reintentar');
+      }
+      record.duplicate = seen.has(record.id);
+      if (!record.skip) seen.add(record.id);
+      files.push(record);
+    }
+  }
+  return files;
+}
+
+export async function scan(source, gallery, cache = {}) {
+  const originals = await inventory(source, false, cache.originals);
+  const published = await inventory(gallery, true, cache.published);
+  const matched = new Set();
+  const matches = originals.map(file => {
+    const exact = published.filter(p => p.id === file.id);
+    const candidates = exact.length ? exact : published.filter(p => p.section === file.section && stem(p.path) === stem(file.path));
+    for (const p of candidates) matched.add(p.path);
+    return { id: file.id, status: exact.length ? 'exact' : candidates.length ? 'candidate' : 'unmatched',
+      candidates: candidates.map(p => '/galeria/' + p.path.split('/').map(encodeURIComponent).join('/')) };
+  });
+  const legacyOnly = published.filter(p => !matched.has(p.path)).map(p => p.path);
+  return { originals, published, matches, legacyOnly };
+}

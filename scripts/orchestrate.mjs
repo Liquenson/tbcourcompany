@@ -1,0 +1,36 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { init, save, state } from './media/files.mjs';
+
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+const branch = git('branch', '--show-current');
+const args = process.argv.slice(2);
+if (args.length > 1 || args.some(arg => arg !== '--media')) throw Error('Se admite --media');
+if (branch !== 'agentes-tbcweb' || git('remote','get-url','origin') !== 'https://github.com/Liquenson/tbcourcompany.git')
+  throw Error('Revisar rama o remoto');
+await init();
+const report = { branch, head: git('rev-parse','HEAD'), dirty: !!git('status','--porcelain'), start: new Date(), checks: [] };
+const index = await readFile('AGENTS.md', 'utf8');
+const profiles = (await readdir('.agents')).filter(file => file.endsWith('.md'));
+if (profiles.length !== 16 || profiles.some(file => !index.includes('(.agents/' + file + ')')))
+  throw Error('Índice de perfiles incompleto');
+
+const checks = [
+  ['Security', 'audit'],
+  ['Frontend Engineering', 'run', 'check'],
+  ['QA & Testing', 'test'],
+  ['UX/UI Design · Performance', 'run', 'test:browser'],
+];
+if (args.includes('--media')) checks.push(['Media Asset Management', 'run', 'media:scan'],
+  ['Photography · Video Production', 'run', 'media:sync']);
+for (const [area, ...command] of checks) {
+  const start = Date.now();
+  const result = spawnSync(process.execPath, [process.env.npm_execpath, ...command],
+    { stdio: 'inherit', env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' } });
+  report.checks.push({ area, command: 'npm ' + command.join(' '), ms: Date.now() - start, ok: result.status === 0 });
+  if (result.status !== 0) process.exitCode = 1;
+}
+report.end = new Date();
+await save(join(state, 'reports', 'checks-' + Date.now() + '.json'), report);
+console.table(report.checks);
