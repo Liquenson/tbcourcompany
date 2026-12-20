@@ -11,10 +11,13 @@ export type MediaItem = {
   replaces?: string;
 };
 
+const fields = new Set(['id', 'type', 'orientation', 'width', 'height', 'title', 'src', 'thumb', 'replaces']);
+const catalogLimit = 8 * 1024 * 1024;
+
 function isItem(value: unknown): value is MediaItem {
-  if (!value || typeof value !== 'object') return false;
+  if (!value || typeof value !== 'object' || Object.keys(value).some(key => !fields.has(key))) return false;
   const item = value as Partial<MediaItem>;
-  const dimension = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
+  const dimension = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
   if (item.type !== 'photo' && item.type !== 'video') return false;
   if (item.orientation !== 'vertical' && item.orientation !== 'horizontal') return false;
   const folder = item.type === 'photo' ? 'fotografias' : 'videos';
@@ -22,15 +25,16 @@ function isItem(value: unknown): value is MediaItem {
   return typeof item.id === 'string' && /^[a-f0-9]{64}$/.test(item.id)
     && typeof item.title === 'string' && !!item.title.trim() && item.title.length <= 256
     && dimension(item.width) && dimension(item.height)
+    && (item.orientation === 'vertical' ? item.height > item.width : item.width > item.height)
     && typeof item.thumb === 'string' && /^objects\/[a-f0-9]{64}\.webp$/.test(item.thumb)
-    && typeof item.src === 'string' && /^objects\/[a-f0-9]{64}\.(webp|mp4)$/.test(item.src)
-    && item.src.endsWith(item.type === 'photo' ? '.webp' : '.mp4')
+    && item.src === 'objects/' + item.id + (item.type === 'photo' ? '.webp' : '.mp4')
     && (item.replaces === undefined || (typeof item.replaces === 'string'
       && item.replaces.startsWith(prefix) && /^[^/?#\\]+\.[a-z0-9]+$/i.test(item.replaces.slice(prefix.length))));
 }
 
 export function parseCatalog(value: unknown, base: URL): MediaItem[] {
   if (!value || typeof value !== 'object' || !('version' in value) || value.version !== 1
+    || Object.keys(value).some(key => key !== 'version' && key !== 'items')
     || !('items' in value) || !Array.isArray(value.items) || value.items.length > 5000) {
     throw new Error('Catálogo incompatible');
   }
@@ -46,19 +50,43 @@ export function parseCatalog(value: unknown, base: URL): MediaItem[] {
   });
 }
 
+// El límite cuenta los bytes descomprimidos aunque falte Content-Length.
+export async function readCatalogResponse(response: Response, url: URL): Promise<MediaItem[]> {
+  if (!response.ok || !response.body || !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') ?? '')) {
+    throw new Error('Catálogo no disponible');
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let bytes = 0;
+  let text = '';
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > catalogLimit) throw new Error('Catálogo demasiado grande');
+      text += decoder.decode(value, { stream: true });
+    }
+    return parseCatalog(JSON.parse(text + decoder.decode()), url);
+  } finally {
+    await reader.cancel();
+  }
+}
+
 export async function loadCatalog(): Promise<MediaItem[]> {
   const configured = import.meta.env.PUBLIC_MEDIA_CATALOG_URL;
   if (!configured) return [];
   try {
     const url = new URL(configured);
-    const local = url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-    if ((!local && url.protocol !== 'https:') || url.username || url.password) return [];
+    const local = url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+      && url.hostname === location.hostname;
+    if ((!local && url.origin !== 'https://media.tbcourcompany.com') ||
+        url.username || url.password || url.pathname !== '/catalog.json' || url.search || url.hash) return [];
     const response = await fetch(url, {
       credentials: 'omit', redirect: 'error', cache: 'no-cache', referrerPolicy: 'no-referrer',
       signal: AbortSignal.timeout(6000),
     });
-    if (!response.ok) throw new Error('Catálogo no disponible');
-    return parseCatalog(await response.json(), url);
+    return await readCatalogResponse(response, url);
   } catch {
     console.warn('Se conserva la selección local. No se pudo cargar el catálogo multimedia.');
     return [];

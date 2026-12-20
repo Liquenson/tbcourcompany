@@ -1,6 +1,6 @@
 // Antes de ejecutar, compilar con PUBLIC_MEDIA_CATALOG_URL=http://127.0.0.1:4891/catalog.json
 import assert from 'node:assert/strict';
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { preview } from 'astro';
 import axe from 'axe-core';
 import { chromium } from 'playwright';
@@ -114,14 +114,25 @@ async function archive(page, count, dynamic) {
   assert.ok(await visible.first().locator('[data-open-item]').evaluate(node => node === document.activeElement));
   if (dynamic) {
     await page.click('button[data-type="video"]');
-    await page.click('button[data-orientation="horizontal"]');
-    assert.equal(await visible.count(), 1);
-    await visible.locator('[data-open-item]').click();
-    await page.waitForFunction(() => document.querySelector('#viewer-video').videoWidth > 0);
-    assert.equal(await page.textContent('#viewer-title'), items[3].title);
-    await page.locator('#viewer-video').evaluate(video => video.play());
-    await page.waitForFunction(() => document.querySelector('#viewer-video').currentTime > 0);
-    await page.click('#close');
+    for (const item of items.filter(item => item.type === 'video')) {
+      await page.click('button[data-orientation="' + item.orientation + '"]');
+      assert.equal(await visible.count(), 1);
+      await visible.locator('[data-open-item]').click();
+      const player = page.locator('#viewer-video');
+      await page.waitForFunction(() => document.querySelector('#viewer-video').videoWidth > 0);
+      assert.equal(await page.textContent('#viewer-title'), item.title);
+      await player.evaluate(video => video.play());
+      await page.waitForFunction(() => document.querySelector('#viewer-video').currentTime > 0);
+      await player.evaluate(video => { video.currentTime = video.duration / 2; });
+      await page.waitForFunction(() => {
+        const video = document.querySelector('#viewer-video');
+        return !video.seeking && video.currentTime >= video.duration / 2;
+      });
+      await player.evaluate(video => { video.currentTime = Math.max(0, video.duration - 0.3); });
+      await page.waitForFunction(() => document.querySelector('#viewer-video').ended);
+      await page.click('#close');
+      await page.waitForFunction(() => !document.querySelector('#viewer-video').hasAttribute('src'));
+    }
   }
 }
 
@@ -144,13 +155,17 @@ async function checkDetails(page, count) {
   })));
   const links = await page.locator('.detail-link').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')));
   assert.equal(new Set(links).size, count);
+  const sitemap = await page.request.get('/proyectos.xml');
+  assert.equal(sitemap.status(), 200);
+  const listed = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+  assert.deepEqual(listed.sort(), links.map(link => 'https://tbcourcompany.com' + link).sort());
   for (const link of links) {
     assert.match(link, /^\/proyectos\/[a-z0-9-]+\/$/);
     const response = await page.request.get(link, { maxRedirects: 0 });
     assert.equal(response.status(), 200);
     assert.ok((await response.text()).includes('https://tbcourcompany.com' + link));
   }
-  console.log(links.length, 'fichas locales con URL canónica y', await thumbnails.count(), 'miniaturas decodificadas');
+  console.log(links.length, 'fichas locales con sitemap y URL canónica y', await thumbnails.count(), 'miniaturas decodificadas');
 }
 
 async function run(browser, baseURL) {
@@ -178,7 +193,19 @@ async function run(browser, baseURL) {
           const entries = dynamic ? items : [items[0], { ...items[1], src: 'https://invalid.example/x.mp4' }];
           return route.fulfill({ headers, json: { version: 1, items: entries } });
         }
-        if (objects.has(url)) return route.fulfill({ headers, path: objects.get(url) });
+        if (objects.has(url)) {
+          // La búsqueda del reproductor necesita respuestas parciales como las de R2.
+          const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range ?? '');
+          if (!range) return route.fulfill({ headers, path: objects.get(url) });
+          const bytes = readFileSync(objects.get(url));
+          const start = Number(range[1]);
+          const end = Math.min(Number(range[2] || bytes.length - 1), bytes.length - 1);
+          if (start > end) return route.fulfill({ status: 416, headers });
+          return route.fulfill({
+            status: 206, body: bytes.subarray(start, end + 1), contentType: 'video/mp4',
+            headers: { ...headers, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${start}-${end}/${bytes.length}` },
+          });
+        }
         errors.push('Solicitud inesperada a ' + new URL(url).origin);
         return route.abort();
       });

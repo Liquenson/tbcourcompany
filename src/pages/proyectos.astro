@@ -347,7 +347,8 @@ const groups = [
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
     dialog.addEventListener('close', () => { previews.resume(); viewerVideo.pause(); viewerVideo.removeAttribute('src'); viewerVideo.load(); });
     document.addEventListener('keydown', event => {
-      if (!dialog.open) return;
+      // Las flechas del reproductor nativo permiten buscar dentro del vídeo.
+      if (!dialog.open || event.target === viewerVideo) return;
       if (event.key === 'ArrowRight') showCard(currentIndex + 1);
       if (event.key === 'ArrowLeft') showCard(currentIndex - 1);
     });
