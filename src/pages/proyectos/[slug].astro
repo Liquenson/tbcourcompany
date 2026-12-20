@@ -54,5 +54,10 @@ const description = 'Explora esta pieza del archivo creativo de TBC Our Company:
     <nav class="actions"><a href="/proyectos/">← Explorar más contenido</a><a href={entry.src} target="_blank" rel="noopener">Abrir archivo ↗</a></nav>
   </main>
   <footer><span>© {new Date().getFullYear()} TBC OUR COMPANY</span><span>CREATIVE & MULTIMEDIA STUDIO · GRAN CANARIA</span></footer>
+  <script>
+    import { enableVideoSeeking } from '../../lib/video';
+    const player = document.querySelector('video');
+    if (player) enableVideoSeeking(player);
+  </script>
 </body>
 </html>

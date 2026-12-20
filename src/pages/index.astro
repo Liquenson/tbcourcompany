@@ -291,6 +291,7 @@ const steps = [
     </template>
     <script>
       import { fromTemplate, loadCatalog, observePreviews } from '../lib/catalog';
+      import { enableVideoSeeking } from '../lib/video';
 
       const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
       document.documentElement.classList.add('js');
@@ -442,7 +443,10 @@ const steps = [
       });
 
       const previews = observePreviews();
-      document.querySelectorAll<HTMLVideoElement>('.video-card video').forEach(previews.observe);
+      document.querySelectorAll<HTMLVideoElement>('.video-card video').forEach(video => {
+        enableVideoSeeking(video, true);
+        previews.observe(video);
+      });
 
       void loadCatalog().then(items => {
         if (!items.length) return;

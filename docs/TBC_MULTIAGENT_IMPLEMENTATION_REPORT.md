@@ -42,6 +42,12 @@ Los 16 perfiles son instrucciones. El orquestador comprueba el índice, los tít
 - [449e346](https://github.com/Liquenson/tbcourcompany/commit/449e346) integra el plan de Windows, la revisión de medios, las consultas de diagnóstico y la publicación. HEAD comprueba tamaño y metadatos. GET recalcula el SHA de los bytes. El JSON se escribe al final con condición ETag o de inexistencia, y se relee antes de marcarlo como verificado. La operación atómica se limita al JSON. Las copias ya enviadas pueden ser accesibles por URL directa en un bucket público.
 - El commit documental de cierre actualiza los procedimientos. Consultar [Actions de la rama](https://github.com/Liquenson/tbcourcompany/actions?query=branch%3Aagentes-tbcweb) y los controles del SHA final para el resultado posterior al push.
 
+### Incidencia detectada en la vista previa y corrección
+
+El primer push de esta reanudación, `e210869`, superó [GitHub Actions](https://github.com/Liquenson/tbcourcompany/actions/runs/50688516525), Pages y Workers Builds. En su [vista previa](https://6e668ded.tbcourcompany.pages.dev/) se verificaron las 41 piezas estáticas, cuatro grupos, dos carruseles fotográficos, búsqueda, visor, ambos mapas y 404. La comprobación remota de vídeo detectó una limitación de [Pages con las solicitudes de rango](https://developers.cloudflare.com/pages/configuration/serving-pages/). El servidor respondió con 200 y Chromium ofreció un intervalo de búsqueda de cero segundos. La reproducción natural podía ocultar que los saltos fallaban.
+
+La corrección en `src/lib/video.ts` permite buscar en el MP4 estático seleccionado mediante una URL de objeto cuando el navegador carece de intervalo útil. Puede suponer una segunda descarga y hasta 25 MiB por pieza seleccionada. No modifica los enlaces públicos ni los vídeos de R2. La prueba de regresión reproduce la respuesta 200 y exige un salto al 50 % en pausa y el final en ambas orientaciones. La primera detección basada en el número de intervalos falló. Tras comprobar la duración del intervalo, pasaron `npm run orchestrate`, 19 pruebas Node, Chromium y las dos compilaciones. La medición dinámica final fue de 2.632 y 927 KiB, 68 y 46 ms respectivamente y cero peticiones iniciales de vídeo con movimiento reducido.
+
 ---
 
 ## Registro histórico de la primera implementación

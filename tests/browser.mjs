@@ -168,6 +168,40 @@ async function checkDetails(page, count) {
   console.log(links.length, 'fichas locales con sitemap y URL canónica y', await thumbnails.count(), 'miniaturas decodificadas');
 }
 
+// Pages sirve también las solicitudes Range con HTTP 200. Exigir un salto
+// efectivo en pausa evita confundir la reproducción natural con una búsqueda.
+async function staticSeeking(page, baseURL) {
+  for (const orientation of ['vertical', 'horizontal']) {
+    const dir = '/galeria/videos/' + orientation + '/';
+    const size = name => statSync('dist' + dir + name).size;
+    const file = readdirSync('dist' + dir).filter(name => name.endsWith('.mp4')).sort((a,b) => size(a)-size(b))[0];
+    const path = dir + encodeURIComponent(file);
+    const url = new URL(path, baseURL).href;
+    await page.route(url, route => route.fulfill({
+      status: 200, path: 'dist' + dir + file, contentType: 'video/mp4',
+      headers: { 'Content-Length': String(size(file)) },
+    }));
+    const card = page.locator('[data-item][data-src="' + path + '"]');
+    await card.locator('[data-open-item]').click();
+    const video = page.locator('#viewer-video');
+    await page.waitForFunction(() => {
+      const v = document.querySelector('#viewer-video');
+      return v.currentSrc.startsWith('blob:') && v.seekable.length && v.seekable.end(0) >= v.duration / 2;
+    });
+    await video.evaluate(v => { v.pause(); v.currentTime = v.duration / 2; });
+    await page.waitForFunction(() => {
+      const v = document.querySelector('#viewer-video');
+      return v.paused && !v.seeking && Math.abs(v.currentTime - v.duration / 2) < 0.1;
+    });
+    assert.equal(await page.locator('#download').getAttribute('href'), path);
+    await video.evaluate(v => { v.currentTime = v.duration - 0.3; return v.play(); });
+    await page.waitForFunction(() => document.querySelector('#viewer-video').ended);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#viewer-video').hasAttribute('src'));
+  }
+  console.log('Búsqueda en pausa y final en ambos vídeos estáticos con respuesta 200');
+}
+
 async function run(browser, baseURL) {
   const errors = [];
   let original = 0;
@@ -233,7 +267,10 @@ async function run(browser, baseURL) {
         else assert.equal(count, expected);
       } else {
         if (mode === 'dynamic') await checkCarousel(page);
-        if (mode === 'unavailable') await checkDetails(page, expected);
+        if (mode === 'unavailable') {
+          await checkDetails(page, expected);
+          await staticSeeking(page, baseURL);
+        }
         await archive(page, expected, dynamic);
       }
       assert.deepEqual(errors, []);

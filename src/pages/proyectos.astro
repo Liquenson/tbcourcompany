@@ -198,6 +198,7 @@ const groups = [
   </template>
   <script>
     import { fromTemplate, loadCatalog, observePreviews, type MediaItem } from '../lib/catalog';
+    import { enableVideoSeeking } from '../lib/video';
 
     const previews = observePreviews();
     document.querySelectorAll<HTMLVideoElement>('.video-preview').forEach(previews.observe);
@@ -211,6 +212,7 @@ const groups = [
     const dialog = document.querySelector<HTMLDialogElement>('#viewer')!;
     const viewerImage = document.querySelector<HTMLImageElement>('#viewer-image')!;
     const viewerVideo = document.querySelector<HTMLVideoElement>('#viewer-video')!;
+    enableVideoSeeking(viewerVideo);
     const viewerTitle = document.querySelector<HTMLElement>('#viewer-title')!;
     const viewerMeta = document.querySelector<HTMLElement>('#viewer-meta')!;
     const download = document.querySelector<HTMLAnchorElement>('#download')!;
