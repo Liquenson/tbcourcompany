@@ -42,6 +42,17 @@ async function audit(page) {
   await page.setViewportSize({ width: 390, height: 844 });
 }
 
+// Dimensions can be available while the browser is still loading a lazy image.
+// Require a completed request and successful decode of the current selection.
+async function waitForImage(page, selector, expected) {
+  await page.waitForFunction(({ selector, expected }) => {
+    const img = document.querySelector(selector);
+    return img?.complete && img.naturalWidth > 0 && img.naturalHeight > 0 &&
+      !!img.currentSrc && img.currentSrc === (expected || img.src);
+  }, { selector, expected }, { timeout: 15000 });
+  await page.locator(selector).evaluate(img => img.decode());
+}
+
 async function home(page, dynamic) {
   await page.click('.menu-toggle');
   assert.equal(await page.getAttribute('.menu-toggle', 'aria-expanded'), 'true');
@@ -62,8 +73,7 @@ async function home(page, dynamic) {
     await page.click('.slideshow--horizontal [data-prev]');
     const last = page.locator('.slideshow--horizontal .is-active img');
     assert.equal(await last.getAttribute('alt'), items[2].title);
-    await page.waitForFunction(() => document.querySelector('.slideshow--horizontal .is-active img').naturalWidth > 0);
-    await last.evaluate(img => img.decode());
+    await waitForImage(page, '.slideshow--horizontal .is-active img', new URL(items[2].src, catalog).href);
     for (const video of items.filter(item => item.type === 'video')) {
       const player = page.locator('[data-media-id="' + video.id + '"] video');
       assert.equal(await player.getAttribute('src'), new URL(video.src, catalog).href);
@@ -88,7 +98,7 @@ async function archive(page, count, dynamic) {
   if (dynamic) assert.equal(await visible.count(), 1);
   await visible.first().locator('[data-open-item]').click();
   await page.waitForSelector('#viewer[open]');
-  await page.locator('#viewer-image').evaluate(img => img.decode());
+  await waitForImage(page, '#viewer-image');
   if (dynamic) {
     assert.equal(await page.textContent('#viewer-title'), items[0].title);
     assert.equal(await page.locator('#viewer-title b').count(), 0);

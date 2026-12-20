@@ -85,3 +85,7 @@ Consulta la [guía operativa](../scripts/README-tbc-media.md) para el comando de
 | `4288ebb` | Catálogo en cliente, rendimiento, accesibilidad, SEO, pruebas de navegador y CI |
 
 Este informe se registra en un commit documental posterior. El [historial de la rama](https://github.com/Liquenson/tbcourcompany/commits/agentes-tbcweb/) y los controles del SHA final son la referencia para el estado remoto tras el push.
+
+## Comprobación remota y ajuste posterior
+
+El push de `d818f78` incluyó este informe. El SHA coincidió con el remoto. Pages y Workers Builds confirmaron sus vistas previas. En la [primera ejecución de CI](https://github.com/Liquenson/tbcourcompany/actions/runs/50645731639) pasaron tipos, auditoría y pruebas multimedia. Chromium devolvió EncodingError al pedir la decodificación de una imagen dinámica tras comprobar únicamente su ancho. Se reforzó la sincronización de la prueba de portada y visor para exigir carga completa, dimensiones positivas y decodificación correcta de la misma imagen antes de continuar. Un recurso inválido sigue haciendo fallar la prueba. El estado del último commit se consulta en [GitHub Actions](https://github.com/Liquenson/tbcourcompany/actions?query=branch%3Aagentes-tbcweb).
