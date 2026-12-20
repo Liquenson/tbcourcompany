@@ -82,11 +82,14 @@ const groups = [
     .video-cover::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(145deg,transparent 30%,#0008);pointer-events:none}
     .video-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
     .play{position:relative;z-index:2;width:54px;height:54px;border:1px solid #ffffff9c;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:17px;padding-left:3px;pointer-events:none}
+    .thumb > .play{position:absolute;inset:0;margin:auto;z-index:1;background:#08090977}
     .type-tag{position:absolute;left:13px;top:13px;padding:7px 9px;background:#080909b8;color:#f1eee8;font-size:8px;letter-spacing:.16em;text-transform:uppercase;backdrop-filter:blur(8px)}
     .open-item{position:absolute;inset:0;z-index:2;display:block}
-    .caption{padding:14px 15px 15px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .caption{padding:14px 15px 15px;flex-wrap:wrap;display:flex;justify-content:space-between;gap:12px;align-items:center}
     .caption strong{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;overflow-wrap:anywhere}
-    .caption span{font-size:8px;color:#c79b7b;letter-spacing:.1em;white-space:nowrap}\n    .detail-link{font-size:8px;color:#c79b7b;letter-spacing:.1em;white-space:nowrap}\n    .detail-link:hover{text-decoration:underline;text-underline-offset:4px}
+    .caption span{font-size:8px;color:#c79b7b;letter-spacing:.1em;white-space:nowrap}
+    .detail-link{display:inline-flex;align-items:center;min-height:24px;font-size:9px;color:#c79b7b;letter-spacing:.1em;white-space:nowrap}
+    .detail-link:hover{text-decoration:underline;text-underline-offset:4px}
     .empty{display:none;padding:70px 20px;text-align:center;color:#aeb8c4;border:1px dashed #ffffff30}
     .empty.is-visible{display:block}
     .archive-note{margin-top:52px;padding:24px;border-left:2px solid #c79b7b;background:#11171d;color:#aeb8c4;font-size:12px;line-height:1.8}
@@ -101,12 +104,17 @@ const groups = [
     .viewer button,.download{border:1px solid #ffffff45;background:transparent;color:#f1eee8;padding:9px 12px;font-size:10px;cursor:pointer}
     .viewer-stage{min-height:220px;max-height:calc(100vh - 160px);display:grid;place-items:center;background:#050607;overflow:hidden}
     .viewer-stage img,.viewer-stage video{display:block;max-width:100%;max-height:calc(100vh - 170px);width:auto;height:auto;object-fit:contain}
+    .viewer-stage [hidden]{display:none}
+    .viewer-head strong{overflow-wrap:anywhere}
     .viewer-stage video{width:100%;max-height:calc(100vh - 170px)}
     .viewer-foot{color:#aeb8c4;font-size:9px;letter-spacing:.12em;text-transform:uppercase}
     @media(max-width:850px){.hero{grid-template-columns:1fr;gap:8px}.intro{max-width:640px}.item{flex-basis:calc((100% - 32px)/3)}.item--horizontal{flex-basis:calc((100% - 16px)/2)}}
     @media(max-width:600px){.top{height:64px}.brand img{width:30px;height:30px}.back{font-size:9px}.hero h1{font-size:clamp(56px,17vw,86px)}.stats{gap:7px;margin:38px 0}.stat{padding:14px 12px}.stat span{font-size:7px;letter-spacing:.1em}.toolbar{top:64px;display:block}.toolbar-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.search{width:100%;margin-top:12px}.formats{margin-top:10px}.filters button,.formats button{padding:9px 12px;font-size:9px}.grid{gap:9px}.item{flex-basis:calc((100% - 9px)/2)}.item--horizontal{flex-basis:calc((100% - 9px)/2)}.caption{padding:10px}.caption strong{font-size:9px}.caption span{font-size:7px}.result-line{font-size:8px}.viewer-head,.viewer-foot{padding:11px}.viewer-head strong{font-size:9px}.viewer-actions{gap:4px}.viewer button,.download{padding:8px;font-size:9px}}
     .grid::-webkit-scrollbar{height:5px}.grid::-webkit-scrollbar-track{background:#11171d}.grid::-webkit-scrollbar-thumb{background:#c79b7b;border-radius:10px}
-    @media(prefers-reduced-motion:reduce){:global(html){scroll-behavior:auto}.thumb img{transition:none}}
+    .pause{margin-top:12px;padding:8px 12px;color:#f1eee8;border:1px solid #ffffff45;border-radius:20px;background:none;cursor:pointer;font-size:11px}
+    .stat{min-width:0;overflow-wrap:anywhere}
+    @media(max-width:420px){.toolbar-top{flex-wrap:wrap}.toolbar-top .eyebrow{display:none}.brand,.back{letter-spacing:.04em}.top{gap:10px}.hero h1{font-size:16vw}.group-heading h2{font-size:11vw}}
+    @media(prefers-reduced-motion:reduce){.grid{scroll-behavior:auto}:global(html){scroll-behavior:auto}.thumb img{transition:none}}
   </style>
 </head>
 <body>
@@ -141,24 +149,25 @@ const groups = [
         </div>
         <input class="search" id="search" type="search" placeholder="Buscar una pieza..." aria-label="Buscar contenido por nombre" />
       </div>
-      <div class="result-line"><span>ARCHIVO VISUAL · TBC STUDIO</span><strong id="result-count">{media.length} piezas visibles</strong></div>
+      <div class="result-line"><span>ARCHIVO VISUAL · TBC STUDIO</span><strong role="status" id="result-count">{media.length} piezas visibles</strong></div>
       {groups.map((group) => (
         <section class="archive-group" data-group={group.id} aria-labelledby={group.id}>
           <div class="group-heading">
             <div><span class="group-number">{group.number} — {group.title}</span><h2 id={group.id}>{group.subtitle.split(' ').slice(0, -1).join(' ')} <em>{group.subtitle.split(' ').slice(-1)[0]}.</em></h2></div>
             <span class="group-count">{group.items.length} {group.items.length === 1 ? 'archivo' : 'archivos'}</span>
+            <button type="button" class="pause" data-pause>Pausar carrusel</button>
           </div>
           <div class="grid">
             {group.items.map((item, index) => (
               <article class:list={['item', item.orientation === 'horizontal' && 'item--horizontal']} data-item data-type={item.type} data-orientation={item.orientation} data-search={item.title.toLocaleLowerCase('es-ES')} data-src={item.src} data-title={item.title} data-kind={item.type} data-index={index}>
                 <div class="thumb">
                   {item.type === 'photo'
-                    ? <img src={item.src} alt={item.title} loading="lazy" decoding="async" />
-                    : <div class="video-cover"><video class="video-preview" src={item.src} muted playsinline loop autoplay preload="metadata" aria-label={'Vista previa de ' + item.title}></video><span class="play" aria-hidden="true">▶</span></div>}
+                    ? <img src={'/miniaturas/' + item.slug + '.webp'} alt={item.title} loading="lazy" decoding="async" />
+                    : <div class="video-cover"><video class="video-preview" src={item.src} muted playsinline loop preload="none" aria-label={'Vista previa de ' + item.title}></video><span class="play" aria-hidden="true">▶</span></div>}
                   <span class="type-tag">{item.type === 'photo' ? 'Fotografía' : 'Vídeo'}</span>
                   <a class="open-item" href={item.src} aria-label={'Abrir ' + item.title} data-open-item></a>
                 </div>
-                <div class="caption"><strong>{item.title}</strong><a class="detail-link" href={'/proyectos/' + item.slug + '/'}>VER PIEZA ↗</a><span>{item.orientation === 'vertical' ? 'VERTICAL' : 'HORIZONTAL'}</span></div>
+                <div class="caption"><strong>{item.title}</strong><a class="detail-link" aria-label={'Ver pieza ' + item.title} href={'/proyectos/' + item.slug + '/'}>VER PIEZA ↗</a><span>{item.orientation === 'vertical' ? 'VERTICAL' : 'HORIZONTAL'}</span></div>
               </article>
             ))}
           </div>
@@ -166,7 +175,7 @@ const groups = [
       ))}
       <p class="empty" id="empty">No encontramos contenido con esos filtros. Prueba otra búsqueda o categoría.</p>
     </section>
-    <aside class="archive-note"><strong>El archivo crece con nosotros.</strong> Cada nueva fotografía o pieza audiovisual que añadimos a las carpetas de la galería se incorpora automáticamente aquí en la siguiente publicación de la web.</aside>
+    <aside class="archive-note"><strong>El archivo crece con nosotros.</strong> Explora nuestras fotografías y vídeos más recientes por formato o busca una pieza por su nombre.</aside>
   </main>
   <footer><span>© {new Date().getFullYear()} TBC OUR COMPANY</span><span>CREATIVE & MULTIMEDIA STUDIO · GRAN CANARIA</span><a href="/#contacto">HABLEMOS ↗</a></footer>
   <dialog id="viewer" aria-label="Vista ampliada del contenido">
@@ -176,8 +185,23 @@ const groups = [
       <div class="viewer-foot"><span id="viewer-meta"></span><a class="download" id="download" href="#" target="_blank" rel="noopener">Abrir archivo ↗</a></div>
     </div>
   </dialog>
+  <template id="new-card">
+    <article class="item" data-item>
+      <div class="thumb">
+        <img alt="" loading="lazy" decoding="async" />
+        <span class="play" aria-hidden="true">▶</span>
+        <span class="type-tag"></span>
+        <a class="open-item" data-open-item></a>
+      </div>
+      <div class="caption"><strong></strong><a class="detail-link">VER PIEZA ↗</a><span></span></div>
+    </article>
+  </template>
   <script>
-    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-item]'));
+    import { fromTemplate, loadCatalog, observePreviews, type MediaItem } from '../lib/catalog';
+
+    const previews = observePreviews();
+    document.querySelectorAll<HTMLVideoElement>('.video-preview').forEach(previews.observe);
+    let cards = Array.from(document.querySelectorAll<HTMLElement>('[data-item]'));
     const archiveGroups = Array.from(document.querySelectorAll<HTMLElement>('[data-group]'));
     const typeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-type]'));
     const orientationButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-orientation]'));
@@ -190,6 +214,7 @@ const groups = [
     const viewerTitle = document.querySelector<HTMLElement>('#viewer-title')!;
     const viewerMeta = document.querySelector<HTMLElement>('#viewer-meta')!;
     const download = document.querySelector<HTMLAnchorElement>('#download')!;
+    const refreshTracks: (() => void)[] = [];
     let activeType = 'all';
     let activeOrientation = 'all';
     let visibleCards: HTMLElement[] = [];
@@ -205,9 +230,11 @@ const groups = [
       });
       count.textContent = visibleCards.length + (visibleCards.length === 1 ? ' pieza visible' : ' piezas visibles');
       archiveGroups.forEach(group => {
-        const groupCards = group.querySelectorAll('[data-item]');
-        group.hidden = groupCards.length > 0 && !group.querySelector('[data-item]:not([hidden])');
+        const count = group.querySelectorAll('[data-item]:not([hidden])').length;
+        group.hidden = count === 0;
+        group.querySelector('.group-count')!.textContent = count + (count === 1 ? ' archivo' : ' archivos');
       });
+      refreshTracks.forEach(refresh => refresh());
       empty.classList.toggle('is-visible', visibleCards.length === 0);
     }
     typeButtons.forEach(button => button.addEventListener('click', () => {
@@ -232,25 +259,93 @@ const groups = [
       download.href = src;
       viewerImage.hidden = isVideo;
       viewerVideo.hidden = !isVideo;
+      viewerVideo.onerror = viewerImage.onerror = null;
       viewerVideo.pause();
       viewerVideo.removeAttribute('src');
       viewerVideo.load();
-      if (isVideo) { viewerVideo.src = src; viewerVideo.load(); }
+      const media = isVideo ? viewerVideo : viewerImage;
+      media.onerror = () => {
+        if (!card.dataset.fallback) return;
+        media.onerror = null;
+        media.src = card.dataset.fallback;
+        download.href = card.dataset.fallback;
+      };
+      if (isVideo) { viewerVideo.setAttribute('aria-label', viewerTitle.textContent); viewerVideo.src = src; viewerVideo.load(); }
       else { viewerImage.src = src; viewerImage.alt = card.dataset.title ?? 'Fotografía de TBC'; }
     }
-    cards.forEach((card) => {
-      card.querySelector<HTMLAnchorElement>('[data-open-item]')?.addEventListener('click', event => {
-        event.preventDefault();
-        visibleCards = cards.filter(item => !item.hidden);
-        showCard(visibleCards.indexOf(card));
-        dialog.showModal();
+    document.addEventListener('click', event => {
+      if (!(event.target instanceof Element)) return;
+      const card = event.target.closest('[data-open-item]')?.closest<HTMLElement>('[data-item]');
+      if (!card || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      previews.pause();
+      showCard(visibleCards.indexOf(card));
+      dialog.showModal();
+    });
+
+    function addCatalog(items: MediaItem[]) {
+      const existing = new Map(cards.map(card => [card.dataset.src, card]));
+      for (const item of items) {
+        const isVideo = item.type === 'video';
+        const groupId = (isVideo ? 'video-' : 'fotografia-') + item.orientation;
+        const group = archiveGroups.find(section => section.dataset.group === groupId)!;
+        const previous = item.replaces && existing.get(item.replaces);
+        const card = fromTemplate('new-card');
+        card.classList.toggle('item--horizontal', item.orientation === 'horizontal');
+        Object.assign(card.dataset, {
+          mediaId: item.id, src: item.src, type: item.type, kind: item.type,
+          title: item.title, search: item.title.toLocaleLowerCase('es-ES'), orientation: item.orientation,
+        });
+        const image = card.querySelector('img')!;
+        image.src = item.thumb;
+        image.alt = item.title;
+        image.addEventListener('error', () => {
+          if (!isVideo) image.src = previous ? previous.dataset.src! : item.src;
+        }, { once: true });
+        if (!isVideo) card.querySelector('.play')!.remove();
+        card.querySelector('.type-tag')!.textContent = isVideo ? 'Vídeo' : 'Fotografía';
+        const open = card.querySelector<HTMLAnchorElement>('[data-open-item]')!;
+        open.href = item.src;
+        open.setAttribute('aria-label', 'Abrir ' + item.title);
+        card.querySelector('.caption strong')!.textContent = item.title;
+        card.querySelector('.caption span')!.textContent = item.orientation.toUpperCase();
+        const link = card.querySelector<HTMLAnchorElement>('.detail-link')!;
+        link.href = previous ? previous.querySelector<HTMLAnchorElement>('.detail-link')!.href : item.src;
+        link.setAttribute('aria-label', 'Ver pieza ' + item.title);
+        if (previous) {
+          const preview = previous.querySelector('video');
+          if (preview) previews.forget(preview);
+          card.dataset.fallback = previous.dataset.src;
+          const focused = previous.contains(document.activeElement);
+          previous.replaceWith(card);
+          if (focused) open.focus({ preventScroll: true });
+        } else {
+          group.querySelector('.grid')!.append(card);
+        }
+      }
+      cards = Array.from(document.querySelectorAll<HTMLElement>('[data-item]'));
+      const stats = document.querySelectorAll('.stat');
+      stats[0].querySelector('strong')!.textContent = String(cards.length).padStart(2, '0');
+      ['photo', 'video'].forEach((type, i) => {
+        const selected = cards.filter(card => card.dataset.type === type);
+        const vertical = selected.filter(card => card.dataset.orientation === 'vertical').length;
+        const title = type === 'photo' ? 'Fotografías' : 'Vídeos';
+        stats[i + 1].querySelector('strong')!.textContent = String(selected.length).padStart(2, '0');
+        stats[i + 1].querySelector('span')!.textContent =
+          title + ' · ' + vertical + ' verticales / ' + (selected.length - vertical) + ' horizontales';
       });
+      applyFilters();
+    }
+    void loadCatalog().then(items => {
+      if (!items.length) return;
+      if (dialog.open) dialog.addEventListener('close', () => addCatalog(items), { once: true });
+      else addCatalog(items);
     });
     document.querySelector<HTMLButtonElement>('#close')?.addEventListener('click', () => dialog.close());
     document.querySelector<HTMLButtonElement>('#previous')?.addEventListener('click', () => showCard(currentIndex - 1));
     document.querySelector<HTMLButtonElement>('#next')?.addEventListener('click', () => showCard(currentIndex + 1));
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-    dialog.addEventListener('close', () => { viewerVideo.pause(); viewerVideo.removeAttribute('src'); viewerVideo.load(); });
+    dialog.addEventListener('close', () => { previews.resume(); viewerVideo.pause(); viewerVideo.removeAttribute('src'); viewerVideo.load(); });
     document.addEventListener('keydown', event => {
       if (!dialog.open) return;
       if (event.key === 'ArrowRight') showCard(currentIndex + 1);
@@ -263,13 +358,18 @@ const groups = [
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     carousels.forEach(track => {
       let timer: number | undefined;
+      let paused = reducedMotion.matches;
+      let visibleTrack = !('IntersectionObserver' in window);
+      const pause = track.parentElement!.querySelector<HTMLButtonElement>('[data-pause]')!;
       const cardsInTrack = () => Array.from(track.querySelectorAll<HTMLElement>('[data-item]:not([hidden])'));
       const stop = () => { if (timer !== undefined) window.clearInterval(timer); timer = undefined; };
       const start = () => {
         stop();
-        if (reducedMotion.matches || document.hidden || track.matches(':hover') || track.contains(document.activeElement)) return;
+        pause.textContent = paused ? 'Reanudar carrusel' : 'Pausar carrusel';
+        if (paused || !visibleTrack || document.hidden || track.matches(':hover') || track.contains(document.activeElement)) return;
         if (cardsInTrack().length < 2) return;
         timer = window.setInterval(() => {
+          if (dialog.open) return;
           const visible = cardsInTrack();
           if (visible.length < 2) { stop(); return; }
           const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
@@ -290,7 +390,15 @@ const groups = [
       track.addEventListener('touchstart', stop, { passive: true });
       track.addEventListener('touchend', () => window.setTimeout(start, 5000), { passive: true });
       document.addEventListener('visibilitychange', start);
-      reducedMotion.addEventListener('change', start);
+      reducedMotion.addEventListener('change', () => { paused = reducedMotion.matches; start(); });
+      pause.addEventListener('click', () => { paused = !paused; start(); });
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(([entry]) => {
+          visibleTrack = entry.isIntersecting;
+          start();
+        }).observe(track);
+      }
+      refreshTracks.push(start);
       start();
     });
   </script>
