@@ -1,6 +1,10 @@
 # TBC OUR COMPANY · Informe y registro de validación
 
-## Estado vigente del 21 de diciembre de 2026
+## Auditoría final del 21 de diciembre de 2026
+
+Tres agentes independientes revisaron seguridad, automatización, originales e interfaz. La [corrección c0d3b7c](https://github.com/Liquenson/tbcourcompany/commit/c0d3b7c76a13c1fd7ab4293bc825b6874d171ff6) pasó 40 pruebas y siete fases de validación local. Consulta el [informe vigente](docs/TBC_MULTIAGENT_IMPLEMENTATION_REPORT.md) y la [guía de cuotas y autorizaciones](scripts/README-tbc-media.md). La publicación de obras y el lanzamiento en producción siguen pendientes de permiso.
+
+## Primera validación del 21 de diciembre de 2026
 
 La [versión 4725f1f](https://github.com/Liquenson/tbcourcompany/commit/4725f1f67fb9bde02d3c085c687081212b6dd3e8) integra GitHub y Cloudflare Pages sin R2. La web estática conserva 41 piezas públicas y funciona sin conexión al equipo de ingesta. Los 50 originales y los respaldos se mantienen intactos. Se comprobaron cuatro MP4 optimizados en privado. No se autorizó ninguna obra nueva.
 

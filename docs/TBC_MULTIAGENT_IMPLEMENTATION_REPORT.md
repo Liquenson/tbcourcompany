@@ -1,8 +1,32 @@
 # TBC OUR COMPANY · Informe de implementación
 
+## Auditoría independiente y preparación de producción · 21 de diciembre de 2026
+
+**Versión vigente** en `agentes-tbcweb`. Se auditó la base `5061ed6` y se integraron las [correcciones c0d3b7c](https://github.com/Liquenson/tbcourcompany/commit/c0d3b7c76a13c1fd7ab4293bc825b6874d171ff6). La [guía operativa](../scripts/README-tbc-media.md) especifica los controles. R2 permanece desactivado. No se contrató ningún servicio ni se habilitó facturación.
+
+| Responsable | Resultado |
+| --- | --- |
+| Agente independiente de Seguridad, DevOps y Negocio | Reprodujo decisiones contradictorias, fechas ambiguas y exposición de datos por URL al faltar JavaScript. Segunda revisión de permisos y cuotas, 19 pruebas focalizadas superadas. Detectó extensiones e informes pendientes de filtrar, que corrigió el coordinador. |
+| Agente independiente de Multimedia, Fotografía y Vídeo | Verificó los SHA de 41 copias públicas y los 45 derivados, los respaldos y 99 saltos de reproducción. Corrigió la revalidación de rutas de la fuente y el destino privado tras inventariar. Verificó altas sintéticas y 19 pruebas focalizadas. |
+| Agente independiente de Interfaz, Diseño, QA, Rendimiento y SEO | Corrigió envío nativo del formulario, foco del menú, contraste, zoom, filtros en horizontal y pausa de vídeos. Superó 20 giros simulados tras reproducir una incidencia intermitente. Revisó cuatro fichas con y sin JavaScript y la navegación a seis anchos entre 320 y 1440 px. |
+| Coordinador | Integró los cambios y reforzó límites, permisos, Windows, CI y cabeceras. Repitió la validación completa, contrastó los originales y comprobó el rechazo de la publicación. Revisión propia de la integración. |
+
+### Evidencia de aceptación local
+
+- **Verificado**. Siete fases de `npm run orchestrate -- --media` y 40/40 pruebas de Node, sin omisiones. Auditoría npm sin vulnerabilidades notificadas. Astro sin errores, avisos ni sugerencias. Navegación con Chromium y axe sin incidencias en las vistas evaluadas. Salida normal con 131 archivos, 210.210.552 bytes y máximo individual de 24.998.662 bytes. Portada y archivo a 390 × 844 con movimiento reducido, 2.632 y 926 KiB de recursos al segundo, sin vídeos iniciales.
+- **Verificado**. La tarea de Windows ejecutó el plan a las 12:26:37 CET y pasó la prueba manual a las 12:29:36. El plan completo y el escaneo final concuerdan con los 50 originales de referencia. Se reutilizaron 45 derivados y quedaron cinco RAW en revisión. `media:auto` devolvió `private` y `media:publish` bloqueó por falta de aprobaciones. Ninguna pieza nueva en Git.
+- **Verificado en simulación**. Un cambio de bytes tras compilar, una autorización revocada durante la consulta remota o una cuota ausente, caducada o insuficiente impiden enviar el lote. Se mantienen los 30 minutos de agrupación y las 24 horas entre confirmaciones. Los reintentos comprueban también referencias remotas, presupuesto de Git y vigencia del permiso.
+- **Verificado**. Tras el commit de código, 740.781.165 bytes de blobs únicos frente al presupuesto de 900.000.000. El control de software revisa los commits intermedios. El repositorio es público y la caché preexistente de Actions ocupaba 376.784.616 bytes. CI usa Ubuntu estándar sin guardar nuevas cachés npm. Véanse las [cuotas de GitHub](https://docs.github.com/en/billing/concepts/product-billing/github-actions), [Pages](https://developers.cloudflare.com/pages/platform/limits/) y [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/).
+- **Bloqueado** para confirmar el saldo agregado de Cloudflare por falta de acceso administrativo de lectura. El presupuesto para lotes emplea el consumo declarado por el responsable en la autorización privada. La medición de archivos es independiente de ese saldo.
+- **Sin ejecutar**. Lanzamiento y publicación de obras nuevas, sujetos a permiso expreso. La simulación periódica sigue en `plan`. Los 17 MP4 públicos tienen pista de audio y carecen de pistas de subtítulos integradas. Una pista de audio alcanza como máximo −90 dB o menos. El equipo editorial debe valorar qué sonido necesita transcripción o subtítulos y revisar los textos alternativos. No se certifica accesibilidad completa ni se han probado lectores de pantalla o dispositivos físicos.
+
+La evidencia de [Actions](https://github.com/Liquenson/tbcourcompany/actions?query=branch%3Aagentes-tbcweb) y la [Preview](https://agentes-tbcweb.tbcourcompany.pages.dev/) debe corresponder al último SHA enviado, incluido este informe.
+
+---
+
 ## GitHub y Cloudflare Pages · 21 de diciembre de 2026
 
-**Versión vigente** en `agentes-tbcweb`. Se recuperaron los 21 archivos modificados y 8 nuevos que habían quedado en local sobre `6604e5c`. La [implementación 4725f1f](https://github.com/Liquenson/tbcourcompany/commit/4725f1f67fb9bde02d3c085c687081212b6dd3e8) sustituye la operación con R2. Consulta la [guía operativa](../scripts/README-tbc-media.md). Las referencias posteriores a R2 y a lanzamientos anteriores son históricas.
+**Validación inicial** en `agentes-tbcweb`. Se recuperaron los 21 archivos modificados y 8 nuevos que habían quedado en local sobre `6604e5c`. La [implementación 4725f1f](https://github.com/Liquenson/tbcourcompany/commit/4725f1f67fb9bde02d3c085c687081212b6dd3e8) sustituye la operación con R2. Consulta la [guía operativa](../scripts/README-tbc-media.md). Las referencias posteriores a R2 y a lanzamientos anteriores son históricas.
 
 Codex realizó la integración y la revisión propia bajo el perfil de coordinación. Los perfiles de medios, foto, vídeo, seguridad, operaciones, interfaz, QA, accesibilidad, rendimiento y SEO guiaron las comprobaciones. No hubo revisión independiente en esta entrega. Las decisiones editoriales y de derechos corresponden al estudio.
 
