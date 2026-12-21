@@ -1,5 +1,17 @@
 # TBC OUR COMPANY · Informe y registro de validación
 
+## Estado vigente del 21 de diciembre de 2026
+
+La [versión 4725f1f](https://github.com/Liquenson/tbcourcompany/commit/4725f1f67fb9bde02d3c085c687081212b6dd3e8) integra GitHub y Cloudflare Pages sin R2. La web estática conserva 41 piezas públicas y funciona sin conexión al equipo de ingesta. Los 50 originales y los respaldos se mantienen intactos. Se comprobaron cuatro MP4 optimizados en privado. No se autorizó ninguna obra nueva.
+
+Las 31 pruebas locales pasaron. Windows continúa en simulación cada 15 minutos. La agrupación de 30 minutos y el máximo de un envío automático cada 24 horas requieren autorización del lote. Coste adicional previsto de 0 €/mes. El saldo conjunto de Cloudflare sigue pendiente de acceso de lectura.
+
+Consulta el [informe vigente](docs/TBC_MULTIAGENT_IMPLEMENTATION_REPORT.md), la [guía operativa](scripts/README-tbc-media.md), [Actions](https://github.com/Liquenson/tbcourcompany/actions?query=branch%3Aagentes-tbcweb) y la [Preview](https://agentes-tbcweb.tbcourcompany.pages.dev/).
+
+## Registro histórico del 20 de diciembre
+
+Las instrucciones anteriores de activación de R2 quedan sin efecto.
+
 **20 de diciembre de 2026 · Hora de Madrid (CET) · Rama `agentes-tbcweb`**
 
 La versión [`610e797`](https://github.com/Liquenson/tbcourcompany/commit/610e797ab9aaffd3078276cfe1d4feed5e96a408) superó los controles de GitHub y Cloudflare. La tarea de Windows continúa en **simulación cada 15 minutos**. La cuenta de Cloudflare requiere acceso de lectura para confirmar el estado de R2. La publicación de piezas y el lanzamiento en producción siguen pendientes de autorización.

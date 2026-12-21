@@ -1,5 +1,48 @@
 # TBC OUR COMPANY · Informe de implementación
 
+## GitHub y Cloudflare Pages · 21 de diciembre de 2026
+
+**Versión vigente** en `agentes-tbcweb`. Se recuperaron los 21 archivos modificados y 8 nuevos que habían quedado en local sobre `6604e5c`. La [implementación 4725f1f](https://github.com/Liquenson/tbcourcompany/commit/4725f1f67fb9bde02d3c085c687081212b6dd3e8) sustituye la operación con R2. Consulta la [guía operativa](../scripts/README-tbc-media.md). Las referencias posteriores a R2 y a lanzamientos anteriores son históricas.
+
+Codex realizó la integración y la revisión propia bajo el perfil de coordinación. Los perfiles de medios, foto, vídeo, seguridad, operaciones, interfaz, QA, accesibilidad, rendimiento y SEO guiaron las comprobaciones. No hubo revisión independiente en esta entrega. Las decisiones editoriales y de derechos corresponden al estudio.
+
+### Resultados locales
+
+| Control | Estado y evidencia |
+| --- | --- |
+| Integridad | **Verificado**. Plan completo, dos escaneos completos y contraste con el respaldo previo. Coinciden rutas, fechas, tamaños y SHA-256 de 50 originales, 5.546.127.103 bytes. Cero altas, bajas, cambios o duplicados. |
+| Catálogo público | **Verificado**. Huella conjunta de las 41 rutas y sus bytes en public y dist. Se conservan 15 y 9 fotografías, 9 y 8 vídeos en vertical y horizontal respectivamente. El catálogo adicional está vacío. El cambio no contiene archivos multimedia. |
+| Caché privada | **Verificado**. 29 fotos y 16 vídeos con sus 45 miniaturas, 258.854.492 bytes. Reutilización 45/45, decodificación completa, proporciones, metadatos, AAC, H.264 y faststart. Diferencia máxima de duración entre pistas de 38 ms. Cinco RAW apartados. Las 31 similitudes y una coincidencia temporal adicional requieren criterio humano. |
+| Windows | **Verificado**. Prueba de la tarea y ejecución programada a las 12:11:37 CET con código 0, siguiente a las 12:26:36. Simulación incremental en `plan`, sin cambio de acción. Sincronización privada manual satisfactoria. |
+| Envío automático | **Verificado en simulación**. Espera de 30 minutos por lote estable, separación de 24 horas desde la confirmación, respaldo, comprobación del árbol Git y recuperación tras cortes de copia, compilación, índice, commit y respuesta remota. No se repitió el push ya aceptado. |
+| Publicación real de medios | **Bloqueado**. Sin decisiones editoriales ni autorización del lote. La ejecución manual de `media:auto` devolvió `private` y la proyección manual bloqueó con `MISSING_APPROVALS`. La tarea periódica no prepara ni envía piezas. |
+| Software | **Verificado**. Node 26.14.0, npm 12.2.3. Las 28 pruebas recuperadas pasaron. Tras incorporar tres regresiones, 31/31 sin omisiones. Seis fases de `npm run orchestrate -- --media` superadas. Cero vulnerabilidades notificadas, errores, avisos o sugerencias. `git fsck --full --no-dangling` correcto. |
+| Interfaz | **Verificado**. Chromium 161.0.8219.4. Cuatro galerías, teclado, filtros, visor, foco y Escape, inicio, búsqueda y final de vídeo en ambas orientaciones, 24 miniaturas, 41 fichas, canónicas y mapa. Sin desbordamiento a 320, 390, 768 y 1440 px. Axe sin infracciones en las vistas evaluadas a 390 y 1440 px. |
+| Equipo desconectado | **Verificado en simulación**. Se retiró la fuente sintética y se recorrió la compilación normal restringida al servidor estático, sin consulta del catálogo en el navegador. El apagado físico queda **sin ejecutar**. |
+| Rendimiento | **Verificado en laboratorio**. Tres recorridos locales de la salida normal, caché fría, 390 × 844 y movimiento reducido. Recursos al segundo de la carga, sin contar el HTML, 2.631 KiB en portada y 926 KiB en archivo. Carga de 64 a 87 ms y de 39 a 43 ms respectivamente. Cero vídeos iniciales. |
+
+### MP4 privados ajustados a Pages
+
+| Antes en MiB | Después en MiB | Dimensiones finales |
+| ---: | ---: | ---: |
+| 42,644 | 24,325 | 900 × 1600 |
+| 46,823 | 24,209 | 900 × 1600 |
+| 52,589 | 22,882 | 720 × 1280 |
+| 39,932 | 24,803 | 1920 × 1080 |
+
+Los cuatro respaldos siguen disponibles y se verificó su SHA-256. La revisión visual, de sonido, de títulos, de subtítulos y de derechos queda pendiente del estudio. Falta revisión manual con lector de pantalla y dispositivos físicos.
+
+### Capacidad y entrega
+
+- **Verificado**. 44 páginas y 131 archivos, 210.208.561 bytes. Máximo público de 24.998.662 bytes. [Pages Free](https://developers.cloudflare.com/pages/platform/limits/) admite 25 MiB por recurso y 20.000 archivos. Hasta 31 lotes automáticos en un mes de 31 días, frente a 500 compilaciones compartidas. [Actions estándar en repositorio público](https://docs.github.com/en/billing/concepts/product-billing/github-actions) y [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/) existentes. Coste adicional previsto de infraestructura de 0 €/mes, sin activar servicios, suscripciones ni facturación.
+- **Verificado**. Tras el commit de código, 740.486.267 bytes de blobs únicos alcanzables en todas las referencias locales. El límite interno es 900.000.000. El margen de 159.513.733 bytes no permite volcar toda la caché. El control detiene los lotes excesivos antes de copiar. Se requiere selección editorial y revisión periódica.
+- **Bloqueado**. El diagnóstico administrativo carece de token REST de lectura y Wrangler devolvió error de autenticación 10000 en la cuenta prevista. El administrador debe contrastar el consumo total de la cuenta. Las mediciones locales no acreditan el saldo mensual.
+- **Entrega**. Para el SHA que incluye el informe, consultar [Actions de la rama](https://github.com/Liquenson/tbcourcompany/actions?query=branch%3Aagentes-tbcweb), los controles de Pages y Workers y la [vista previa de rama](https://agentes-tbcweb.tbcourcompany.pages.dev/). El resultado remoto se obtiene después del push. Producción y cambios en otras ramas quedan fuera del encargo.
+
+---
+
+## Archivo histórico de implementaciones anteriores
+
 20 de diciembre de 2026 · Rama [agentes-tbcweb](https://github.com/Liquenson/tbcourcompany/tree/agentes-tbcweb) · Base de la reanudación `9422cfd`
 
 ## Cierre de la reanudación
