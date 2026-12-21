@@ -1,6 +1,7 @@
-import { S3Client, ListObjectsV2Command, GetObjectCommand } from '@aws-sdk/client-s3';
+import { ListObjectsV2Command, GetObjectCommand } from '@aws-sdk/client-s3';
 import { createHash } from 'node:crypto';
-import { parseCatalog } from '../../src/lib/catalog.ts';
+export { validateCatalog };
+import { validateCatalog } from './pages-check.mjs';
 
 export const required = ['R2_ACCOUNT_ID', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'];
 
@@ -20,16 +21,7 @@ export function r2(env = process.env) {
     throw Error('Configuración de R2 incompleta');
   if (bucket !== 'tbc-media' || !isTbcAccount(account))
     throw Object.assign(Error('Destino R2 ajeno a TBC'), { code:'R2_TARGET_MISMATCH' });
-  const zone = jurisdiction === 'global' ? '' : jurisdiction + '.';
-  const client = new S3Client({ region: 'auto', endpoint: 'https://' + account + '.' + zone + 'r2.cloudflarestorage.com',
-    forcePathStyle: true, credentials: { accessKeyId, secretAccessKey }, maxAttempts: 3,
-    requestChecksumCalculation: 'WHEN_REQUIRED',
-    requestHandler: { connectionTimeout: 10000, requestTimeout: 120000, throwOnRequestTimeout:true } });
-  return { client, bucket };
-}
-
-export function validateCatalog(value) {
-  parseCatalog(value, new URL('https://catalog.invalid/catalog.json'));
+  throw Object.assign(Error('R2 desactivado'), { code:'R2_DISABLED' });
 }
 
 // Only NoSuchKey is an empty catalog. Denied access, corruption and missing buckets fail closed.

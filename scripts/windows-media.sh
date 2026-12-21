@@ -8,7 +8,7 @@ if (( $# > 1 )); then
   exit 2
 fi
 case "$mode" in
-  plan|scan|sync|compare|publish) ;;
+  plan|auto|scan|sync|compare|publish) ;;
   *) echo 'Modo no admitido' >&2; exit 2 ;;
 esac
 if [[ -s "$HOME/.nvm/nvm.sh" ]]; then

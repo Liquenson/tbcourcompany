@@ -5,10 +5,9 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "node scripts/media/pages-check.mjs public && astro build && node scripts/media/pages-check.mjs",
     "preview": "astro preview",
     "check": "astro check",
-    "deploy:worker": "npm run build && npx --yes wrangler@4.173.1 deploy",
     "media:scan": "flock -n . node scripts/media/cli.mjs scan",
     "media:sync": "flock -n . node scripts/media/cli.mjs sync",
     "media:publish": "flock -n . node scripts/media/cli.mjs publish",
@@ -19,7 +18,9 @@
     "media:plan": "flock -n . node scripts/media/cli.mjs plan",
     "media:review": "flock -n . node scripts/media/review.mjs",
     "cloudflare:check": "node scripts/media/cloudflare.mjs",
-    "r2:check": "node scripts/media/preflight.mjs"
+    "media:auto": "flock -n -E 75 . node scripts/media/cli.mjs auto",
+    "pages:history": "node scripts/media/pages-git.mjs",
+    "pages:check": "node scripts/media/pages-check.mjs"
   },
   "dependencies": {
     "@astrojs/check": "0.9.12",

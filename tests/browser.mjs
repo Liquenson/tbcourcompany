@@ -8,6 +8,7 @@ import { chromium } from 'playwright';
 const catalog = 'http://127.0.0.1:4891/catalog.json';
 const objects = new Map();
 const items = [];
+const compiled = JSON.parse(readFileSync('dist/media/catalog.json', 'utf8')).items;
 
 // Solo copias públicas. El navegador recibe los objetos sin abrir una conexión externa.
 for (const orientation of ['vertical', 'horizontal']) {
@@ -17,14 +18,16 @@ for (const orientation of ['vertical', 'horizontal']) {
     const dir = '/galeria/' + (photo ? 'fotografias' : 'videos') + '/' + orientation + '/';
     const extension = photo ? '.webp' : '.mp4';
     const size = name => statSync('dist' + dir + name).size;
-    const [file] = readdirSync('dist' + dir).filter(name => name.endsWith(extension)).sort((a, b) => size(a) - size(b));
+    const files = readdirSync('dist' + dir).filter(name => name.endsWith(extension)).sort((a, b) => size(a) - size(b));
+    const available = files.find(name => !compiled.some(item => item.replaces === dir + encodeURIComponent(name)));
+    const file = available ?? files[0];
     const id = String(items.length + 1).repeat(64);
     const src = 'objects/' + id + extension;
     const thumb = photo ? src : items.at(-1).thumb;
     const title = 'Prueba ' + type + ' ' + orientation + ' <b>texto</b>';
     objects.set(new URL(src, catalog).href, 'dist' + dir + file);
     items.push({ id, type, orientation, title, src, thumb, width: vertical ? 360 : 640, height: vertical ? 640 : 360,
-      ...(photo && vertical ? { replaces: dir + encodeURIComponent(file) } : {}) });
+      ...(photo && vertical && available ? { replaces: dir + encodeURIComponent(file) } : {}) });
   }
 }
 
@@ -172,14 +175,14 @@ async function checkDetails(page, count) {
 // efectivo en pausa evita confundir la reproducción natural con una búsqueda.
 async function staticSeeking(page, baseURL) {
   for (const orientation of ['vertical', 'horizontal']) {
-    const dir = '/galeria/videos/' + orientation + '/';
-    const size = name => statSync('dist' + dir + name).size;
-    const file = readdirSync('dist' + dir).filter(name => name.endsWith('.mp4')).sort((a,b) => size(a)-size(b))[0];
-    const path = dir + encodeURIComponent(file);
+    const paths = await page.locator('[data-item][data-type="video"][data-orientation="' + orientation + '"]')
+      .evaluateAll(cards => cards.map(card => card.dataset.src));
+    const size = path => statSync('dist' + decodeURIComponent(path)).size;
+    const path = paths.filter(path => path.endsWith('.mp4')).sort((a, b) => size(a) - size(b))[0];
     const url = new URL(path, baseURL).href;
     await page.route(url, route => route.fulfill({
-      status: 200, path: 'dist' + dir + file, contentType: 'video/mp4',
-      headers: { 'Content-Length': String(size(file)) },
+      status: 200, path: 'dist' + decodeURIComponent(path), contentType: 'video/mp4',
+      headers: { 'Content-Length': String(size(path)) },
     }));
     const card = page.locator('[data-item][data-src="' + path + '"]');
     await card.locator('[data-open-item]').click();
@@ -260,7 +263,7 @@ async function run(browser, baseURL) {
       console.log(path, mode, { ...metrics, videos: videos.size });
       assert.equal(videos.size, 0, 'Descarga de vídeo sin interacción y con movimiento reducido');
       if (mode !== 'invalid') await audit(page);
-      const expected = original + (dynamic ? items.length - 1 : 0);
+      const expected = original + (dynamic ? items.filter(item => !item.replaces).length : 0);
       if (path === '/') {
         const count = await home(page, dynamic);
         if (mode === 'unavailable') original = count;

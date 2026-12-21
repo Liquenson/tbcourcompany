@@ -263,3 +263,13 @@ test('reintento transitorio con flujo nuevo y fallo permanente sin escritura del
   await assert.rejects(upload(root,catalog,{client,bucket:'test'}),/upload/);
   assert.equal(attempts,2);
 });
+
+test('cambiar bytes en una ruta conocida bloquea el plan y la aceptación del inventario',async()=>{
+  const {root,report}=await fixture();
+  const next=structuredClone(report);
+  next.originals[0].id='1'.repeat(64);
+  const preview=await plan(root,report,next);
+  assert.equal(preview.totals.changed,1);
+  assert.equal(preview.blocked,true);
+  await assert.rejects(guardInventory(root,report,next), {code:'SOURCE_CHANGE_BLOCKED'});
+});

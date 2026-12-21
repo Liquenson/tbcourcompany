@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, lstatSync, realpathSync } from 'node:fs';
 import { resolve, extname, basename } from 'node:path';
+import { catalogLimit, parseCatalog } from './catalog.ts';
 
 export type ArchiveEntry = {
   slug: string;
@@ -8,6 +9,8 @@ export type ArchiveEntry = {
   type: 'photo' | 'video';
   orientation: 'vertical' | 'horizontal';
   src: string;
+  thumb?: string;
+  replaces?: string;
 };
 
 const imageExtensions = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.webp']);
@@ -43,27 +46,26 @@ export function slugify(value: string) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
-export function getArchiveEntries(): ArchiveEntry[] {
-  const root = resolve('public/galeria');
+export function getArchiveEntries(publicDir = 'public'): ArchiveEntry[] {
+  const root = resolve(publicDir, 'galeria');
   const entries: ArchiveEntry[] = [];
   const seenContent = new Set<string>();
 
   function walk(directory: string, relative = '') {
-    let children: string[] = [];
-    try { children = readdirSync(directory).sort((a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' })); } catch { return; }
+    if (realpathSync(directory) !== directory) throw Error('Enlace en la galería');
+    const children = readdirSync(directory).sort((a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' }));
     for (const name of children) {
       const absolute = resolve(directory, name);
-      let isDirectory = false;
-      try { isDirectory = statSync(absolute).isDirectory(); } catch { continue; }
+      const info = lstatSync(absolute);
       const child = relative ? relative + '/' + name : name;
-      if (isDirectory) { walk(absolute, child); continue; }
+      if (info.isDirectory()) { walk(absolute, child); continue; }
+      if (!info.isFile()) throw Error('Archivo especial en la galería');
 
       const extension = extname(name).toLowerCase();
       const type = imageExtensions.has(extension) ? 'photo' : videoExtensions.has(extension) ? 'video' : null;
       if (!type || name.startsWith('.')) continue;
 
-      let fingerprint: string;
-      try { fingerprint = createHash('sha256').update(readFileSync(absolute)).digest('hex'); } catch { continue; }
+      const fingerprint = createHash('sha256').update(readFileSync(absolute)).digest('hex');
       if (seenContent.has(fingerprint)) continue;
       seenContent.add(fingerprint);
 
@@ -79,6 +81,32 @@ export function getArchiveEntries(): ArchiveEntry[] {
   }
 
   walk(root);
+  const catalog = resolve(publicDir, 'media/catalog.json');
+  if (realpathSync(catalog) !== catalog || !lstatSync(catalog).isFile() || lstatSync(catalog).size > catalogLimit)
+    throw Error('Catálogo estático no válido');
+  const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(catalog)));
+  const additions = parseCatalog(data, new URL('https://tbcourcompany.com/media/catalog.json'));
+  const legacy = new Map(entries.map(entry => [entry.src, entry]));
+  for (const item of additions) {
+    if (seenContent.has(item.id)) throw Error('Derivado duplicado en la galería heredada');
+    const previous = item.replaces ? legacy.get(item.replaces) : undefined;
+    if (item.replaces && (!previous || previous.type !== item.type || previous.orientation !== item.orientation))
+      throw Error('Sustitución estática sin destino compatible');
+    const src = new URL(item.src).pathname;
+    const thumb = new URL(item.thumb).pathname;
+    for (const path of [src, thumb]) {
+      const file = resolve(publicDir, path.slice(1));
+      if (realpathSync(file) !== file || !lstatSync(file).isFile()) throw Error('Objeto multimedia no válido');
+    }
+    const entry = {
+      slug: previous?.slug ?? item.id, title: item.title, type: item.type, orientation: item.orientation,
+      src, thumb, replaces: item.replaces,
+    };
+    if (previous) Object.assign(previous, entry);
+    else entries.push(entry);
+  }
+  if (new Set(entries.map(entry => entry.slug)).size !== entries.length)
+    throw Error('Hay fichas con la misma URL');
   return entries.sort((a, b) => {
     const groupOrder = (entry: ArchiveEntry) => (entry.type === 'photo' ? 0 : 2) + (entry.orientation === 'vertical' ? 0 : 1);
     return groupOrder(a) - groupOrder(b) || a.title.localeCompare(b.title, 'es', { numeric: true, sensitivity: 'base' });

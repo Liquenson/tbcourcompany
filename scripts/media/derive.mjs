@@ -5,9 +5,44 @@ import sharp from 'sharp';
 import { hash, json, retry, save } from './files.mjs';
 import { probe, run, videoInput } from './scan.mjs';
 
-const profile = 'web-v1';
 const fit = size => ({ width: size, height: size, fit: 'inside', withoutEnlargement: true });
 const ffmpeg = args => run('ffmpeg', ['-nostdin','-v','error','-xerror','-n',...videoInput,...args], { timeout: 3600000 });
+export const pagesLimit = 25 * 1024 * 1024;
+const target = 24 * 1024 * 1024;
+const audioRate = 128000;
+
+async function checkSize(path) {
+  if ((await lstat(path)).size > pagesLimit)
+    throw Object.assign(Error('Archivo demasiado grande para Pages'), { code:'PAGES_SIZE_LIMIT' });
+}
+
+// Presupuesto conservador para H.264. La calidad percibida requiere revisión editorial.
+export function videoBudget({ duration, fps, width, height, audio }) {
+  const [numerator, denominator] = String(fps).split('/').map(Number);
+  const rate = numerator / denominator;
+  const bits = Math.min(12000000, Math.floor(target * 8 / duration) - (audio ? audioRate : 0));
+  if (Number.isFinite(duration) && duration > 0 && Number.isFinite(rate) && rate > 0 && bits >= 1000000) {
+    for (const edge of [1920,1600,1280]) {
+      const ratio = Math.min(1, edge / Math.max(width,height));
+      if (bits >= 0.04 * width * height * ratio ** 2 * rate) return { bits, edge };
+    }
+  }
+  throw Object.assign(Error('Requiere edición para ajustarse a Pages'), { code:'VIDEO_REVIEW_REQUIRED' });
+}
+
+async function encode(input, output, file, optimized) {
+  const budget = optimized ? videoBudget(file) : undefined;
+  const edge = budget?.edge ?? 1920;
+  const args = ['-i',input,'-map','0:v:0','-map_metadata','-1','-map_chapters','-1',
+    '-vf',`scale=w='min(iw,${edge})':h='min(ih,${edge})':force_original_aspect_ratio=decrease:force_divisible_by=2`,
+    '-c:v','libx264','-threads','6','-pix_fmt','yuv420p'];
+  if (budget) {
+    args.push('-preset','fast','-b:v',String(budget.bits),'-passlogfile',output + '.pass');
+    await ffmpeg([...args,'-pass','1','-an','-f','null','-']);
+    args.push('-pass','2');
+  } else args.push('-preset','veryfast','-crf','21');
+  await ffmpeg([...args,'-map','0:a:0?','-c:a','aac','-b:a',String(audioRate),'-movflags','+faststart',output]);
+}
 
 export async function verifyObject(root, key) {
   if (typeof key !== 'string' || !/^objects\/[a-f0-9]{64}\.(mp4|webp)$/.test(key) ||
@@ -25,6 +60,8 @@ export async function verifyPrepared(root, item, file) {
       Math.abs(item.width / item.height - file.width / file.height) > 0.02) throw Error('Caché incompatible');
   await verifyObject(root, item.src);
   await verifyObject(root, item.thumb);
+  await checkSize(join(root, item.src));
+  await checkSize(join(root, item.thumb));
 }
 
 async function store(root, path, ext) {
@@ -33,24 +70,28 @@ async function store(root, path, ext) {
   return key;
 }
 
-async function convert(source, root, file) {
+async function convert(source, root, file, optimized) {
   const input = join(source, file.path);
   const video = file.type === 'video';
   const base = join(root, 'work', randomUUID());
   const ext = video ? '.mp4' : '.webp';
-  const output = base + ext;
+  let output = base + ext;
   const thumbnail = base + '.thumb.webp';
   if (video) {
-    await ffmpeg(['-i',input,'-map','0:v:0','-map','0:a:0?','-map_metadata','-1','-map_chapters','-1',
-      '-vf',"scale=w='min(iw,1920)':h='min(ih,1920)':force_original_aspect_ratio=decrease:force_divisible_by=2",
-      '-c:v','libx264','-threads','6','-preset','veryfast','-crf','21','-pix_fmt','yuv420p',
-      '-c:a','aac','-b:a','128k','-movflags','+faststart',output]);
+    await encode(input, output, file, optimized);
+    if (!optimized && (await lstat(output)).size > pagesLimit) {
+      output = base + '.pages.mp4';
+      await encode(input, output, file, true);
+    }
+    await checkSize(output);
     await ffmpeg(['-ss',String(Math.min(1, file.duration / 3)),'-i',output,'-frames:v','1',
       '-vf',"scale=w='min(iw,640)':h='min(ih,640)':force_original_aspect_ratio=decrease",'-c:v','libwebp','-quality','80',thumbnail]);
   } else {
     await sharp(input).autoOrient().resize(fit(2560)).webp({ quality: 86 }).toFile(output);
+    await checkSize(output);
     await sharp(output).resize(fit(640)).webp({ quality: 80 }).toFile(thumbnail);
   }
+  await checkSize(thumbnail);
   const meta = await probe(output, file.type);
   const thumbMeta = await probe(thumbnail, 'photo');
   if (thumbMeta.format !== 'webp' || !thumbMeta.width || !meta.width ||
@@ -78,14 +119,18 @@ export async function sync(source, root, report, log = console.log) {
   let reused = 0;
   for (const file of report.originals) {
     if (file.skip || file.duplicate) continue;
-    const path = join(root, 'cache', profile + '-' + file.id + '.json');
+    // Los índices web-v1 se mantienen como respaldo de los MP4 anteriores.
+    const legacy = join(root, 'cache', 'web-v1-' + file.id + '.json');
+    const path = file.type === 'video' ? join(root, 'cache', 'pages-v1-' + file.id + '.json') : legacy;
     let item;
     try {
-      item = await json(path);
+      item = await json(path, null) ?? await json(legacy);
       await verifyPrepared(root, item, file);
       reused++;
-    } catch {
-      item = await retry(() => convert(source, root, file), 2);
+    } catch (error) {
+      const optimized = error.code === 'PAGES_SIZE_LIMIT';
+      item = await retry(() => convert(source, root, file, optimized), 2,
+        e => !['VIDEO_REVIEW_REQUIRED','PAGES_SIZE_LIMIT'].includes(e.code));
       await save(path, item);
       log('Derivado verificado ' + (items.length + 1));
     }

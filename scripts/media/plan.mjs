@@ -32,14 +32,15 @@ export async function plan(root, previous, report) {
   totals.missing = prior.size;
   const absent = prepared.items.filter(item => !active.has(item.id)).map(item => item.id);
   return { dryRun: true, totals, entries, missingPaths: [...prior.keys()], absent,
-    blocked: prior.size > 0 || absent.length > 0 };
+    blocked: prior.size > 0 || absent.length > 0 || totals.changed > 0 };
 }
 
 export async function guardInventory(root, previous, report) {
   const current = new Map(report.originals.map(f => [f.path, f.id]));
   const missing = (previous.originals ?? []).filter(f => !current.has(f.path));
-  if (missing.length) {
-    await save(join(root,'reports','blocked.json'), { missing: missing.map(f => f.path) });
-    throw Object.assign(Error(), { code: 'SOURCE_REMOVAL_BLOCKED' });
+  const changed = (previous.originals ?? []).filter(f => current.has(f.path) && current.get(f.path) !== f.id);
+  if (missing.length || changed.length) {
+    await save(join(root,'reports','blocked.json'), { missing: missing.map(f => f.path), changed: changed.map(f => f.path) });
+    throw Object.assign(Error(), { code: missing.length ? 'SOURCE_REMOVAL_BLOCKED' : 'SOURCE_CHANGE_BLOCKED' });
   }
 }

@@ -23,7 +23,8 @@ export function enableVideoSeeking(video: HTMLVideoElement, inline = false) {
     if (!selected || pending || local || !video.controls || !video.currentSrc ||
         !video.readyState || canSeek()) return;
     const url = new URL(video.currentSrc);
-    if (url.origin !== location.origin || !url.pathname.startsWith('/galeria/videos/') ||
+    const isStatic = url.pathname.startsWith('/galeria/videos/') || /^\/media\/objects\/[a-f0-9]{64}\.mp4$/.test(url.pathname);
+    if (url.origin !== location.origin || !isStatic ||
         !url.pathname.endsWith('.mp4')) return;
     const controller = new AbortController();
     pending = controller;

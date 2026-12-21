@@ -11,6 +11,7 @@ import { getArchiveEntries } from '../lib/archive';
 
 const media = getArchiveEntries();
 const photos = media.filter(item => item.type === 'photo');
+const featured = (path: string) => photos.find(photo => photo.replaces === path)?.src ?? path;
 const videos = media.filter(item => item.type === 'video');
 function photographs(orientation: 'horizontal' | 'vertical') {
   return photos.filter(photo => photo.orientation === orientation)
@@ -72,7 +73,7 @@ const steps = [
 
     <main>
       <section class="hero" id="inicio">
-        <img class="hero-backdrop" src="/galeria/fotografias/horizontal/_A748475.webp" alt="" fetchpriority="high" decoding="async" />
+        <img class="hero-backdrop" src={featured('/galeria/fotografias/horizontal/_A748475.webp')} alt="" fetchpriority="high" decoding="async" />
         <div class="hero-glow"></div>
         <div class="hero-content">
           <p class="eyebrow reveal"><span class="live-dot"></span> CREATIVE & MULTIMEDIA STUDIO · GRAN CANARIA</p>
@@ -103,15 +104,15 @@ const steps = [
         <div class="showreel reveal" role="region" aria-label="Carrusel de proyectos destacados">
           <div class="showreel-track">
             <article class="showreel-slide slide-photo" data-media-frame>
-              <img class="adaptive-media" src="/galeria/fotografias/vertical/_A740739.webp" alt="Proyecto fotográfico destacado de TBC Our Company" loading="lazy" />
+              <img class="adaptive-media" src={featured('/galeria/fotografias/vertical/_A740739.webp')} alt="Proyecto fotográfico destacado de TBC Our Company" loading="lazy" />
               <div class="slide-caption"><span>01 / FOTOGRAFÍA</span><h3>La fuerza de<br /><em>un instante.</em></h3><a href="#fotografia">Explorar fotografía ↗</a></div>
             </article>
             <article class="showreel-slide slide-video" data-media-frame>
-              <img class="adaptive-media" src="/galeria/fotografias/horizontal/_A746413.webp" alt="Proyecto audiovisual destacado de TBC Our Company" loading="lazy" />
+              <img class="adaptive-media" src={featured('/galeria/fotografias/horizontal/_A746413.webp')} alt="Proyecto audiovisual destacado de TBC Our Company" loading="lazy" />
               <div class="slide-caption"><span>02 / VIDEOGRAFÍA</span><h3>Imágenes que<br /><em>cobran vida.</em></h3><a href="#videografia">Explorar vídeo ↗</a></div>
             </article>
             <article class="showreel-slide slide-creative" data-media-frame>
-              <img class="adaptive-media" src="/galeria/fotografias/vertical/_A746447ojo.webp" alt="Proyecto creativo y visual de TBC Our Company" loading="lazy" />
+              <img class="adaptive-media" src={featured('/galeria/fotografias/vertical/_A746447ojo.webp')} alt="Proyecto creativo y visual de TBC Our Company" loading="lazy" />
               <div class="slide-caption"><span>03 / VISUAL STORIES</span><h3>Creatividad<br /><em>sin límites.</em></h3><a href="#contacto">Crear un proyecto ↗</a></div>
             </article>
           </div>
@@ -134,7 +135,7 @@ const steps = [
           <div class="media-subheading"><span>01 / FORMATO VERTICAL</span><p>Fotografía vertical</p></div>
           <div class="photo-slideshow slideshow--vertical" role="region" data-slideshow aria-label="Presentación automática de fotografía vertical">
             {verticalPhotographs.map((photo, index) => (
-              <figure data-src={photo.src} class:list={['photo-slide', index === 0 && 'is-active']}>
+              <figure data-src={photo.src} data-replaces={photo.replaces} class:list={['photo-slide', index === 0 && 'is-active']}>
                 <img src={photo.src} alt={photo.title} loading="lazy" decoding="async" />
                 <figcaption>{photo.label}</figcaption>
               </figure>
@@ -152,7 +153,7 @@ const steps = [
           <div class="media-subheading"><span>02 / FORMATO HORIZONTAL</span><p>Fotografía horizontal</p></div>
           <div class="photo-slideshow slideshow--horizontal" role="region" data-slideshow aria-label="Presentación automática de fotografía horizontal">
             {horizontalPhotographs.map((photo, index) => (
-              <figure data-src={photo.src} class:list={['photo-slide', index === 0 && 'is-active']}>
+              <figure data-src={photo.src} data-replaces={photo.replaces} class:list={['photo-slide', index === 0 && 'is-active']}>
                 <img src={photo.src} alt={photo.title} loading="lazy" decoding="async" />
                 <figcaption>{photo.label}</figcaption>
               </figure>
@@ -178,8 +179,8 @@ const steps = [
           <div class="media-subheading"><span>03 / FORMATO VERTICAL</span><p>Vídeo vertical</p></div>
           <div class="video-gallery video-gallery--vertical" role="region" tabindex="0" aria-label="Galería de vídeos verticales">
             {verticalVideos.map((video) => (
-              <article class="video-card" data-src={video.src}>
-                <video muted loop playsinline controls preload="none" aria-label={'Vídeo ' + video.title}>
+              <article class="video-card" data-src={video.src} data-replaces={video.replaces}>
+                <video muted loop playsinline controls poster={video.thumb} preload="none" aria-label={'Vídeo ' + video.title}>
                   <source src={video.src} type="video/mp4" />
                   Tu navegador no puede reproducir este vídeo.
                 </video>
@@ -193,9 +194,9 @@ const steps = [
           <div class="media-subheading"><span>04 / FORMATO HORIZONTAL</span><p>Vídeo horizontal</p></div>
           <div class="video-gallery video-gallery--horizontal" role="region" tabindex="0" aria-label="Galería de vídeos horizontales">
             {horizontalVideos.map((video) => (
-              <article class="video-card" data-src={video.src}>
+              <article class="video-card" data-src={video.src} data-replaces={video.replaces}>
                 <div class="video-frame--horizontal">
-                  <video muted loop playsinline controls preload="none" aria-label={'Vídeo ' + video.title}>
+                  <video muted loop playsinline controls poster={video.thumb} preload="none" aria-label={'Vídeo ' + video.title}>
                     <source src={video.src} type="video/mp4" />
                     Tu navegador no puede reproducir este vídeo.
                   </video>

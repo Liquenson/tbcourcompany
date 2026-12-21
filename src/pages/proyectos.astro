@@ -159,11 +159,11 @@ const groups = [
           </div>
           <div class="grid">
             {group.items.map((item, index) => (
-              <article class:list={['item', item.orientation === 'horizontal' && 'item--horizontal']} data-item data-type={item.type} data-orientation={item.orientation} data-search={item.title.toLocaleLowerCase('es-ES')} data-src={item.src} data-title={item.title} data-kind={item.type} data-index={index}>
+              <article class:list={['item', item.orientation === 'horizontal' && 'item--horizontal']} data-item data-type={item.type} data-orientation={item.orientation} data-search={item.title.toLocaleLowerCase('es-ES')} data-src={item.src} data-replaces={item.replaces} data-title={item.title} data-kind={item.type} data-index={index}>
                 <div class="thumb">
                   {item.type === 'photo'
-                    ? <img src={'/miniaturas/' + item.slug + '.webp'} alt={item.title} loading="lazy" decoding="async" />
-                    : <div class="video-cover"><video class="video-preview" src={item.src} muted playsinline loop preload="none" aria-label={'Vista previa de ' + item.title}></video><span class="play" aria-hidden="true">▶</span></div>}
+                    ? <img src={item.thumb ?? '/miniaturas/' + item.slug + '.webp'} alt={item.title} loading="lazy" decoding="async" />
+                    : <div class="video-cover"><video class="video-preview" src={item.src} poster={item.thumb} muted playsinline loop preload="none" aria-label={'Vista previa de ' + item.title}></video><span class="play" aria-hidden="true">▶</span></div>}
                   <span class="type-tag">{item.type === 'photo' ? 'Fotografía' : 'Vídeo'}</span>
                   <a class="open-item" href={item.src} aria-label={'Abrir ' + item.title} data-open-item></a>
                 </div>
@@ -272,7 +272,14 @@ const groups = [
         media.src = card.dataset.fallback;
         download.href = card.dataset.fallback;
       };
-      if (isVideo) { viewerVideo.setAttribute('aria-label', viewerTitle.textContent); viewerVideo.src = src; viewerVideo.load(); }
+      if (isVideo) {
+        viewerVideo.setAttribute('aria-label', viewerTitle.textContent);
+        const poster = card.querySelector('video')?.poster ?? card.querySelector('img')?.src;
+        if (poster) viewerVideo.poster = poster;
+        else viewerVideo.removeAttribute('poster');
+        viewerVideo.src = src;
+        viewerVideo.load();
+      }
       else { viewerImage.src = src; viewerImage.alt = card.dataset.title ?? 'Fotografía de TBC'; }
     }
     document.addEventListener('click', event => {

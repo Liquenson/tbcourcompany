@@ -11,7 +11,7 @@ import sharp from 'sharp';
 import { hash, init, json } from '../scripts/media/files.mjs';
 import { groups, scan } from '../scripts/media/scan.mjs';
 import { sync } from '../scripts/media/derive.mjs';
-import { approved } from '../scripts/media/publish.mjs';
+import { approved } from '../scripts/media/approval.mjs';
 
 const origin = 'http://127.0.0.1:4891';
 const scratch = await mkdtemp(join(tmpdir(), 'tbc-live-'));

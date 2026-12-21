@@ -49,7 +49,7 @@ const description = 'Explora esta pieza del archivo creativo de TBC Our Company:
     <section class="stage" aria-label={'Visualización de ' + entry.title}>
       {entry.type === 'photo'
         ? <img src={entry.src} alt={entry.title} fetchpriority="high" />
-        : <video aria-label={entry.title} src={entry.src} controls playsinline preload="metadata" />}
+        : <video aria-label={entry.title} src={entry.src} poster={entry.thumb} controls playsinline preload="metadata" />}
     </section>
     <nav class="actions"><a href="/proyectos/">← Explorar más contenido</a><a href={entry.src} target="_blank" rel="noopener">Abrir archivo ↗</a></nav>
   </main>

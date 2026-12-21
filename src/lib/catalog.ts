@@ -12,7 +12,7 @@ export type MediaItem = {
 };
 
 const fields = new Set(['id', 'type', 'orientation', 'width', 'height', 'title', 'src', 'thumb', 'replaces']);
-const catalogLimit = 8 * 1024 * 1024;
+export const catalogLimit = 8 * 1024 * 1024;
 
 function isItem(value: unknown): value is MediaItem {
   if (!value || typeof value !== 'object' || Object.keys(value).some(key => !fields.has(key))) return false;
@@ -73,20 +73,30 @@ export async function readCatalogResponse(response: Response, url: URL): Promise
   }
 }
 
+export function allowCatalog(url: URL, hostname: string) {
+  const local = url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+    && url.hostname === hostname;
+  return local && !url.username && !url.password && url.pathname === '/catalog.json' && !url.search && !url.hash;
+}
+
 export async function loadCatalog(): Promise<MediaItem[]> {
   const configured = import.meta.env.PUBLIC_MEDIA_CATALOG_URL;
   if (!configured) return [];
   try {
     const url = new URL(configured);
-    const local = url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-      && url.hostname === location.hostname;
-    if ((!local && url.origin !== 'https://media.tbcourcompany.com') ||
-        url.username || url.password || url.pathname !== '/catalog.json' || url.search || url.hash) return [];
+    if (!allowCatalog(url, location.hostname)) return [];
     const response = await fetch(url, {
       credentials: 'omit', redirect: 'error', cache: 'no-cache', referrerPolicy: 'no-referrer',
       signal: AbortSignal.timeout(6000),
     });
-    return await readCatalogResponse(response, url);
+    const items = await readCatalogResponse(response, url);
+    // Durante una migración, una pieza ya compilada conserva su ficha y su prioridad.
+    const compiled = new Set(Array.from(document.querySelectorAll<HTMLElement>('[data-src^="/media/objects/"]'),
+      card => card.dataset.src));
+    const replaced = new Set(Array.from(document.querySelectorAll<HTMLElement>('[data-replaces]'),
+      card => card.dataset.replaces));
+    return items.filter(item => !compiled.has('/media/' + new URL(item.src).pathname.slice(1))
+      && !(item.replaces && replaced.has(item.replaces)));
   } catch {
     console.warn('Se conserva la selección local. No se pudo cargar el catálogo multimedia.');
     return [];

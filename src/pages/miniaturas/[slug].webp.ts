@@ -6,7 +6,7 @@ import { getArchiveEntries } from '../../lib/archive';
 // Only public fallback photos. Dynamic items already have their own thumbnail.
 export function getStaticPaths() {
   return getArchiveEntries()
-    .filter(entry => entry.type === 'photo')
+    .filter(entry => entry.type === 'photo' && !entry.thumb)
     .map(entry => ({
       params: { slug: entry.slug },
       props: { file: resolve('public', decodeURIComponent(entry.src.slice(1))) },

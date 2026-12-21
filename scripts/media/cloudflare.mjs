@@ -2,11 +2,11 @@
 import { createHash } from 'node:crypto';
 import { isTbcAccount } from './r2.mjs';
 
-const { R2_ACCOUNT_ID: account, CLOUDFLARE_ZONE_ID: zone, CLOUDFLARE_API_TOKEN: token } = process.env;
+const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_ZONE_ID: zone, CLOUDFLARE_API_TOKEN: token } = process.env;
 const zoneFingerprint = '2b12d0ba1aa20a9fe135efc31aa07512a752d2e4c8d4bbd232ceeac37ef682c5';
 if (process.argv.length !== 2 || !isTbcAccount(account) || !zone ||
     createHash('sha256').update(zone).digest('hex') !== zoneFingerprint || !token?.trim()) {
-  console.error('Revisar R2_ACCOUNT_ID, CLOUDFLARE_ZONE_ID y CLOUDFLARE_API_TOKEN de lectura para TBC');
+  console.error('Revisar CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_ZONE_ID y CLOUDFLARE_API_TOKEN de lectura para TBC');
   process.exitCode = 2;
 } else {
   const tests = [
@@ -17,13 +17,6 @@ if (process.argv.length !== 2 || !isTbcAccount(account) || !zone ||
     ['Pages', 'accounts/' + account + '/pages/projects/tbcourcompany', data => ({
       proyecto: data.name === 'tbcourcompany',
       ramaDePruebas: !!data.production_branch && data.production_branch !== 'agentes-tbcweb',
-    })],
-    ['DNS', 'zones/' + zone + '/dns_records?name=media.tbcourcompany.com', data => ({
-      registro: data.some(record => record.name === 'media.tbcourcompany.com'),
-    })],
-    ['R2', 'accounts/' + account + '/r2/buckets?name_contains=tbc-media', (data, info) => ({
-      bucket: data.buckets.some(bucket => bucket.name === 'tbc-media'),
-      listadoCompleto: !info?.cursor,
     })],
   ];
   for (const [name, path, summarize] of tests) {

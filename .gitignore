@@ -5,3 +5,12 @@ dist/
 .env.*
 !.env.example
 .tbc-media/
+
+# Solo catálogo público y derivados autorizados por contenido.
+!/public/media/
+/public/media/*
+!/public/media/catalog.json
+!/public/media/objects/
+/public/media/objects/*
+!/public/media/objects/*.webp
+!/public/media/objects/*.mp4
