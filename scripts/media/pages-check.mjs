@@ -69,7 +69,8 @@ export async function checkBuild(root) {
         check(!['.tbc-media','.git'].includes(entry.name), 'PRIVATE_DIRECTORY');
         await walk(file);
       } else {
-        check(entry.isFile() && !/^(?:\.env(?:\.|$)|(?:approved|prepared|inventory|comparisons|pages-release)\.json$|.*\.(?:pem|key|pfx|tmp)$)/i.test(entry.name), 'PRIVATE_ASSET');
+        const catalog = file === join(root,'media','catalog.json');
+        check(entry.isFile() && (catalog || !/^(?:\.env(?:\.|$)|windows-task.*\.xml$|.*\.(?:json|pem|key|pfx|tmp|arw|log)$)/i.test(entry.name)), 'PRIVATE_ASSET');
         const { size } = await lstat(file);
         check(size <= maxBytes && ++result.files <= maxFiles, 'PAGES_ASSET_LIMIT');
         result.bytes += size;

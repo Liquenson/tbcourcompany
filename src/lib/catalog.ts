@@ -114,8 +114,9 @@ export function observePreviews() {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   const visible = new Set<HTMLVideoElement>();
+  const paused = new WeakSet<HTMLVideoElement>();
   function start(video: HTMLVideoElement) {
-    if (motion.matches || connection?.saveData || document.hidden || document.querySelector('dialog[open]')) return;
+    if (paused.has(video) || motion.matches || connection?.saveData || document.hidden || document.querySelector('dialog[open]')) return;
     video.muted = true;
     void video.play().catch(() => { /* Manual controls remain available. */ });
   }
@@ -137,6 +138,12 @@ export function observePreviews() {
   motion.addEventListener('change', () => visible.forEach(video => motion.matches ? video.pause() : start(video)));
   return {
     observe: (video: HTMLVideoElement) => observer?.observe(video),
+    setPaused(video: HTMLVideoElement, value: boolean) {
+      if (value) {
+        paused.add(video);
+        video.pause();
+      } else if (paused.delete(video) && visible.has(video)) start(video);
+    },
     forget(video: HTMLVideoElement) {
       observer?.unobserve(video);
       visible.delete(video);

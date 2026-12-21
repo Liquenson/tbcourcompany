@@ -18,15 +18,33 @@ export async function decisions(root) {
   const digest = await hash(file);
   const bytes = await readFile(file);
   check(checksum(bytes) === digest, 'APPROVALS_CHANGED');
-  return { digest, list:JSON.parse(bytes) };
+  return { digest, list:JSON.parse(new TextDecoder('utf-8', { fatal:true }).decode(bytes)) };
+}
+
+function utc(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return NaN;
+  const ms = Date.parse(value);
+  const canonical = value.includes('.') ? value : value.slice(0,-1) + '.000Z';
+  return Number.isFinite(ms) && new Date(ms).toISOString() === canonical ? ms : NaN;
+}
+
+// Lectura agregada del panel aportada por el responsable para este lote.
+// Reservar una compilación de Pages y la duración máxima de Workers Builds.
+export function checkQuota(quota, now) {
+  const measured = utc(quota?.checkedAt);
+  check(measured <= now && now - measured < day &&
+    new Date(measured).getUTCMonth() === new Date(now).getUTCMonth(), 'STALE_QUOTA');
+  check(Number.isSafeInteger(quota.pagesBuilds) && quota.pagesBuilds >= 0 && quota.pagesBuilds + 1 <= 500 &&
+    Number.isSafeInteger(quota.workersMinutes) && quota.workersMinutes >= 0 && quota.workersMinutes + 20 <= 3000,
+    'FREE_BUILD_LIMIT');
 }
 
 // La autorización es independiente de las decisiones editoriales de cada pieza.
 export function authorize(grant, digest, now) {
   check(grant?.channel === 'github-pages-preview' && grant.branch === branch &&
     typeof grant.base === 'string' && /^[a-f0-9]{40}$/.test(grant.base) && grant.approvedSha256 === digest &&
-    Object.keys(grant).every(key=>['channel','branch','base','approvedSha256','expiresAt'].includes(key)) &&
-    typeof grant.expiresAt === 'string' && Date.parse(grant.expiresAt) > now, 'RELEASE_NOT_AUTHORIZED');
+    Object.keys(grant).every(key=>['channel','branch','base','approvedSha256','expiresAt','quota'].includes(key)) &&
+    utc(grant.expiresAt) > now, 'RELEASE_NOT_AUTHORIZED');
 }
 
 export async function schedule(root, now = Date.now()) {

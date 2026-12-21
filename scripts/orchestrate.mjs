@@ -15,6 +15,7 @@ report.profiles = await profiles(process.cwd());
 console.log('Perfiles de instrucciones comprobados', report.profiles.length);
 
 const checks = [
+  ['DevOps & Cloud', 'run', 'pages:history'],
   ['Security', 'audit'],
   ['Frontend Engineering', 'run', 'check'],
   ['QA & Testing', 'test'],

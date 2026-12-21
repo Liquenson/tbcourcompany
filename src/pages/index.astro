@@ -249,7 +249,7 @@ const steps = [
           <p class="eyebrow">04 — EMPECEMOS ALGO</p>
           <h2>Hagamos algo<br /><em>extraordinario.</em></h2>
           <p>Cuéntanos tu idea. Nosotros ponemos la creatividad en movimiento.</p>
-          <form class="inquiry-form" id="inquiry-form">
+          <form class="inquiry-form" id="inquiry-form" method="dialog" hidden>
             <label>Tu nombre<input name="name" autocomplete="name" required placeholder="Nombre y apellidos" /></label>
             <label>Tu email<input name="email" type="email" autocomplete="email" required placeholder="nombre@empresa.com" /></label>
             <label>¿En qué podemos ayudarte?
@@ -296,7 +296,7 @@ const steps = [
 
       const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
       document.documentElement.classList.add('js');
-      const menuButton = document.querySelector('.menu-toggle');
+      const menuButton = document.querySelector<HTMLButtonElement>('.menu-toggle');
       const navigation = document.querySelector('.main-nav');
       const closeMenu = () => {
         menuButton?.setAttribute('aria-expanded', 'false');
@@ -311,7 +311,13 @@ const steps = [
       });
       navigation?.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeMenu));
       document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') closeMenu();
+        if (event.key === 'Escape' && navigation?.classList.contains('is-open')) {
+          closeMenu();
+          menuButton?.focus();
+        }
+      });
+      document.addEventListener('focusin', (event) => {
+        if (event.target instanceof Element && !event.target.closest('.site-header')) closeMenu();
       });
       document.addEventListener('click', (event) => {
         if (!navigation?.classList.contains('is-open')) return;
@@ -384,7 +390,10 @@ const steps = [
           });
         });
       });
-      document.querySelector<HTMLFormElement>('#inquiry-form')?.addEventListener('submit', (event: SubmitEvent) => {
+      // Hasta que se conecte el manejador, solo se ofrece el enlace de correo.
+      // El método dialog fuera de un diálogo impide el envío HTTP nativo.
+      const inquiry = document.querySelector<HTMLFormElement>('#inquiry-form')!;
+      inquiry.addEventListener('submit', (event: SubmitEvent) => {
         event.preventDefault();
         const form = event.currentTarget;
         if (!(form instanceof HTMLFormElement)) return;
@@ -396,6 +405,7 @@ const steps = [
         );
         window.location.href = 'mailto:' + "tbcourcompanystudio@gmail.com" + '?subject=' + subject + '&body=' + body;
       });
+      inquiry.hidden = false;
       // Presentaciones fotográficas: avance cada 3 segundos y pausa fuera de pantalla.
       const refreshSlides: (() => void)[] = [];
       document.querySelectorAll<HTMLElement>('[data-slideshow]').forEach((gallery) => {
@@ -511,6 +521,7 @@ const steps = [
       // Scroll horizontal con rueda vertical cuando el usuario está sobre una galería.
       document.querySelectorAll<HTMLElement>('.video-gallery').forEach((gallery) => {
         gallery.addEventListener('wheel', (event: WheelEvent) => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey) return;
           const canScroll = event.deltaY > 0
             ? gallery.scrollLeft + gallery.clientWidth < gallery.scrollWidth - 1
             : gallery.scrollLeft > 1;
@@ -991,7 +1002,7 @@ const steps = [
     z-index: -1;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(90deg, rgba(9,11,16,.22), transparent 70%),
+    background: linear-gradient(90deg, rgba(9,11,16,.45), transparent 85%),
                 radial-gradient(ellipse at 78% 70%, rgba(199,155,123,.10), transparent 42%);
   }
   .hero h1, .intro-copy h2, .section-heading h2, .contact-inner h2 {
@@ -1473,7 +1484,7 @@ const steps = [
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
-    touch-action: pan-x pan-y;
+    touch-action: pan-x pan-y pinch-zoom;
   }
   .video-gallery .video-card {
     min-width: 0;
@@ -1573,4 +1584,15 @@ const steps = [
     .showreel-track, .showreel-progress span { transition: none; }
   }
   #estudio > .eyebrow, .footer-brand > span { color: #8e9db3; }
+  .hero .eyebrow, .hero-bottom { color: var(--ivory); text-shadow: 0 1px 3px #090b10; }
+  .hero-bottom { font-size: max(9px, .55rem); }
+  .inquiry-form[hidden] { display: none; }
+  @media (max-width: 900px) {
+    .main-nav { max-height: calc(100dvh - 100%); overflow-y: auto; }
+  }
+  @media (scripting: none) {
+    .site-header { height: auto; position: static; flex-wrap: wrap; }
+    .main-nav { display: flex; position: static; max-height: none; flex-flow: row wrap; align-items: center; }
+    .menu-toggle, .slideshow-controls, .showreel-controls, .showreel-progress { display: none; }
+  }
 </style>

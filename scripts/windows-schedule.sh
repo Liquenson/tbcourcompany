@@ -75,6 +75,7 @@ if ($mode -in @("auto","plan") -and $schedule.Mode -ne $mode) {
 }
 if ($mode -eq "disable") { Disable-ScheduledTask -TaskName $name -TaskPath $root | Out-Null }
 if ($mode -eq "test") {
+  if ($schedule.Mode -ne "plan") { throw "La prueba solo admite el modo plan" }
   if ($schedule.Task.State -ne "Ready") { throw "La tarea no esta disponible para ejecutar una prueba" }
   $last = (Get-ScheduledTaskInfo -TaskName $name -TaskPath $root).LastRunTime
   Start-ScheduledTask -TaskName $name -TaskPath $root

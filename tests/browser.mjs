@@ -59,8 +59,14 @@ async function waitForImage(page, selector, expected) {
 async function home(page, dynamic) {
   await page.click('.menu-toggle');
   assert.equal(await page.getAttribute('.menu-toggle', 'aria-expanded'), 'true');
+  await page.keyboard.press('Tab');
+  assert.ok(await page.locator('#main-nav a').first().evaluate(el => el === document.activeElement));
   await page.keyboard.press('Escape');
   assert.equal(await page.getAttribute('.menu-toggle', 'aria-expanded'), 'false');
+  assert.ok(await page.locator('.menu-toggle').evaluate(el => el === document.activeElement));
+  assert.ok(await page.locator('#inquiry-form').isVisible());
+  assert.ok(await page.locator('.video-gallery').first().evaluate(el =>
+    el.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, deltaY: 40, cancelable: true }))));
   await page.click('.slide-next');
   assert.equal(await page.textContent('.current-slide'), '02');
   assert.equal(await page.locator('[data-slideshow]').count(), 2);
@@ -150,6 +156,41 @@ async function checkCarousel(page) {
   assert.match(await control.textContent(), /Reanudar/);
 }
 
+async function checkPauseAndFocus(page) {
+  await page.setViewportSize({ width: 667, height: 320 });
+  // Esperar al reajuste de la barra y el área de desplazamiento tras girar el dispositivo.
+  await page.waitForFunction(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) < innerHeight / 3);
+  await page.locator('[data-pause]').first().focus();
+  await page.keyboard.press('Tab');
+  const first = page.locator('[data-open-item]').first();
+  assert.ok(await first.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return el === document.activeElement && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === el;
+  }), 'Los filtros tapan la tarjeta enfocada en horizontal');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const group = page.locator('[data-group="video-vertical"]');
+  await group.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('.video-preview')).some(video => !video.paused));
+  await group.locator('[data-pause]').click();
+  assert.ok(await group.locator('video').evaluateAll(players => players.every(video => video.paused)));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+}
+
+async function checkWithoutScripts(browser, baseURL) {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  await page.route('**/*', route => route.request().url().startsWith(baseURL) ? route.continue() : route.abort());
+  await page.goto('/');
+  assert.ok(await page.locator('#main-nav a').first().isVisible());
+  assert.ok(await page.locator('#inquiry-form').isHidden());
+  assert.equal(await page.getAttribute('#inquiry-form', 'method'), 'dialog');
+  assert.ok(await page.locator('.contact-email[href^="mailto:"]').isVisible());
+  await page.goto('/proyectos/');
+  assert.ok(await page.locator('.toolbar').isHidden());
+  assert.ok(await page.locator('.detail-link').first().isVisible());
+  await page.close();
+}
+
 async function checkDetails(page, count) {
   const thumbnails = page.locator('[data-item] .thumb > img');
   await thumbnails.evaluateAll(images => Promise.all(images.map(image => {
@@ -207,6 +248,7 @@ async function staticSeeking(page, baseURL) {
 
 async function run(browser, baseURL) {
   const errors = [];
+  await checkWithoutScripts(browser, baseURL);
   let original = 0;
   for (const mode of ['unavailable', 'dynamic', 'invalid']) {
     const dynamic = mode === 'dynamic';
@@ -275,6 +317,11 @@ async function run(browser, baseURL) {
           await staticSeeking(page, baseURL);
         }
         await archive(page, expected, dynamic);
+        if (mode === 'invalid') {
+          await page.click('button[data-type="all"]');
+          await page.click('button[data-orientation="all"]');
+          await checkPauseAndFocus(page);
+        }
       }
       assert.deepEqual(errors, []);
       await page.close();

@@ -20,6 +20,7 @@
     "cloudflare:check": "node scripts/media/cloudflare.mjs",
     "media:auto": "flock -n -E 75 . node scripts/media/cli.mjs auto",
     "pages:history": "node scripts/media/pages-git.mjs",
+    "pages:prepush": "node scripts/media/pages-git.mjs --prepush",
     "pages:check": "node scripts/media/pages-check.mjs"
   },
   "dependencies": {

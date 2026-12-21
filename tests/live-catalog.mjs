@@ -56,7 +56,8 @@ await fixture(0, 480, 960, '#397455');
 const first = await scan(source, gallery);
 assert.deepEqual(await sync(source, state, first), { prepared: 1, reused: 0 });
 const prepared = () => json(join(state, 'prepared.json'));
-const decisions = [{ ...(await prepared()).items[0], title: 'Prueba inicial' }];
+const decision = ({id,src,thumb}, title) => ({id,src,thumb,title});
+const decisions = [decision((await prepared()).items[0], 'Prueba inicial')];
 let store = await project(await prepared(), decisions, first);
 const site = await preview({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 const baseURL = 'http://127.0.0.1:' + site.port;
@@ -104,7 +105,7 @@ try {
   assert.deepEqual(pending, store);
   assert.equal((await fetch(origin + '/' + added.src)).status, 404);
   assert.equal((await fetch(origin + '/prepared.json')).status, 404);
-  decisions.push({ ...added, title: 'Alta incremental' });
+  decisions.push(decision(added, 'Alta incremental'));
   store = await project(next, decisions, second);
   const newItem = store.items[1];
 

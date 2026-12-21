@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { link, readFile, rename, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
-import { directory, hash, json, save } from './files.mjs';
-import { check, checkMedia } from './pages-check.mjs';
-import { authorize, branch, checksum, day, encode, origin } from './pages.mjs';
+import { directory, hash, json, save, source } from './files.mjs';
+import { check, checkBuild, checkLegacy, checkMedia, maxBytes } from './pages-check.mjs';
+import { authorize, branch, checkQuota, checksum, day, decisions, encode, origin } from './pages.mjs';
 import { reviewItem } from './review.mjs';
 
 const ref = 'refs/heads/' + branch;
@@ -29,39 +29,82 @@ export function checkHistory(rows, bytes) {
   return total;
 }
 
-function history(cwd, git, bytes) {
-  check(git('rev-parse','--is-shallow-repository') === 'false', 'INCOMPLETE_HISTORY');
-  const objects = git('rev-list','--objects','--no-object-names','--all');
-  const rows = execFileSync('git',['cat-file','--batch-check=%(objecttype) %(objectsize)'],{
+function sizes(cwd, objects) {
+  return execFileSync('git',['--no-replace-objects','cat-file','--batch-check=%(objecttype) %(objectsize)'],{
     cwd, input:objects+'\n', encoding:'utf8', maxBuffer:32*1024*1024,
-  });
-  return checkHistory(rows.trim(), bytes);
+  }).trim();
+}
+
+export function history(cwd, git, bytes, tips = []) {
+  check(git('rev-parse','--is-shallow-repository') === 'false', 'INCOMPLETE_HISTORY');
+  const objects = git('--no-replace-objects','rev-list','--objects','--no-object-names','--all',...tips);
+  return checkHistory(sizes(cwd,objects), bytes);
+}
+
+function repository(git) {
+  check(git('branch','--show-current') === branch && git('remote','get-url','--all','origin') === origin &&
+    git('remote','get-url','--push','--all','origin') === origin, 'WRONG_REPOSITORY');
+}
+
+function remoteRefs(git) {
+  const rows = git('ls-remote','--refs','--heads','--tags','origin').split('\n').map(row=>row.split('\t'));
+  const base = rows.find(([,name])=>name===ref)?.[0];
+  check(base && rows.every(([id])=>/^[a-f0-9]{40}$/.test(id)), 'REMOTE_MOVED');
+  return { base, tips:[...new Set(rows.map(([id])=>id))] };
+}
+
+// Un envío de código tampoco debe transportar medios en commits intermedios.
+export function softwarePreflight(cwd, git) {
+  repository(git);
+  check(!git('status','--porcelain','--untracked-files=all'), 'DIRTY_WORKTREE');
+  const { base, tips } = remoteRefs(git);
+  const bytes = history(cwd,git,0,tips);
+  const range = base + '..HEAD';
+  check(git('merge-base',base,'HEAD') === base, 'REMOTE_MOVED');
+  const media = ['avif','gif','webp','jpg','jpeg','png','tif','tiff','arw','mp4','m4v','mov','webm','ogv'];
+  check(!git('log','--format=%H','--full-history',range,'--','public/media','public/galeria','.tbc-media',
+    ':(icase)public/*.json',':(icase).env',':(icase).env.*',':(icase)*/.env',':(icase)*/.env.*',
+    ':(exclude).env.example',...media.map(ext=>':(icase)*.'+ext)), 'MEDIA_IN_SOFTWARE_PUSH');
+  const delta = git('rev-list','--objects','--no-object-names',range);
+  if (delta) {
+    const rows = sizes(cwd,delta);
+    checkHistory(rows,0);
+    check(rows.split('\n').every(row=>!row.startsWith('blob ') || Number(row.slice(5)) <= maxBytes),
+      'GIT_FILE_LIMIT');
+  }
+  return bytes;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cwd = process.cwd();
   const git = (...args) => exec(cwd, 'git', args);
-  const bytes = history(cwd, git, 0);
+  check(process.argv.length === 2 || (process.argv.length === 3 && process.argv[2] === '--prepush'), 'USAGE');
+  const prepush = process.argv[2] === '--prepush';
+  const bytes = prepush ? softwarePreflight(cwd,git) : history(cwd,git,0);
+  if (prepush) {
+    await checkBuild('dist');
+    await checkLegacy('dist/galeria');
+  }
   console.log({ bytes, historyLimit, remaining:historyLimit - bytes });
 }
 
 // El publicador solo puede añadir objetos aprobados y modificar el catálogo.
 // Una incidencia local deja el material disponible para revisión, sin reset ni borrado.
-export async function deliver(cwd, root, report, batch, queue, run = exec) {
+export async function deliver(cwd, root, report, batch, queue, run = exec, originals = source) {
   const git = (...args) => run(cwd, 'git', args);
   const dir = join(cwd,'public','media');
   const { grant, digest } = queue;
   const journal = join(root,'reports','pages-transaction.json');
   const previous = await json(journal,null);
   const readHead = () => git('rev-parse','HEAD');
-  const remote = () => git('ls-remote','--exit-code','origin',ref).split('\t')[0];
+  const remote = () => remoteRefs(git).base;
   const guard = async () => {
     check(queue.status === 'ready' && Date.now() >= queue.ready && batch.digest === digest, 'BATCH_NOT_READY');
     const current = await json(join(root, 'pages-release.json'));
     authorize(current, await hash(join(root,'approved.json')), Date.now());
     check(current.base === grant.base && current.approvedSha256 === digest, 'RELEASE_CHANGED');
-    check(git('branch','--show-current') === branch && git('remote','get-url','--all','origin') === origin &&
-      git('remote','get-url','--push','--all','origin') === origin, 'WRONG_REPOSITORY');
+    repository(git);
+    return current;
   };
   await guard();
   const head = readHead();
@@ -84,8 +127,9 @@ export async function deliver(cwd, root, report, batch, queue, run = exec) {
   };
   check(clean(), 'DIRTY_WORKTREE');
   if (!batch.changed && !retry) return { publication:'unchanged' };
-  const upstream = remote();
+  const { base:upstream, tips } = remoteRefs(git);
   check(upstream === grant.base || (retry && upstream === head), 'REMOTE_MOVED');
+  if (upstream === grant.base) checkQuota(grant.quota,Date.now());
   let transaction = previous;
   if (retry && !transaction.commit) {
     transaction.commit = head;
@@ -94,7 +138,7 @@ export async function deliver(cwd, root, report, batch, queue, run = exec) {
   if (!retry) {
     const last = Number(git('log','-1','--format=%ct','--fixed-strings','--grep='+title));
     if (last && Date.now() < last * 1000 + day) return { publication:'waiting' };
-    history(cwd, git, batch.bytes + Buffer.byteLength(encode(batch.catalog)));
+    history(cwd, git, batch.bytes + Buffer.byteLength(encode(batch.catalog)), tips);
     check(encode(JSON.parse(git('show',head + ':' + catalogPath))) === encode(batch.previous), 'CATALOG_CHANGED');
     const prepared = await json(join(root,'prepared.json'));
     for (const item of batch.catalog.items) {
@@ -103,7 +147,7 @@ export async function deliver(cwd, root, report, batch, queue, run = exec) {
       check(source, 'STALE_DERIVATIVE');
       await reviewItem(root, source, report.originals.find(f => f.id === source.id && !f.skip && !f.duplicate));
     }
-    await guard();
+    checkQuota((await guard()).quota,Date.now());
     check(readHead() === head && clean(), 'DIRTY_WORKTREE');
     const local = await checkMedia(dir, resume ? new Set(batch.additions) : undefined);
     check(encode(local) === encode(batch.previous) || (resume && encode(local) === encode(batch.catalog)), 'CATALOG_CHANGED');
@@ -111,6 +155,7 @@ export async function deliver(cwd, root, report, batch, queue, run = exec) {
     if (!resume) await save(join(root,'reports','pages-before-' + head + '.json'), batch.previous);
     await save(journal, transaction);
     if (batch.additions.length) await directory(join(dir,'objects'));
+    await directory(join(root,'work'));
     for (const key of batch.additions) {
       const target = join(dir,key);
       if (resume) {
@@ -133,7 +178,7 @@ export async function deliver(cwd, root, report, batch, queue, run = exec) {
       await rename(temp, join(dir,'catalog.json'));
     }
     run(cwd,'npm',['run','build']);
-    await guard();
+    checkQuota((await guard()).quota,Date.now());
     check(readHead() === head && (resume ? clean() : !git('diff','--cached','--name-only')), 'DIRTY_INDEX');
     check(encode(await checkMedia(dir)) === encode(batch.catalog), 'CATALOG_CHANGED');
     git('add','--',...paths);
@@ -158,7 +203,18 @@ export async function deliver(cwd, root, report, batch, queue, run = exec) {
     (path === catalogPath || /^public\/media\/objects\/[a-f0-9]{64}\.(webp|mp4)$/.test(path))), 'UNEXPECTED_PATH');
   check(checksum(encode(await checkMedia(dir))) === tree, 'CATALOG_CHANGED');
   if (upstream !== transaction.commit) {
-    check(remote() === grant.base, 'REMOTE_MOVED');
+    const approval = await decisions(root);
+    check(approval.digest === digest, 'RELEASE_CHANGED');
+    for (const { id } of approval.list) {
+      const file = report.originals.find(f=>f.id === id && !f.skip && !f.duplicate);
+      const path = resolve(originals,file.path);
+      check(path.startsWith(originals + '/') && await hash(path) === id, 'SOURCE_DIGEST');
+    }
+    const latest = remoteRefs(git);
+    check(latest.base === grant.base, 'REMOTE_MOVED');
+    history(cwd,git,0,latest.tips);
+    check(readHead() === transaction.commit && !git('status','--porcelain','--untracked-files=all'), 'UNEXPECTED_COMMIT');
+    checkQuota((await guard()).quota,Date.now());
     git('push','--no-follow-tags','origin',transaction.commit + ':' + ref);
   }
   check(remote() === transaction.commit,'PUSH_UNCONFIRMED');

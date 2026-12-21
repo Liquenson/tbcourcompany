@@ -95,7 +95,7 @@ test('lista explícita por SHA y derivado, simulación sin secretos, sin fugas',
 
 test('fallo de transferencia, reanudación, publicación condicional al final e idempotencia', async () => {
   const { root,report,prepared,item } = await fixture();
-  const catalog = approved(prepared,[{ ...item,title:'Obra' }],report);
+  const catalog = approved(prepared,[{ id:item.id, src:item.src, thumb:item.thumb, title:'Obra' }],report);
   const initial = Buffer.from(JSON.stringify({version:1,items:[]}));
   const stored = new Map([['catalog.json',{ ETag:'old', bytes:initial, ContentLength:initial.length,
     Metadata:{sha256:createHash('sha256').update(initial).digest('hex')} }]]);
@@ -138,7 +138,7 @@ test('SDK S3 contra servidor HTTP de bucle local, sin credenciales reales', asyn
   const { once } = await import('node:events');
   const { S3Client } = await import('@aws-sdk/client-s3');
   const { root,report,prepared,item } = await fixture();
-  const catalog = approved(prepared,[{ ...item,title:'Obra' }],report);
+  const catalog = approved(prepared,[{ id:item.id, src:item.src, thumb:item.thumb, title:'Obra' }],report);
   const stored = new Map();
   let concurrent = false;
   let lostResponse = false;
@@ -245,7 +245,7 @@ test('preflight aislado, sin AWS por defecto ni pruebas de escritura', async () 
 
 test('reintento transitorio con flujo nuevo y fallo permanente sin escritura del catálogo', async () => {
   const {root,report,prepared,item} = await fixture();
-  const catalog = approved(prepared,[{ ...item,title:'Obra' }],report);
+  const catalog = approved(prepared,[{ id:item.id, src:item.src, thumb:item.thumb, title:'Obra' }],report);
   let attempts = 0;
   const client = { async send(command) {
     if (command.input.Key === 'catalog.json') {

@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { join } from 'node:path';
-import { lstat, rename } from 'node:fs/promises';
+import { join, resolve, sep } from 'node:path';
+import { lstat, realpath, rename } from 'node:fs/promises';
 import sharp from 'sharp';
-import { hash, json, retry, save } from './files.mjs';
+import { directory, hash, json, retry, save } from './files.mjs';
 import { probe, run, videoInput } from './scan.mjs';
 
 const fit = size => ({ width: size, height: size, fit: 'inside', withoutEnlargement: true });
@@ -66,12 +66,26 @@ export async function verifyPrepared(root, item, file) {
 
 async function store(root, path, ext) {
   const key = 'objects/' + await hash(path) + ext;
+  await directory(join(root,'objects'));
   await rename(path, join(root, key));
   return key;
 }
 
+// La fuente y la caché pueden haber cambiado desde el inventario.
+async function checkedInput(source, file) {
+  const input = resolve(source, file.path);
+  if (!input.startsWith(resolve(source) + sep) || await realpath(input) !== input)
+    throw Object.assign(Error('Ruta de origen no válida'), { code:'UNSAFE_SOURCE' });
+  const stat = await lstat(input);
+  if (!stat.isFile() || stat.size !== file.size || stat.mtimeMs !== file.mtimeMs)
+    throw Object.assign(Error('Original cambiado tras el inventario'), { code:'STALE_SOURCE' });
+  return input;
+}
+
 async function convert(source, root, file, optimized) {
-  const input = join(source, file.path);
+  const input = await checkedInput(source, file);
+  await directory(join(root,'work'));
+  await directory(join(root,'objects'));
   const video = file.type === 'video';
   const base = join(root, 'work', randomUUID());
   const ext = video ? '.mp4' : '.webp';
@@ -101,8 +115,7 @@ async function convert(source, root, file, optimized) {
       Math.abs(meta.width / meta.height - file.width / file.height) > 0.02 ||
       (video && meta.audio !== (file.audio ? 'aac' : undefined)) ||
       (video && !(Math.abs(meta.duration - file.duration) < 1))) throw Error('Derivado inválido');
-  const stat = await lstat(input);
-  if (stat.size !== file.size || stat.mtimeMs !== file.mtimeMs || await hash(input) !== file.id)
+  if (await hash(await checkedInput(source, file)) !== file.id)
     throw Error('Cambió el original durante la conversión');
   const src = await store(root, output, ext);
   const thumb = await store(root, thumbnail, '.webp');
@@ -119,6 +132,7 @@ export async function sync(source, root, report, log = console.log) {
   let reused = 0;
   for (const file of report.originals) {
     if (file.skip || file.duplicate) continue;
+    await checkedInput(source, file);
     // Los índices web-v1 se mantienen como respaldo de los MP4 anteriores.
     const legacy = join(root, 'cache', 'web-v1-' + file.id + '.json');
     const path = file.type === 'video' ? join(root, 'cache', 'pages-v1-' + file.id + '.json') : legacy;
@@ -130,7 +144,7 @@ export async function sync(source, root, report, log = console.log) {
     } catch (error) {
       const optimized = error.code === 'PAGES_SIZE_LIMIT';
       item = await retry(() => convert(source, root, file, optimized), 2,
-        e => !['VIDEO_REVIEW_REQUIRED','PAGES_SIZE_LIMIT'].includes(e.code));
+        e => !['VIDEO_REVIEW_REQUIRED','PAGES_SIZE_LIMIT','UNSAFE_SOURCE','STALE_SOURCE'].includes(e.code));
       await save(path, item);
       log('Derivado verificado ' + (items.length + 1));
     }

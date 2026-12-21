@@ -5,7 +5,11 @@ export function approved(prepared, decisions, report) {
     throw Error('Se requieren aprobaciones explícitas');
   const ids = new Set();
   const replaced = new Set();
-  const items = decisions.map(({ id, title, src, thumb, replaces }) => {
+  const items = decisions.map(decision => {
+    if (!decision || typeof decision !== 'object' || Array.isArray(decision) ||
+        Object.keys(decision).some(key => !['id','title','src','thumb','replaces'].includes(key)))
+      throw Error('Campos de aprobación no admitidos');
+    const { id, title, src, thumb, replaces } = decision;
     const item = prepared.items.find(i => i.id === id);
     const original = report.originals.find(f => f.id === id && !f.skip && !f.duplicate);
     if (!original || !item || !/^[a-f0-9]{64}$/.test(id) || ids.has(id) ||

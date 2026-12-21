@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { mkdtemp, mkdir, writeFile, readFile, open, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,8 +10,8 @@ import { hash, json, init, save } from '../scripts/media/files.mjs';
 import { groups, scan } from '../scripts/media/scan.mjs';
 import { sync } from '../scripts/media/derive.mjs';
 import { checkBuild, checkMedia, maxBytes } from '../scripts/media/pages-check.mjs';
-import { authorize, branch, checksum, day, origin, projectBatch, schedule } from '../scripts/media/pages.mjs';
-import { checkHistory, deliver } from '../scripts/media/pages-git.mjs';
+import { authorize, checkQuota, branch, checksum, day, origin, projectBatch, schedule } from '../scripts/media/pages.mjs';
+import { checkHistory, deliver, softwarePreflight } from '../scripts/media/pages-git.mjs';
 import { getArchiveEntries } from '../src/lib/archive.ts';
 
 const now = Date.now();
@@ -49,6 +50,7 @@ async function fixture() {
   const release = join(root,'pages-release.json');
   await save(approval,decisions);
   const grant = {channel:'github-pages-preview',branch,base,approvedSha256:await hash(approval),
+    quota:{checkedAt:new Date(now).toISOString(),pagesBuilds:12,workersMinutes:100},
     expiresAt:new Date(now+3*day).toISOString()};
   return {cwd,root,media,source,git,report,approval,release,grant,decisions};
 }
@@ -74,7 +76,7 @@ test('la cola agrupa autorizaciones, se reinicia al cambiar el lote y aplica 24 
 
 test('dos altas, un commit, reanudación tras fallo y ninguna publicación sin novedades',async () => {
   const f = await fixture();
-  const {cwd,root,media,git,report,approval,release,grant,decisions} = f;
+  const {cwd,root,media,source,git,report,approval,release,grant,decisions} = f;
   const batch = await projectBatch(root,media,report);
   assert.equal(batch.changed,true);
   assert.equal((await checkMedia(media)).items.length,0);
@@ -98,7 +100,7 @@ test('dos altas, un commit, reanudación tras fallo y ninguna publicación sin n
     }
     return git(...args);
   };
-  const send = candidate => deliver(cwd,root,report,candidate,queue,runner);
+  const send = candidate => deliver(cwd,root,report,candidate,queue,runner,source);
   await assert.rejects(send(batch),/interrupción/);
   assert.equal(git('rev-list','--count','HEAD'),'2');
   const retry=await projectBatch(root,media,report);
@@ -119,7 +121,7 @@ test('dos altas, un commit, reanudación tras fallo y ninguna publicación sin n
   const next={...grant,base:upstream,approvedSha256:await hash(approval)};
   await save(release,next);
   assert.equal((await deliver(cwd,root,report,reordered,
-    {...queue,digest:next.approvedSha256,grant:next},runner)).publication,'unchanged');
+    {...queue,digest:next.approvedSha256,grant:next},runner,source)).publication,'unchanged');
   assert.equal(pushes,2);
   assert.equal(builds,1);
   await save(approval,[decisions[0]]);
@@ -127,7 +129,7 @@ test('dos altas, un commit, reanudación tras fallo y ninguna publicación sin n
 });
 
 test('no expone objetos con un destino inesperado, lote modificado o cambios ajenos', async()=>{
-  const {cwd,root,media,git,report,approval,release,grant,decisions}=await fixture();
+  const {cwd,root,media,source,git,report,approval,release,grant,decisions}=await fixture();
   await save(release,grant);
   const batch=await projectBatch(root,media,report);
   await schedule(root,now-1900000);
@@ -137,7 +139,7 @@ test('no expone objetos con un destino inesperado, lote modificado o cambios aje
     assert.ok(!['push','commit','add'].includes(args[0]));
     return args[0]==='ls-remote'?'0'.repeat(40):git(...args);
   };
-  const send=()=>deliver(cwd,root,report,batch,queue,run);
+  const send=()=>deliver(cwd,root,report,batch,queue,run,source);
   await assert.rejects(send(),{code:'REMOTE_MOVED'});
   git('remote','set-url','--push','origin','https://example.invalid/other.git');
   await assert.rejects(send(),{code:'WRONG_REPOSITORY'});
@@ -184,7 +186,7 @@ test('retirar la autorización reinicia los 30 minutos incluso con la misma sele
 });
 
 test('se recupera de cortes en la copia, compilación, índice, commit y confirmación remota',async()=>{
-  const {cwd,root,media,git,report,release,grant}=await fixture();
+  const {cwd,root,media,source,git,report,release,grant}=await fixture();
   await save(release,grant);
   await schedule(root,now-1900000);
   const queue=await schedule(root,now);
@@ -206,7 +208,7 @@ test('se recupera de cortes en la copia, compilación, índice, commit y confirm
     if(args[0]===cut) throw Error(cut);
     return result;
   };
-  const send=async()=>deliver(cwd,root,report,await projectBatch(root,media,report,queue),queue,run);
+  const send=async()=>deliver(cwd,root,report,await projectBatch(root,media,report,queue),queue,run,source);
   const batch=await projectBatch(root,media,report,queue);
   const [key]=batch.additions;
   const paths=['public/media/catalog.json',...batch.additions.map(k=>'public/media/'+k)];
@@ -229,4 +231,122 @@ test('se recupera de cortes en la copia, compilación, índice, commit y confirm
   assert.equal(git('rev-list','--count','HEAD'),'2');
   assert.equal(git('status','--porcelain'),'');
   assert.equal((await checkMedia(media)).items.length,2);
+});
+
+test('se rechazan decisiones contradictorias, ambigüedades y fechas inexistentes',async()=>{
+  const {root,media,report,approval,decisions,grant}=await fixture();
+  for (const extra of [{approved:false},{revoked:true},{expiresAt:'2000-01-01T00:00:00Z'}]) {
+    await save(approval,[{...decisions[0],...extra}]);
+    await assert.rejects(projectBatch(root,media,report), /Campos de aprobación/);
+  }
+  for (const expiresAt of ['2099','2099-02-31T12:00:00Z','2099-01-01T13:00:00'])
+    assert.throws(()=>authorize({...grant,expiresAt},grant.approvedSha256,now),{code:'RELEASE_NOT_AUTHORIZED'});
+  authorize({...grant,expiresAt:'2099-01-01T13:00:00Z'},grant.approvedSha256,now);
+});
+
+test('la reserva de compilación exige lecturas recientes del mismo mes y capacidad libre',()=>{
+  const time=Date.parse('2026-03-01T00:10:00Z');
+  const quota={checkedAt:'2026-03-01T00:00:00Z',pagesBuilds:499,workersMinutes:2980};
+  checkQuota(quota,time);
+  for (const bad of [undefined, {...quota,checkedAt:'2026-02-28T23:59:59Z'}, {...quota,checkedAt:'2026-03-01T00:11:00Z'}])
+    assert.throws(()=>checkQuota(bad,time),{code:'STALE_QUOTA'});
+  assert.throws(()=>checkQuota(quota,time+day),{code:'STALE_QUOTA'});
+  for (const extra of [{pagesBuilds:500},{workersMinutes:2981},{pagesBuilds:-1},{workersMinutes:'0'}])
+    assert.throws(()=>checkQuota({...quota,...extra},time),{code:'FREE_BUILD_LIMIT'});
+});
+
+test('el envío se detiene si se revoca el permiso durante la última consulta de Git',async()=>{
+  const {cwd,root,media,source,git,report,release,grant}=await fixture();
+  await save(release,grant);
+  await schedule(root,now-1900000);
+  const queue=await schedule(root,now);
+  let queries=0;
+  const run=(_,cmd,args)=>{
+    if(cmd==='npm') return '';
+    assert.equal(cmd,'git');
+    assert.notEqual(args[0],'push');
+    if(args[0]==='ls-remote'){
+      if(++queries===2) writeFileSync(release,'null');
+      return grant.base+'\trefs/heads/'+branch;
+    }
+    return git(...args);
+  };
+  const batch=await projectBatch(root,media,report);
+  await assert.rejects(deliver(cwd,root,report,batch,queue,run,source),{code:'RELEASE_NOT_AUTHORIZED'});
+  assert.equal(queries,2);
+  assert.equal(await json(join(root,'reports','pages-sent.json'),null),null);
+});
+
+test('antes de enviar código se miden referencias y se rechazan medios en commits intermedios',async()=>{
+  const {cwd,git,grant,media}=await fixture();
+  const local=(...args)=>args[0]==='ls-remote'?grant.base+'\trefs/heads/'+branch:git(...args);
+  const before=softwarePreflight(cwd,local);
+  await writeFile(join(cwd,'example.txt'),'Cambio de software');
+  git('add','example.txt');
+  git('commit','-m','código');
+  assert.ok(softwarePreflight(cwd,local)>before);
+  await save(join(media,'catalog.json'),{version:1,items:[],unexpected:true});
+  git('add','public/media/catalog.json');
+  git('commit','-m','cambio fuera del lote');
+  await save(join(media,'catalog.json'),{version:1,items:[]});
+  git('add','public/media/catalog.json');
+  git('commit','-m','catálogo original');
+  assert.throws(()=>softwarePreflight(cwd,local),{code:'MEDIA_IN_SOFTWARE_PUSH'});
+});
+
+test('los informes de publicación y de Windows no pueden llegar a Pages',async()=>{
+  for (const name of ['pages-candidate.json','pages-transaction.json','blocked.json','windows-task-private.xml','review-private.json']) {
+    const {cwd}=await fixture();
+    await writeFile(join(cwd,'public',name),'{}');
+    await assert.rejects(checkBuild(join(cwd,'public')),{code:'PRIVATE_ASSET'});
+  }
+});
+
+test('el envío de código bloquea formatos de ingesta, informes privados y variables de producción',async()=>{
+  for (const path of ['public/sample.avif','clip.WEBM','original.tiff','clip.m4v','public/review-dummy.json','.env.production']) {
+    const {cwd,git,grant}=await fixture();
+    const local=(...args)=>args[0]==='ls-remote'?grant.base+'\trefs/heads/'+branch:git(...args);
+    await writeFile(join(cwd,path),'fixture');
+    git('add',path);
+    git('commit','-m','archivo inesperado');
+    assert.throws(()=>softwarePreflight(cwd,local),{code:'MEDIA_IN_SOFTWARE_PUSH'});
+  }
+});
+
+test('la entrega revalida el SHA del original tras la compilación',async()=>{
+  const {cwd,root,media,source,git,report,release,grant}=await fixture();
+  await save(release,grant);
+  await schedule(root,now-1900000);
+  const queue=await schedule(root,now);
+  const run=(_,cmd,args)=>{
+    if(cmd==='npm') {
+      writeFileSync(join(source,report.originals[0].path),'fixture modificada');
+      return '';
+    }
+    assert.equal(cmd,'git');
+    assert.notEqual(args[0],'push');
+    if(args[0]==='ls-remote') return grant.base+'\trefs/heads/'+branch;
+    return git(...args);
+  };
+  const batch=await projectBatch(root,media,report);
+  await assert.rejects(deliver(cwd,root,report,batch,queue,run,source),{code:'SOURCE_DIGEST'});
+});
+
+test('sin saldo comprobado para el lote no se copia, compila ni envía',async()=>{
+  const {cwd,root,media,source,git,report,release,grant}=await fixture();
+  const run=(_,cmd,args)=>{
+    assert.equal(cmd,'git');
+    assert.ok(!['push','commit','add'].includes(args[0]));
+    return args[0]==='ls-remote'?grant.base+'\trefs/heads/'+branch:git(...args);
+  };
+  for (const quota of [undefined,{...grant.quota,pagesBuilds:500}]) {
+    await save(release,{...grant,quota});
+    await schedule(root,now-1900000);
+    const queue=await schedule(root,now);
+    const batch=await projectBatch(root,media,report,queue);
+    await assert.rejects(deliver(cwd,root,report,batch,queue,run,source),
+      {code:quota?'FREE_BUILD_LIMIT':'STALE_QUOTA'});
+    assert.equal(git('status','--porcelain'),'');
+    assert.equal((await checkMedia(media)).items.length,0);
+  }
 });

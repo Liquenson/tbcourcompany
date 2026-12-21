@@ -85,6 +85,7 @@ const groups = [
     .thumb > .play{position:absolute;inset:0;margin:auto;z-index:1;background:#08090977}
     .type-tag{position:absolute;left:13px;top:13px;padding:7px 9px;background:#080909b8;color:#f1eee8;font-size:8px;letter-spacing:.16em;text-transform:uppercase;backdrop-filter:blur(8px)}
     .open-item{position:absolute;inset:0;z-index:2;display:block}
+    .open-item:focus-visible{outline:3px solid #fff;outline-offset:-5px;box-shadow:inset 0 0 0 7px #080909}
     .caption{padding:14px 15px 15px;flex-wrap:wrap;display:flex;justify-content:space-between;gap:12px;align-items:center}
     .caption strong{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;overflow-wrap:anywhere}
     .caption span{font-size:8px;color:#c79b7b;letter-spacing:.1em;white-space:nowrap}
@@ -115,6 +116,9 @@ const groups = [
     .stat{min-width:0;overflow-wrap:anywhere}
     @media(max-width:420px){.toolbar-top{flex-wrap:wrap}.toolbar-top .eyebrow{display:none}.brand,.back{letter-spacing:.04em}.top{gap:10px}.hero h1{font-size:16vw}.group-heading h2{font-size:11vw}}
     @media(prefers-reduced-motion:reduce){.grid{scroll-behavior:auto}:global(html){scroll-behavior:auto}.thumb img{transition:none}}
+    :global(html){scroll-padding-top:var(--archive-offset,76px)}
+    @media(max-height:540px){.toolbar{position:static}:global(html){scroll-padding-top:84px}}
+    @media(scripting:none){.toolbar,.pause{display:none}}
   </style>
 </head>
 <body>
@@ -180,7 +184,7 @@ const groups = [
   <footer><span>© {new Date().getFullYear()} TBC OUR COMPANY</span><span>CREATIVE & MULTIMEDIA STUDIO · GRAN CANARIA</span><a href="/#contacto">HABLEMOS ↗</a></footer>
   <dialog id="viewer" aria-label="Vista ampliada del contenido">
     <div class="viewer">
-      <div class="viewer-head"><strong id="viewer-title">Contenido</strong><div class="viewer-actions"><button type="button" id="previous" aria-label="Contenido anterior">←</button><button type="button" id="next" aria-label="Contenido siguiente">→</button><button type="button" id="close" aria-label="Cerrar">✕</button></div></div>
+      <div class="viewer-head"><strong id="viewer-title" aria-live="polite">Contenido</strong><div class="viewer-actions"><button type="button" id="previous" aria-label="Contenido anterior">←</button><button type="button" id="next" aria-label="Contenido siguiente">→</button><button type="button" id="close" aria-label="Cerrar">✕</button></div></div>
       <div class="viewer-stage"><img id="viewer-image" alt="" hidden /><video id="viewer-video" controls playsinline preload="metadata" hidden></video></div>
       <div class="viewer-foot"><span id="viewer-meta"></span><a class="download" id="download" href="#" target="_blank" rel="noopener">Abrir archivo ↗</a></div>
     </div>
@@ -201,6 +205,19 @@ const groups = [
     import { enableVideoSeeking } from '../lib/video';
 
     const previews = observePreviews();
+    // Los filtros pueden ocupar varias líneas al ampliar texto. Reservar solo la parte fija.
+    const toolbar = document.querySelector<HTMLElement>('.toolbar')!;
+    const header = document.querySelector<HTMLElement>('.top')!;
+    const updateOffset = () => {
+      const height = header.offsetHeight + toolbar.offsetHeight;
+      document.documentElement.style.setProperty('--archive-offset', height + 8 + 'px');
+    };
+    updateOffset();
+    if ('ResizeObserver' in window) {
+      const observer = new ResizeObserver(updateOffset);
+      observer.observe(header);
+      observer.observe(toolbar);
+    }
     document.querySelectorAll<HTMLVideoElement>('.video-preview').forEach(previews.observe);
     let cards = Array.from(document.querySelectorAll<HTMLElement>('[data-item]'));
     const archiveGroups = Array.from(document.querySelectorAll<HTMLElement>('[data-group]'));
@@ -371,11 +388,14 @@ const groups = [
       let paused = reducedMotion.matches;
       let visibleTrack = !('IntersectionObserver' in window);
       const pause = track.parentElement!.querySelector<HTMLButtonElement>('[data-pause]')!;
+      const updatePause = () => {
+        pause.textContent = paused ? 'Reanudar carrusel' : 'Pausar carrusel';
+        track.querySelectorAll<HTMLVideoElement>('.video-preview').forEach(video => previews.setPaused(video, paused));
+      };
       const cardsInTrack = () => Array.from(track.querySelectorAll<HTMLElement>('[data-item]:not([hidden])'));
       const stop = () => { if (timer !== undefined) window.clearInterval(timer); timer = undefined; };
       const start = () => {
         stop();
-        pause.textContent = paused ? 'Reanudar carrusel' : 'Pausar carrusel';
         if (paused || !visibleTrack || document.hidden || track.matches(':hover') || track.contains(document.activeElement)) return;
         if (cardsInTrack().length < 2) return;
         timer = window.setInterval(() => {
@@ -400,8 +420,8 @@ const groups = [
       track.addEventListener('touchstart', stop, { passive: true });
       track.addEventListener('touchend', () => window.setTimeout(start, 5000), { passive: true });
       document.addEventListener('visibilitychange', start);
-      reducedMotion.addEventListener('change', () => { paused = reducedMotion.matches; start(); });
-      pause.addEventListener('click', () => { paused = !paused; start(); });
+      reducedMotion.addEventListener('change', () => { paused = reducedMotion.matches; updatePause(); start(); });
+      pause.addEventListener('click', () => { paused = !paused; updatePause(); start(); });
       if ('IntersectionObserver' in window) {
         new IntersectionObserver(([entry]) => {
           visibleTrack = entry.isIntersecting;
@@ -409,6 +429,7 @@ const groups = [
         }).observe(track);
       }
       refreshTracks.push(start);
+      updatePause();
       start();
     });
   </script>
