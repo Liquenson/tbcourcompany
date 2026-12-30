@@ -208,7 +208,7 @@ Se regeneraron en secuencia los informes privados de los agentes 12 y 14–28 co
 
 ## Cierre de despliegue · actualización 2026-12-30
 
-Las notas de checkpoints anteriores que decían que no existía push, PR o publicación describían el estado de ese momento. Después, PR #17, #18 y #19 se integraron sin force push. PR #19 pasó GitHub CI, Cloudflare Pages y Workers Builds; `main` `d6b52f6` pasó CI `52860020743` y Pages deployment `fb007ccf-7009-47f8-9834-7cf3c9924fe1` quedó activo. Esto acredita la web pública, no convierte los agentes de terceros en integraciones activas.
+Las notas de checkpoints anteriores que decían que no existía push, PR o publicación describían el estado de ese momento. Después, PR #17 a #20 se integraron sin force push. PR #20 pasó GitHub CI, Cloudflare Pages y Workers Builds; `main` `2a9981a` pasó CI `52862269435` y Pages deployment `484de8a2-9e68-4b12-acec-b2e15e507422` quedó activo. Esto acredita la web pública, no convierte los agentes de terceros en integraciones activas.
 
 Los 32 agentes conservan **23 capacidades locales verificadas y 9 parciales/bloqueadas** por modelos, credenciales, aprobaciones o datos externos ausentes. Las redes no publican, monetización no cobra, Visual AI avanzado no dispone de modelo autorizado, y los derechos de cada obra siguen pendientes. El catálogo permanece vacío. TBC Control Center, supervisor, timer y acceso tailnet fueron verificados activos al cierre.
 

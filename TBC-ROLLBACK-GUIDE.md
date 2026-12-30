@@ -2,7 +2,7 @@
 
 ## Web pública Pages
 
-Último despliegue verificado al 30-12-2026: SHA `d6b52f6f4c70a95ffa41027a0081b6efecc75903`, deployment `fb007ccf-7009-47f8-9834-7cf3c9924fe1`, CI run `52860020743`. PR #19 y sus checks también pasaron.
+Último despliegue verificado al 30-12-2026: SHA `2a9981a45a842c78ff141145918515510760c70a`, deployment `484de8a2-9e68-4b12-acec-b2e15e507422`, CI run `52862269435`. PR #20 y sus checks también pasaron.
 
 1. Consultar el deployment actual y escoger el último deployment Pages con estado success, SHA y build conocidos.
 2. Verificar que la versión elegida conserva el catálogo vacío y no contiene `/galeria/` ni medios pendientes de derechos.
