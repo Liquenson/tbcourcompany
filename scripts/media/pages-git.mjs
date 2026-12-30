@@ -42,22 +42,25 @@ export function history(cwd, git, bytes, tips = []) {
 }
 
 function repository(git) {
-  check(git('branch','--show-current') === branch && git('remote','get-url','--all','origin') === origin &&
+  const current=git('branch','--show-current');
+  check([branch,'tbc-plug-and-publish'].includes(current) && git('remote','get-url','--all','origin') === origin &&
     git('remote','get-url','--push','--all','origin') === origin, 'WRONG_REPOSITORY');
+  return current;
 }
 
-function remoteRefs(git) {
+function remoteRefs(git, targetBranch=branch) {
   const rows = git('ls-remote','--refs','--heads','--tags','origin').split('\n').map(row=>row.split('\t'));
-  const base = rows.find(([,name])=>name===ref)?.[0];
+  const base = rows.find(([,name])=>name==='refs/heads/'+targetBranch)?.[0];
   check(base && rows.every(([id])=>/^[a-f0-9]{40}$/.test(id)), 'REMOTE_MOVED');
   return { base, tips:[...new Set(rows.map(([id])=>id))] };
 }
 
 // Un envío de código tampoco debe transportar medios en commits intermedios.
 export function softwarePreflight(cwd, git) {
-  repository(git);
+  const currentBranch=repository(git);
   check(!git('status','--porcelain','--untracked-files=all'), 'DIRTY_WORKTREE');
-  const { base, tips } = remoteRefs(git);
+  const releaseBase=currentBranch==='tbc-plug-and-publish'?'main':branch;
+  const { base, tips } = remoteRefs(git,releaseBase);
   const bytes = history(cwd,git,0,tips);
   const range = base + '..HEAD';
   check(git('merge-base',base,'HEAD') === base, 'REMOTE_MOVED');
