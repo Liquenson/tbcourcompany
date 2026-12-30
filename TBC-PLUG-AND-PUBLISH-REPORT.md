@@ -121,3 +121,9 @@ El rótulo blanco semitransparente con sombra se coloca abajo a la derecha, con 
 ## Actualización posterior · TBC Agent Center
 
 El [informe de Agent Center](TBC-AGENT-CENTER-REPORT.md) actualiza el estado de los seis fallos de Pages, el compilador WASI, los controles de operador y el temporizador. Las mediciones y limitaciones anteriores corresponden a sus fases originales. La biblioteca y Copyright Center siguen siendo de solo lectura.
+
+## Cierre de publicación · 2026-12-30
+
+Los checkpoints de esta sección se escribieron antes de la integración a producción. Después se completaron PR #17, #18 y #19: el sitio nuevo está activo en `tbcourcompany.com`; `main` `d6b52f6` pasó CI `52860020743`; Cloudflare Pages deployment `fb007ccf-7009-47f8-9834-7cf3c9924fe1` está activo. El saneamiento quitó los 107 despliegues/aliases que servían copias heredadas; sus URLs dieron 404 y 78 rutas de medios en apex/`www` dan 410/no-store.
+
+La validación local final pasó `npm run orchestrate` en cinco fases, 67 tests, el browser suite, Astro check y el build seguro. El catálogo de la web continúa vacío por ausencia de aprobaciones por SHA. Coste adicional 0 €. La prueba en iPhone físico sigue sin ejecutar.

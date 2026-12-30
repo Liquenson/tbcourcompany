@@ -19,8 +19,8 @@ El Agente 28 (Monetization) evaluó 25 activos, encontró cero ofertas elegibles
 ## Verificaciones
 
 - `TBC-AGENT-CENTER-REPORT.md`: agente 28 concluyó “0 ofertas · 25 activos evaluados · cobros deshabilitados”; 16–24 sin piezas elegibles y sin envío.
-- `npm test` en el corte previo a la fase actual: 61/61 correctas, incluidos gates DAM, Copyright, canal, estado público y no publicación por defecto.
-- Las nuevas rutas web declaran el catálogo vacío mientras no haya piezas autorizadas. La compilación integrada y la comprobación final de dist están pendientes.
+- En la validación final local `npm test`: 67/67; `npm run check`: 0 errores/avisos; `npm run build`: 30 archivos, 506.524 bytes, 0 medios añadidos.
+- El sitio público está desplegado en `https://tbcourcompany.com/` y `https://www.tbcourcompany.com/`; el catálogo público sigue vacío. `main` `d6b52f6` pasó CI `52860020743`; Pages deployment `fb007ccf-7009-47f8-9834-7cf3c9924fe1` está activo.
 
 ## Tareas pendientes
 

@@ -58,6 +58,7 @@ test('staging público excluye galería heredada y bloquea un catálogo no autor
   for (const [name, content] of [['favicon.svg','<svg/>'], ['robots.txt','User-agent: *'],
     ['_headers','X-Content-Type-Options: nosniff'],
     ['_routes.json','{"version":1,"include":["/galeria","/galeria/*"],"exclude":[]}\n'],
+    ['tbc-design-system.css',':root{color-scheme:dark}\n'],
     ['images/tbc-logo.svg','<svg/>']])
     await writeFile(join(source, name), content);
   await writeFile(join(source, 'galeria/unapproved.jpg'), Buffer.alloc(300));
@@ -88,6 +89,7 @@ test('el staging solo admite medios cuyo catálogo coincide con una autorizació
   await mkdir(join(source, 'media/objects'), { recursive:true });
   for (const [name, content] of [['favicon.svg','<svg/>'], ['robots.txt','User-agent: *'],
     ['_routes.json','{"version":1,"include":["/galeria","/galeria/*"],"exclude":[]}\n'],
+    ['tbc-design-system.css',':root{color-scheme:dark}\n'],
     ['images/tbc-logo.svg','<svg/>']]) await writeFile(join(source, name), content);
   const bytes = await sharp({ create:{ width:24,height:40,channels:3,background:'gold' } }).webp().toBuffer();
   const id = sha(bytes);
