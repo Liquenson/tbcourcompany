@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { classify, ingest, publicationPlan } from '../scripts/dam/catalog.mjs';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+test('classifies supported extensions',()=>{for(const [file,type] of [['a.JPG','photo'],['a.mov','video'],['a.wav','audio'],['a.svg','design'],['a.exe','unknown']])assert.equal(classify(file),type)});
+test('ingestion defaults to private and unapproved',async()=>{const dir=await mkdtemp(join(tmpdir(),'tbc-dam-'));try{const file=join(dir,'a.jpg');await writeFile(file,'test fixture');const a=await ingest(file);assert.equal(a.visibility,'private');assert.equal(a.status,'pending-review');assert.equal(a.rights,null);assert.equal(publicationPlan([a],'web')[0].allowed,false)}finally{await rm(dir,{recursive:true,force:true})}});
+const sha256='a'.repeat(64);
+const asset={id:'TBC-'+sha256,sha256,type:'photo',status:'approved',visibility:'public',rights:{sha256,author:'test',reviewer:'test',evidenceId:'test',decision:'approved',channels:['web'],commercial:true,audio:'not-applicable',imageRights:'cleared',thirdPartyAssets:'cleared',expiresAt:null}};
+test('approved asset is eligible only on approved channel',()=>{assert.equal(publicationPlan([asset],'web')[0].allowed,true);assert.equal(publicationPlan([asset],'youtube')[0].allowed,false)});
+test('duplicates, private assets and mismatched rights are blocked',()=>{assert.ok(publicationPlan([asset,asset],'web').every(x=>!x.allowed));assert.equal(publicationPlan([{...asset,visibility:'private'}],'web')[0].allowed,false);assert.equal(publicationPlan([{...asset,rights:{...asset.rights,sha256:'b'.repeat(64)}}],'web')[0].allowed,false)});
