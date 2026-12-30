@@ -16,6 +16,10 @@ import { approved } from '../scripts/media/approval.mjs';
 
 const origin = 'http://127.0.0.1:4891';
 const scratch = await mkdtemp(join(tmpdir(), 'tbc-live-'));
+const watchdog = setTimeout(() => {
+  console.error('Timeout de integración: live-catalog superó 120 segundos.');
+  process.exit(1);
+}, 120_000);
 const source = join(scratch, 'source');
 const gallery = join(scratch, 'legacy');
 const state = join(scratch, 'state');
@@ -56,6 +60,7 @@ const before = await snapshot();
 await fixture(0, 480, 960, '#397455');
 const first = await scan(source, gallery);
 assert.deepEqual(await sync(source, state, first), { prepared: 1, reused: 0 });
+console.log('Fixture inicial sincronizado.');
 const prepared = () => json(join(state, 'prepared.json'));
 const decision = ({id,src,thumb}, title) => ({id,src,thumb,title});
 const decisions = [decision((await prepared()).items[0], 'Prueba inicial')];
@@ -96,6 +101,7 @@ try {
     await page.waitForSelector('[data-media-id]', { state: 'attached' });
     assert.equal(await page.locator('[data-media-id]').count(), 1);
   }
+  console.log('Portada y archivo con primera pieza listos.');
 
   await fixture(1, 960, 480, '#29709d');
   const second = await scan(source, gallery, first);
@@ -104,11 +110,13 @@ try {
   const added = next.items.find(item => item.id !== decisions[0].id);
   const pending = await project(next, decisions, second);
   assert.deepEqual(pending, store);
-  assert.equal((await fetch(origin + '/' + added.src)).status, 404);
-  assert.equal((await fetch(origin + '/prepared.json')).status, 404);
+  const fetchOptions = { signal: AbortSignal.timeout(10_000) };
+  assert.equal((await fetch(origin + '/' + added.src, fetchOptions)).status, 404);
+  assert.equal((await fetch(origin + '/prepared.json', fetchOptions)).status, 404);
   decisions.push(decision(added, 'Alta incremental'));
   store = await project(next, decisions, second);
   const newItem = store.items[1];
+  console.log('Alta incremental lista; comprobando navegadores abiertos.');
 
   // Simular el apagado del equipo de ingesta retirando las rutas temporales.
   await rename(scratch, scratch + '-disconnected');
@@ -153,6 +161,7 @@ try {
   console.log('Alta aprobada en portada y archivo, 1 derivado reutilizado, fuente desconectada, caída del almacén y src/dist intactos.');
 } finally {
   await browser?.close();
-  if (bucket.listening) bucket.close();
+  if (bucket.listening) await new Promise(resolve => bucket.close(resolve));
   await site.stop();
+  clearTimeout(watchdog);
 }
