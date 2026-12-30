@@ -25,6 +25,7 @@ async function fixture() {
   await init(root);
   await mkdir(media,{recursive:true});
   await save(join(media,'catalog.json'), { version:1,items:[] });
+  await writeFile(join(cwd,'public/_routes.json'), '{"version":1,"include":["/galeria","/galeria/*"],"exclude":[]}\n');
   for (const [a,b] of groups) {
     await mkdir(join(source,a), { recursive:true });
     await mkdir(join(gallery,b), { recursive:true });
@@ -36,7 +37,7 @@ async function fixture() {
   git('config','user.email','fixture@example.invalid');
   git('config','commit.gpgsign','false');
   git('remote','add','origin',origin);
-  git('add','.gitignore','public/media/catalog.json');
+  git('add','.gitignore','public/media/catalog.json','public/_routes.json');
   git('commit','-m','base');
   const base = git('rev-parse','HEAD');
   for (const [name,color] of [['a','red'],['b','blue']]) {

@@ -101,7 +101,7 @@ export async function preparePublic(source = 'public', target = safePublicDir) {
   const sourceMedia = join(root, 'media');
   const catalog = await checkMedia(sourceMedia);
   requireCatalogApproval(catalog, await hash(join(sourceMedia, 'catalog.json')));
-  for (const name of ['favicon.svg', 'robots.txt', '_headers', 'images/tbc-logo.svg']) {
+  for (const name of ['favicon.svg', 'robots.txt', '_headers', '_routes.json', 'images/tbc-logo.svg']) {
     const from = safePath(root, name);
     try { await lstat(from); } catch (error) { if (error.code === 'ENOENT' && name === '_headers') continue; throw error; }
     check(await realpath(from) === from && (await lstat(from)).isFile(), 'PUBLIC_ASSET');
@@ -141,6 +141,10 @@ export async function preparePublic(source = 'public', target = safePublicDir) {
 
 export async function checkBuild(root) {
   check(await realpath(root) === resolve(root), 'MEDIA_PATH');
+  const routes = await json(join(root, '_routes.json'));
+  check(routes.version === 1 && Array.isArray(routes.include) &&
+    routes.include.length === 2 && routes.include.includes('/galeria') && routes.include.includes('/galeria/*') &&
+    Array.isArray(routes.exclude) && routes.exclude.length === 0, 'FUNCTION_ROUTES');
   const result = { files:0, largest:0, bytes:0 };
   async function walk(path) {
     for (const entry of await readdir(path, { withFileTypes:true })) {
@@ -150,7 +154,8 @@ export async function checkBuild(root) {
         await walk(file);
       } else {
         const catalog = file === join(root,'media','catalog.json');
-        check(entry.isFile() && (catalog || !/^(?:\.env(?:\.|$)|windows-task.*\.xml$|.*\.(?:json|pem|key|pfx|tmp|arw|log)$)/i.test(entry.name)), 'PRIVATE_ASSET');
+        const routes = file === join(root,'_routes.json');
+        check(entry.isFile() && (catalog || routes || !/^(?:\.env(?:\.|$)|windows-task.*\.xml$|.*\.(?:json|pem|key|pfx|tmp|arw|log)$)/i.test(entry.name)), 'PRIVATE_ASSET');
         const { size } = await lstat(file);
         check(size <= maxBytes && ++result.files <= maxFiles, 'PAGES_ASSET_LIMIT');
         result.bytes += size;
