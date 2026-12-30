@@ -1,84 +1,95 @@
 {
-  "schemaVersion": 1,
-  "updatedAt": "2026-12-30T21:49:00Z",
+  "schemaVersion": 2,
+  "updatedAt": "2026-12-30T23:10:00Z",
   "repository": "Liquenson/tbcourcompany",
   "workingBranch": "tbc-plug-and-publish",
-  "startingCommit": "4be90c80375f6c87e9e56654911697263ac6a7c0",
-  "productionMainObserved": "3616951dde4d5c79677bdf40a688f1097f05085e",
-  "phase": "local-validated-remote-deployment-blocked",
-  "checkpoint": "Implementation commit 3845475 and non-forced local merge a7b17fd are validated. The merge has 3616951 as second parent; remote main remains unchanged. Panel and supervisor restarted after unit backups, no originals changed. No push or deployment has occurred; production remains on the provisional page.",
-  "localCommits": [
-    "3845475d0a76da6d10cf72b4d8194c3099918f97",
-    "a7b17fd2e66717e243108f4f8111b6569edcdd28"
-  ],
+  "workingTreeAtCheckpoint": "reports-and-edge-worker-test-updated; commit pending",
+  "production": {
+    "mainSha": "1f4fb8724a1267396daf367c7ef17e7cbdb45d17",
+    "pagesDeploymentId": "984d274e-1cb7-4c4f-aba2-582717d5174b",
+    "pagesSourceSha": "1f4fb87",
+    "ciRun": "52857742411",
+    "ciStatus": "success",
+    "rootUrl": "https://tbcourcompany.com/",
+    "alternateUrl": "https://www.tbcourcompany.com/",
+    "websiteStatus": "new site live; catalog empty pending per-work approval"
+  },
+  "legacyExposure": {
+    "previouslyExposedDeployments": 107,
+    "oldNonLatestDeploymentsRemoved": 86,
+    "latestPreviewAliasesRemoved": 21,
+    "postCleanupUrlsReturning404": 107,
+    "edgeWorker": "tbc-legacy-gallery-block",
+    "edgeWorkerVersion": "182a5bee-1c1a-48a3-babb-b3d67f06930b",
+    "apexAndWwwGaleriStatus": "410 no-store"
+  },
+  "pagesSettings": {
+    "productionBranch": "main",
+    "previewSetting": "custom",
+    "allowedPreviewBranches": ["tbc-plug-and-publish"],
+    "failOpenPreview": false,
+    "failOpenProduction": false
+  },
+  "phase": "production-live-legacy-exposure-contained-final-source-pr-pending",
   "completed": [
-    "Recovered local diary and project checkpoints; recorded this continuation and each material phase",
-    "Implemented safe public staging and verified the static artifact excludes inherited gallery media and unapproved catalog items",
-    "Built 13 static route outputs / 29 artifact files, 487651 bytes, with zero media additions",
-    "Browser suite passed with synthetic fixtures, empty states, catalog load/increment/disconnect, accessibility and reduced-motion behavior",
-    "npm test passed 64/64",
-    "npm run check passed with 0 errors, 0 warnings and 0 hints",
-    "npm audit reported 0 vulnerabilities",
-    "npm run orchestrate passed all five checks: local history, npm audit, Astro check, unit tests and Chromium/browser checks",
-    "Media Management Python integration passed 6/6 using temporary copies only",
-    "Private media verifier passed SQLite integrity, backups and derivative checks",
-    "Management HTTP test passed roles, CSRF, Origin, lock contention denial, selection and mobile layout",
-    "Agent Center controls passed Desktop Chrome and iPhone 13 emulation in portrait/landscape; WebKitGTK Ubuntu passed",
-    "Live Control Center smoke check passed over loopback HTTP and private Tailscale HTTPS; agent Security task completed",
-    "Regenerated and verified 16 private editorial/rights/channel/business reports; 25 works remain ineligible, no external sends or payments",
-    "Persistent queue reports 32 agent records, 154 completed tasks and zero queued/running tasks",
-    "Backed up systemd user unit files/override with mode 0600 before restarts; panel and supervisor active, enabled, NRestarts=0",
-    "Tailscale Serve remains tailnet-only; Funnel not enabled",
-    "Integrated current origin/main 3616951 locally via merge commit a7b17fd; 0 commits behind and 44 ahead at time of verification",
-    "Repeated full npm run orchestrate after merge: all five checks passed, 64 tests, no build media",
-    "Directly rehashed and checked size of all 25 originals: 25/25 match, 3201216764 bytes"
+    "Merged PR #17 and PR #18 to main without force pushes; retained historical commit 3616951",
+    "PR #17 CI 52852922136 passed; PR #18 production CI 52857742411 passed",
+    "Cloudflare Pages project, production branch, build command and production deployment verified",
+    "New public site is live at apex and www; catalog has no unapproved media",
+    "Added and deployed an edge Worker that returns 410/no-store for all legacy /galeria routes on apex and www",
+    "Audited 107 Pages deployments exposing inherited gallery copies; removed 86 old deployments and 21 active preview aliases",
+    "HEAD-verified 404 for all 107 affected deployment URLs after cleanup",
+    "Restricted future Pages preview builds to tbc-plug-and-publish while preserving main production deployments",
+    "Re-tested cached legacy asset URL; it returns 410/no-store instead of the earlier cached 200",
+    "Original media integrity previously verified 25/25 hashes, 3201216764 bytes; no operation modified originals",
+    "Private Control Center, supervisor, timer and Tailscale Serve previously verified active; Funnel remains disabled",
+    "Local final orchestration passed five checks, 67 tests, browser suite, Astro check and safe static build"
+  ],
+  "pending": [
+    "Commit the Worker source, regression test and refreshed reports on tbc-plug-and-publish",
+    "Push the branch, open PR to main, wait for full CI and merge only if green",
+    "Verify the resulting production Pages deployment SHA and re-run public route/legacy exposure checks",
+    "Physical iPhone Safari verification unavailable in this environment",
+    "Individual rights/editorial approvals remain absent; public media catalog must remain empty",
+    "External social credentials and payment approvals absent; no real posting or charging"
   ],
   "tests": {
-    "npmTest": { "status": "passed", "passed": 64, "failed": 0 },
-    "astroCheck": { "status": "passed", "errors": 0, "warnings": 0, "hints": 0 },
-    "npmAudit": { "status": "passed", "vulnerabilities": 0 },
-    "orchestrate": { "status": "passed after local main merge", "checks": 5, "failed": 0, "historyBytes": 741992222, "historyLimitBytes": 900000000 },
-    "browser": { "status": "passed", "engine": "Chromium", "fixtureMedia": "synthetic temporary only", "publicArtifactMedia": 0 },
-    "mediaManagementTemporary": { "status": "passed", "passed": 6, "failed": 0 },
-    "managementHttp": { "status": "passed", "auth": "operator write / tbc read-only", "csrfOrigin": "rejected when invalid", "sqliteLockDenial": 403 },
-    "agentCenter": { "status": "passed", "desktopChrome": true, "iPhone13EmulationPortrait": true, "iPhone13EmulationLandscape": true, "authorizedControlTest": true },
-    "webkitGtkUbuntu": { "status": "passed", "width": 390 },
-    "livePrivateServe": { "status": "passed", "loopbackHttp": true, "tailscaleHttps": true },
-    "originalIntegrity": { "status": "passed", "checked": 25, "bytes": 3201216764 },
-    "physicalIPhoneSafari": { "status": "unavailable" },
-    "productionPagesVerification": { "status": "blocked", "reason": "Cloudflare account/project/quota/deployment SHA credentials unavailable" }
+    "orchestrate": {"status": "passed", "phases": 5, "failures": 0, "historyBytes": 742144466, "historyLimitBytes": 900000000},
+    "unit": {"status": "passed", "passed": 67, "failed": 0},
+    "astroCheck": {"status": "passed", "errors": 0, "warnings": 0, "hints": 0},
+    "build": {"status": "passed", "files": 30, "bytes": 487728, "addedMedia": 0},
+    "npmAuditOmitDev": {"status": "passed", "vulnerabilities": 0},
+    "legacyWorkerDryRun": {"status": "passed", "bundleBytes": 0},
+    "legacyWorkerRuntime": {"status": "passed", "statusCode": 410, "cacheControl": "no-store, max-age=0"},
+    "legacyDeploymentURLs": {"status": "passed", "checked": 107, "http404": 107},
+    "productionLegacyPath": {"status": "passed", "apex": 410, "www": 410, "cacheControl": "no-store"},
+    "originalIntegrity": {"status": "passed in prior phase", "checked": 25, "bytes": 3201216764},
+    "physicalIPhoneSafari": {"status": "unavailable"}
+  },
+  "agents": {
+    "registered": 32,
+    "verifiedLocalTasks": 23,
+    "externallyBlockedOrPartial": 9,
+    "details": "See TBC-AGENT-CENTER-REPORT.md; no external social publishing, advanced visual model, or real monetization is claimed active"
   },
   "services": {
-    "tbcControlCenter": "active/enabled; restarted after backup and verified over loopback/Tailscale",
-    "tbcAgents": "active/enabled; restarted after backup; watchdog 40s; CPUQuota 180%; MemoryHigh 2500M; MemoryMax 3G; TasksMax 96; NRestarts 0",
+    "tbcControlCenter": "active/enabled; previous live loopback and tailnet HTTPS checks passed",
+    "tbcAgents": "active/enabled; resource limits/watchdog retained",
     "tbcPlugTimer": "active/enabled; 15-minute schedule retained",
     "linger": "enabled",
     "tailscaleServe": "tailnet-only",
-    "funnel": "not enabled",
-    "pendingAgentTasks": 0
+    "funnel": "not enabled"
   },
-  "blockers": [
-    "Cloudflare Pages project, production branch, free quota and deployment SHA are not verifiable from this environment",
-    "GitHub Actions for main SHA 3616951 is queued; no CI result exists for the local candidate SHA",
-    "The public site still serves the provisional page; an earlier exact legacy gallery asset probe returned HTTP 200, so production media exposure is not declared resolved",
-    "No work has per-SHA rights and editorial approval; public catalog must remain empty",
-    "No physical iPhone/Safari device is available for testing",
-    "No remote branch or PR was created; no push or Cloudflare deployment has occurred"
-  ],
-  "resourceCost": {
+  "resources": {
     "additionalEuros": 0,
     "externalPayments": false,
-    "publishedMedia": false,
-    "externalPosts": false,
-    "freeDiskBytesObserved": 328720396288,
-    "availableRamBytesObserved": 6429749248,
-    "freeSwapBytesObserved": 908660736,
-    "privatePlugBytesObserved": 94296781,
-    "privateAgentStateBytesObserved": 12639288
+    "socialPosts": false,
+    "publishedUnapprovedMedia": false
   },
-  "nextActions": [
-    "After the final local report commit, run diary inventario and encrypted backup; verify clean working tree",
-    "Keep push/PR/deployment blocked until read-only Cloudflare Pages project, branch, quota and allowlist build are verified",
-    "Recheck CI for main 3616951 and current public routes before any future production change; preserve main unless rights and Pages blockers are resolved"
-  ]
+  "recovery": {
+    "privateCloudflareBackup": ".tbc-media/production-backups/pages-project-settings-20261230.json (0600)",
+    "privateDeploymentAudit": ".tbc-media/production-backups/pages-legacy-deployments-20261230.json (0600)",
+    "publicRollbackGuide": "TBC-ROLLBACK-GUIDE.md"
+  },
+  "nextAction": "Commit, PR/CI, merge, then verify the final production deployment and routes; do not claim final completion before those checks."
 }

@@ -1,25 +1,27 @@
-# TBC Our Company — recuperación y rollback
+# TBC Our Company · recuperación y rollback
 
-Esta guía separa recuperación local y recuperación pública. En la revisión del 30 de diciembre de 2026 no se ejecutó un rollback ni se modificó producción. Se respaldaron las unidades de usuario antes de reiniciar Control Center y supervisor para cargar la implementación local; ambos servicios pasaron sus comprobaciones posteriores.
+## Web pública Pages
 
-## Web pública
+Último despliegue verificado al 30-12-2026: SHA `1f4fb8724a1267396daf367c7ef17e7cbdb45d17`, deployment `984d274e-1cb7-4c4f-aba2-582717d5174b`, CI run `52857742411`.
 
-1. Identificar el SHA desplegado y el último SHA que pasó CI. En el estado auditado, `main` estaba en `3616951dde4d5c79677bdf40a688f1097f05085e`; su ejecución de CI seguía en cola. No se calificó como release validado.
-2. Revisar el historial de despliegues de Cloudflare Pages para `tbcourcompany` y comprobar el dominio, SHA/ref y estado. Esa consola/API no fue accesible en la auditoría.
-3. Si Pages ofrece restauración del despliegue previo, seleccionar el último despliegue cuya URL, SHA y checks se hayan verificado. Confirmar que el rollback conserva el contenido autorizado y no incorpora obras sin derechos.
-4. Si el proveedor no permite restaurarlo, revertir el cambio en una rama nueva mediante un commit de reversión revisado, ejecutar CI y publicar solo después de comprobar el SHA. No mover refs a la fuerza ni borrar historial.
-5. Validar `https://tbcourcompany.com/`, `https://www.tbcourcompany.com/`, rutas, assets, cabeceras y formularios después de recuperar. Guardar evidencia de los códigos HTTP y del SHA del build.
+1. Consultar el deployment actual y escoger el último deployment Pages con estado success, SHA y build conocidos.
+2. Verificar que la versión elegida conserva el catálogo vacío y no contiene `/galeria/` ni medios pendientes de derechos.
+3. En Cloudflare Pages, restaurar/promover el deployment anterior validado por el mecanismo del proyecto. No reescribir `main` ni borrar historial.
+4. Verificar apex y `www`: raíz 200, rutas públicas funcionales, `/galeria/` 410/no-store y una URL antigua 404/410. Confirmar título, catalog vacío y CI.
+5. Si el deployment no se puede restaurar, abrir una rama de reversión, revertir el commit con un cambio explícito y no forzado, ejecutar CI completo y publicar tras revisión.
+
+### Worker de borde para rutas heredadas
+
+La respuesta 410 también está desplegada en el Worker `tbc-legacy-gallery-block` (`182a5bee-1c1a-48a3-babb-b3d67f06930b`). No retirar sus dos rutas (`tbcourcompany.com/galeria*`, `www.tbcourcompany.com/galeria*`) durante rollback de Pages: ese Worker evita que cachés antiguas entreguen archivos. Fuente: `workers/legacy-gallery-block/`. Para una recuperación de este Worker, inspeccionar configuración, desplegar una versión conocida y volver a comprobar 410 desde ambos dominios.
 
 ## Control Center y servicios de usuario
 
-En el cierre, `tbc-control-center.service`, `tbc-agents.service` y `tbc-plug.timer` estaban activos y habilitados. Tailscale Serve reportó acceso tailnet-only al proxy local. Las copias de las unidades y override, con modo 0600, están en el estado privado local; no se modificaron sus archivos de definición.
+- Confirmar unidades `tbc-control-center.service`, `tbc-agents.service` y `tbc-plug.timer` antes y después; Tailscale Serve debe seguir tailnet-only y Funnel apagado.
+- Las copias de unidades/override y SQLite se guardan bajo el estado privado local con modo 0600. No subirlos al repo.
+- Si se requiere restaurar SQLite, detener solo las unidades TBC afectadas, copiar el backup a un archivo nuevo, verificar `PRAGMA integrity_check`, cotejar SHA/metadata y arrancar en orden. No sobrescribir una DB activa ni borrar tareas.
+- Mantener fuera de Git originales, papelera, catálogo privado, approvals y credenciales.
+- Confirmar login `operator`, lectura `tbc`, CSRF y acceso desde loopback/Tailscale después de recuperar. Una respuesta 403 a la ruta privada sin sesión es esperada.
 
-- Consultar estado y logs con `systemctl --user status` y `journalctl --user -u <unidad>`; filtrar datos privados antes de compartirlos.
-- Antes de sustituir código, respaldar las unidades, la cola y el catálogo privados. Para esta activación se guardaron las unidades/override y copias SQLite verificadas antes del reinicio.
-- Detener solo la unidad TBC afectada durante una intervención, con `systemctl --user stop <unidad>`, y arrancarla tras validar configuración y permisos.
-- No restaurar un catálogo antiguo encima de uno más reciente sin conciliar tareas/operaciones registradas. Mantener fuera del repositorio originales, papelera, SQLite y credenciales.
-- Verificar el acceso autenticado del panel desde Ubuntu y Tailscale después de la recuperación; una respuesta 403 a la ruta base sin credenciales es esperable y no demuestra una caída.
+## Originales y derechos
 
-## Límites
-
-No se verificó acceso administrativo a Cloudflare Pages ni un punto de rollback accesible. Los pasos de consola son un procedimiento, no una operación ya probada. La copia pública del sitio seguía sirviendo la portada provisional al momento de la revisión.
+Las pruebas e integraciones de publicación nunca autorizan obras individualmente. Antes de cualquier rollback comprobar que ningún derivado privado se sirva públicamente y que los 25 originales sigan con los hashes esperados. Publicar solo después de autorización editorial/legal por SHA-256.
