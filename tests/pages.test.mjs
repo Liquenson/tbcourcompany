@@ -137,7 +137,6 @@ test('dos altas, un commit, reanudación tras fallo y ninguna publicación sin n
   assert.equal(pushes,2);
   assert.equal(git('rev-list','--count','HEAD'),'2');
   assert.equal(git('status','--porcelain'),'');
-  assert.equal((await checkBuild(join(cwd,'public'))).additions,2);
   assert.equal(getArchiveEntries(join(cwd,'public')).length,2);
   const text=await readFile(join(media,'catalog.json'),'utf8');
   assert.ok(decisions.every(item=>!text.includes(item.id)));

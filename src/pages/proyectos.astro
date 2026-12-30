@@ -124,7 +124,8 @@ const groups = [
 <body>
   <header class="top">
     <a class="brand" href="/" aria-label="TBC Our Company, inicio"><img src="/images/tbc-logo.svg" alt="" /><span>TBC OUR COMPANY</span></a>
-    <a class="back" href="/">← Volver al estudio</a>
+    <nav class="site-nav" aria-label="Navegación principal"><a href="/about/">About</a><a href="/autor/cheo-smoke/">Cheo Smoke</a><a href="/colecciones/">Colecciones</a><a href="/catalogo/">Catálogo</a><a href="/copyright/">Copyright</a><a href="/licencias/">Licencias</a><a href="/colaboraciones/">Colaboraciones</a><a href="/contacto/">Contacto</a></nav>
+    <a class="back" href="/">← TBC Our Company</a>
   </header>
   <main>
     <section class="hero">
@@ -163,7 +164,7 @@ const groups = [
           </div>
           <div class="grid">
             {group.items.map((item, index) => (
-              <article class:list={['item', item.orientation === 'horizontal' && 'item--horizontal']} data-item data-type={item.type} data-orientation={item.orientation} data-search={item.title.toLocaleLowerCase('es-ES')} data-src={item.src} data-replaces={item.replaces} data-title={item.title} data-kind={item.type} data-index={index}>
+              <article class:list={['item', item.orientation === 'horizontal' && 'item--horizontal']} data-item data-type={item.type} data-orientation={item.orientation} data-search={item.title.toLocaleLowerCase('es-ES')} data-src={item.src} data-title={item.title} data-kind={item.type} data-index={index}>
                 <div class="thumb">
                   {item.type === 'photo'
                     ? <img src={item.thumb ?? '/miniaturas/' + item.slug + '.webp'} alt={item.title} loading="lazy" decoding="async" />
@@ -177,9 +178,9 @@ const groups = [
           </div>
         </section>
       ))}
-      <p class="empty" id="empty">No encontramos contenido con esos filtros. Prueba otra búsqueda o categoría.</p>
+      <p class:list={['empty', !media.length && 'is-visible']} id="empty">No hay obras con derechos y aprobación editorial verificados para mostrar por ahora. Las nuevas piezas aparecerán aquí cuando se autoricen por SHA-256.</p>
     </section>
-    <aside class="archive-note"><strong>El archivo crece con nosotros.</strong> Explora nuestras fotografías y vídeos más recientes por formato o busca una pieza por su nombre.</aside>
+    <aside class="archive-note"><strong>Visual Archive · TBC Our Company.</strong> Solo se incorporan obras con derechos verificables y aprobación editorial para su publicación web.</aside>
   </main>
   <footer><span>© {new Date().getFullYear()} TBC OUR COMPANY</span><span>CREATIVE & MULTIMEDIA STUDIO · GRAN CANARIA</span><a href="/#contacto">HABLEMOS ↗</a></footer>
   <dialog id="viewer" aria-label="Vista ampliada del contenido">
@@ -435,3 +436,27 @@ const groups = [
   </script>
 </body>
 </html>
+
+<style is="global">
+  @font-face{font-family:'DM Sans Variable';font-style:normal;font-weight:100 1000;font-display:swap;src:url('/fonts/dm-sans.woff2') format('woff2')}
+  @font-face{font-family:'Cormorant Garamond Variable';font-style:normal;font-weight:300 700;font-display:swap;src:url('/fonts/cormorant-garamond.woff2') format('woff2')}
+  @font-face{font-family:'Cormorant Garamond Variable';font-style:italic;font-weight:300 700;font-display:swap;src:url('/fonts/cormorant-garamond-italic.woff2') format('woff2')}
+  :root {
+    color-scheme:dark; --tbc-black:#080808; --tbc-gold:#c9aa8b; --tbc-copper:#c79b7b;
+    --tbc-ivory:#eee9e1; --tbc-cream:#f1eee8; --tbc-surface:#171411;
+    --tbc-black-warm:#0b0a09; --tbc-muted:#aeb8c4;
+    --tbc-font-display:'Cormorant Garamond Variable',Georgia,serif;
+    --tbc-font-body:'DM Sans Variable',Arial,sans-serif;
+  }
+  html,body { background:var(--tbc-black)!important;color:var(--tbc-ivory)!important; }
+  body,button,input { font-family:var(--tbc-font-body)!important; }
+  h1,h2,h3 { font-family:var(--tbc-font-display)!important; }
+  h1 em,h2 em,h3 em { color:var(--tbc-gold)!important;font-family:var(--tbc-font-display)!important; }
+  .top,.toolbar,.stat,.item,.archive-note,.viewer-head,.viewer-foot { background-color:var(--tbc-surface)!important; }
+  .site-nav{display:flex;align-items:center;justify-content:center;gap:12px 18px;flex-wrap:wrap}.site-nav a{color:var(--tbc-muted);font-size:10px}.site-nav a:hover{color:var(--tbc-gold)}
+  .toolbar { background:rgba(8,8,8,.95)!important; }
+  .back,.eyebrow,.group-number,.result-line strong,.caption span,.detail-link,.archive-note strong { color:var(--tbc-gold)!important; }
+  .empty { color:var(--tbc-muted)!important;border-color:#c9aa8b55!important; }
+  a:focus-visible,button:focus-visible,input:focus-visible { outline:2px solid var(--tbc-gold);outline-offset:3px; }
+  @media(max-width:1000px){.top{height:auto;min-height:76px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}.site-nav{order:3;flex-basis:100%;justify-content:flex-start}.toolbar{top:116px}}
+</style>

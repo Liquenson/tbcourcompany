@@ -16,7 +16,10 @@ def verify():
     backup.backup(restored)
     for connection in (db,backup,restored):
         assert connection.execute('pragma integrity_check').fetchone()==('ok',)
-    for table in ('jobs','files','audit','holds','credits','watermarks'):
+    tables=['jobs','files','audit','holds','credits','watermarks']
+    if db.execute('pragma user_version').fetchone()[0]>=4:
+        tables.append('managed')
+    for table in tables:
         query = 'select * from '+table+' order by rowid'
         assert db.execute(query).fetchall()==backup.execute(query).fetchall()==restored.execute(query).fetchall()
     counts = collections.Counter()

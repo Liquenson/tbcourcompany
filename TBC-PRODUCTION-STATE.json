@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-30T21:42:00Z",
+  "repository": "Liquenson/tbcourcompany",
+  "workingBranch": "tbc-plug-and-publish",
+  "startingCommit": "4be90c80375f6c87e9e56654911697263ac6a7c0",
+  "productionMainObserved": "3616951dde4d5c79677bdf40a688f1097f05085e",
+  "phase": "local-validated-awaiting-local-commit",
+  "checkpoint": "Local implementation and verification complete; private Control Center and supervisor restarted after unit backups; no original media changed. Candidate has not been committed or pushed. Production remains on the provisional page.",
+  "completed": [
+    "Recovered local diary and project checkpoints; recorded this continuation and each material phase",
+    "Implemented safe public staging and verified the static artifact excludes inherited gallery media and unapproved catalog items",
+    "Built 13 static route outputs / 29 artifact files, 487651 bytes, with zero media additions",
+    "Browser suite passed with synthetic fixtures, empty states, catalog load/increment/disconnect, accessibility and reduced-motion behavior",
+    "npm test passed 64/64",
+    "npm run check passed with 0 errors, 0 warnings and 0 hints",
+    "npm audit reported 0 vulnerabilities",
+    "npm run orchestrate passed all five checks: local history, npm audit, Astro check, unit tests and Chromium/browser checks",
+    "Media Management Python integration passed 6/6 using temporary copies only",
+    "Private media verifier passed SQLite integrity, backups and derivative checks",
+    "Management HTTP test passed roles, CSRF, Origin, lock contention denial, selection and mobile layout",
+    "Agent Center controls passed Desktop Chrome and iPhone 13 emulation in portrait/landscape; WebKitGTK Ubuntu passed",
+    "Live Control Center smoke check passed over loopback HTTP and private Tailscale HTTPS; agent Security task completed",
+    "Regenerated and verified 16 private editorial/rights/channel/business reports; 25 works remain ineligible, no external sends or payments",
+    "Persistent queue reports 32 agent records, 154 completed tasks and zero queued/running tasks",
+    "Backed up systemd user unit files/override with mode 0600 before restarts; panel and supervisor active, enabled, NRestarts=0",
+    "Tailscale Serve remains tailnet-only; Funnel not enabled",
+    "Directly rehashed and checked size of all 25 originals: 25/25 match, 3201216764 bytes"
+  ],
+  "tests": {
+    "npmTest": { "status": "passed", "passed": 64, "failed": 0 },
+    "astroCheck": { "status": "passed", "errors": 0, "warnings": 0, "hints": 0 },
+    "npmAudit": { "status": "passed", "vulnerabilities": 0 },
+    "orchestrate": { "status": "passed", "checks": 5, "failed": 0, "historyBytes": 741362471, "historyLimitBytes": 900000000 },
+    "browser": { "status": "passed", "engine": "Chromium", "fixtureMedia": "synthetic temporary only", "publicArtifactMedia": 0 },
+    "mediaManagementTemporary": { "status": "passed", "passed": 6, "failed": 0 },
+    "managementHttp": { "status": "passed", "auth": "operator write / tbc read-only", "csrfOrigin": "rejected when invalid", "sqliteLockDenial": 403 },
+    "agentCenter": { "status": "passed", "desktopChrome": true, "iPhone13EmulationPortrait": true, "iPhone13EmulationLandscape": true, "authorizedControlTest": true },
+    "webkitGtkUbuntu": { "status": "passed", "width": 390 },
+    "livePrivateServe": { "status": "passed", "loopbackHttp": true, "tailscaleHttps": true },
+    "originalIntegrity": { "status": "passed", "checked": 25, "bytes": 3201216764 },
+    "physicalIPhoneSafari": { "status": "unavailable" },
+    "productionPagesVerification": { "status": "blocked", "reason": "Cloudflare account/project/quota/deployment SHA credentials unavailable" }
+  },
+  "services": {
+    "tbcControlCenter": "active/enabled; restarted after backup and verified over loopback/Tailscale",
+    "tbcAgents": "active/enabled; restarted after backup; watchdog 40s; CPUQuota 180%; MemoryHigh 2500M; MemoryMax 3G; TasksMax 96; NRestarts 0",
+    "tbcPlugTimer": "active/enabled; 15-minute schedule retained",
+    "linger": "enabled",
+    "tailscaleServe": "tailnet-only",
+    "funnel": "not enabled",
+    "pendingAgentTasks": 0
+  },
+  "blockers": [
+    "Cloudflare Pages project, production branch, free quota and deployment SHA are not verifiable from this environment",
+    "GitHub Actions for main SHA 3616951 is queued; no CI result exists for the local candidate SHA",
+    "The public site still serves the provisional page; an earlier exact legacy gallery asset probe returned HTTP 200, so production media exposure is not declared resolved",
+    "No work has per-SHA rights and editorial approval; public catalog must remain empty",
+    "No physical iPhone/Safari device is available for testing",
+    "No remote branch, PR, push, merge, or Cloudflare deployment has been created"
+  ],
+  "resourceCost": {
+    "additionalEuros": 0,
+    "externalPayments": false,
+    "publishedMedia": false,
+    "externalPosts": false,
+    "freeDiskBytesObserved": 328720396288,
+    "availableRamBytesObserved": 6429749248,
+    "freeSwapBytesObserved": 908660736,
+    "privatePlugBytesObserved": 94296781,
+    "privateAgentStateBytesObserved": 12639288
+  },
+  "nextActions": [
+    "Review the full diff and verify only intended public code/docs are selected; confirm private .tbc-media is ignored",
+    "Create the requested local commit on tbc-plug-and-publish and record its SHA",
+    "Run diary inventario after the Git change and update production-state/checkpoint",
+    "Do not push/PR/merge/deploy until a read-only Cloudflare Pages target/quota check proves the candidate build is the safe allowlist artifact",
+    "Verify CI and current public routes/status; preserve main 3616951 unless the production blockers are resolved"
+  ]
+}

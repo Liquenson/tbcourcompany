@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { json, state } from '../media/files.mjs';
 import { channels, planSocial } from './planner.mjs';
 const escape = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+import { manage } from '../plug/manage-http.mjs';
+import { applyManagement } from '../agents/editorial.mjs';
 import { center } from '../agents/center.mjs';
 import { configuration, library } from '../plug/library.mjs';
 const port=Number(process.env.TBC_PORT||4783);
@@ -16,13 +18,14 @@ const server=createServer(async(req,res)=>{
    res.writeHead(403);return res.end('Forbidden');
  }
  try {
+  if(config&&req.url==='/library/manage')return await manage(req,res,config,port);
   if(config&&req.url.startsWith('/agents')) return await center(req,res,config,port);
   if(req.method!=='GET'){res.writeHead(403);return res.end();}
   if(req.url!=='/'){
     if(config&&req.url.startsWith('/library')) return await library(req,res,config);
     res.writeHead(403);return res.end();
   }
-  const assets=await json(join(state,'dam-catalog.json'),[]);
+  const assets=await applyManagement(await json(join(state,'dam-catalog.json'),[]));
   const requests=await json(join(state,'social-requests.json'),[]);
   const history=await json(join(state,'social-history.json'),[]);
   const plans=planSocial(assets,requests,history);

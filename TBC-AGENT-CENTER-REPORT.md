@@ -84,7 +84,7 @@ Se mantienen `tbc-control-center.service`, `tbc-plug.timer` y el servicio puntua
 
 ## Acceso y seguridad
 
-La portada enlaza a `/agents` en 127.0.0.1:4783 y en el HTTPS privado actual. La cuenta de biblioteca `tbc` permite consultar. El usuario `operator` de `/agents/manage` tiene una contraseña independiente guardada solo en `.tbc-media/agents/operator.json`. Consultar localmente con el usuario propietario, sin copiar al historial, informe o Git. La portada social original continúa en modo lectura.
+La portada enlaza a `/agents` en el panel local y HTTPS privado. La cuenta de biblioteca `tbc` permite consultar. El usuario `operator` de `/agents/manage` utiliza una credencial independiente que permanece únicamente en el estado privado local. Consultar con el usuario propietario, sin copiarla al historial, informe o Git. La portada social original continúa en modo lectura.
 
 Las órdenes solo se procesan por POST en `/agents/control` con rol de operador, origen exacto, tamaño y formato restringidos, lista cerrada de cinco acciones y firma CSRF por destino, versión y caducidad de diez minutos. Una operación válida cambia la versión y se audita. El navegador no suministra ejecutables, archivos ni argumentos de shell. La pausa permite terminar el trabajo en curso. Detener cancela y bloquea nuevas solicitudes hasta iniciar. Reanudar vuelve al estado activo. Ejecutar agrega una solicitud si el agente está activo y no tiene otra pendiente. La cuenta de operador es compartida y la auditoría identifica el rol, sin atribución individual.
 
@@ -136,3 +136,78 @@ Para detener la automatización sin cerrar el panel, parar primero el temporizad
 Para recuperar bases dañadas, detener además el panel y comprobar que el servicio de escaneo esté inactivo. Preservar el directorio de estado y los archivos WAL y SHM en una ubicación privada nueva. Validar las copias de `backups` mediante `PRAGMA integrity_check` y restaurarlas con la API SQLite de backup en archivos nuevos con permisos 0600. Sustituir solo después de comprobar y preservar los anteriores. Revisar las órdenes pendientes antes de iniciar, revalidar el catálogo y repetir la comprobación de accesos. Las copias diarias locales no protegen ante pérdida de disco ni incluyen claves, originales o derivados. Para volver al flujo anterior, conservar la extensión de cola fuera del directorio de unidades, recuperar los módulos previos desde el respaldo, recargar systemd y validar el panel antes de reiniciarlo. No ejecutar dos consumidores simultáneamente.
 
 **Responsables y límites.** Coordinación e integración por Codex, con encargos especializados de QA, multimedia y editorial. El coordinador verificó los resultados integrados. Sin revisión humana independiente. Los responsables de TBC conservan la aprobación editorial, jurídica y comercial. No se activaron discos, servicios externos, producción, pagos, publicaciones ni push. La referencia exacta del commit local se obtiene con `git log -1 --format=%H -- TBC-AGENT-CENTER-REPORT.md`. El remoto no se comparó.
+
+## Auditoría de continuidad · 30 de diciembre de 2026
+
+Este corte se obtuvo en modo de solo lectura durante la recuperación de la sesión. Rama `tbc-plug-and-publish`, HEAD observado `4be90c80375f6c87e9e56654911697263ac6a7c0`; había cambios locales aún no integrados en gestión multimedia. Por eso el servicio activo corresponde al proceso iniciado a las 16:50 WET y no prueba que ese proceso haya cargado los cambios posteriores del árbol. La base privada `queue.db` tenía modo 0600, 32 filas de agentes y 138 tareas, todas en `done`. La evidencia de cada última tarea se consultó con SQLite en modo solo lectura; las cifras de RSS son KiB y CPU segundos.
+
+| ID | Agente | Último resultado observado | Bloqueo funcional vigente |
+|---:|---|---|---|
+| 01 | Media Scanner | 25 SHA-256, 0 altas/cambios/bajas | Ninguno en el escaneo realizado |
+| 02 | Media Inventory | 25 archivos, 3.201.216.764 bytes | Ninguno |
+| 03 | Metadata | 25 fichas técnicas comprobadas | Ninguno |
+| 04 | Classification | 17 verticales, 8 horizontales, 0 cuadradas/panorámicas | Ninguno |
+| 05 | Duplicate Detection | 0 grupos duplicados, 0 apariciones retenidas | Ninguno en el inventario actual |
+| 06 | Thumbnail | 25 miniaturas comprobadas | Ninguno |
+| 07 | Photo Optimization | 17 derivados comprobados | Ninguno |
+| 08 | Video Optimization | 8 derivados comprobados | Ninguno |
+| 09 | RAW Processing | 1 derivado comprobado | Ninguno |
+| 10 | DAM Manager | 25 privadas, 25 preparadas, SQLite íntegro | Ninguno |
+| 11 | Visual AI | Métricas locales de 25 miniaturas (luminancia, contraste, RGB) | Sin inferencia semántica; requiere modelo visual autorizado y runtime compatible |
+| 12 | Copyright | 25 SHA revisados y bloqueados para web | Derechos no verificados por pieza; aprobación humana pendiente |
+| 13 | Watermark | 4 copias marcadas verificadas | Nuevas marcas solo bajo encargo privado validado |
+| 14 | Editorial | 25 fichas privadas | Revisión humana pendiente |
+| 15 | Licensing | 25 SHA × 8 canales, 0 usos elegibles | Sin licencia/autorización comercial demostrada |
+| 16 | Social Media Planner | 7 canales, 0 solicitudes y opciones elegibles | Ninguno para planificación; no envía |
+| 17 | Website Publishing | Catálogo válido, 0 entradas, 0 borradores elegibles | Publicación deshabilitada; derechos y despliegue requieren autorización verificable |
+| 18 | Instagram | 25 formatos analizados, 0 elegibles | Envío deshabilitado; falta conector autenticado y autorización |
+| 19 | Facebook | 25 formatos analizados, 0 elegibles | Envío deshabilitado; falta conector autenticado y autorización |
+| 20 | YouTube | 7 formatos analizados, 0 elegibles | Envío deshabilitado; falta conector autenticado y autorización |
+| 21 | TikTok | 7 formatos analizados, 0 elegibles | Envío deshabilitado; falta conector autenticado y autorización |
+| 22 | X | 25 formatos analizados, 0 elegibles | Envío deshabilitado; falta conector autenticado y autorización |
+| 23 | Pinterest | 18 formatos analizados, 0 elegibles | Envío deshabilitado; falta conector autenticado y autorización |
+| 24 | Threads | 25 formatos analizados, 0 elegibles | Envío deshabilitado; falta conector autenticado y autorización |
+| 25 | Marketing | Propuesta privada generada con Ollama local | Sin envío externo |
+| 26 | SEO | 2 fuentes Astro/mapas revisados, 0 incidencias | Auditoría local, sin lectura de producción |
+| 27 | Analytics | Ventana 24 h: 10 escaneos, 26 trabajos, 0 errores | No hay audiencia ni conversiones externas verificadas |
+| 28 | Monetization | 0 ofertas; 25 activos evaluados; cobros deshabilitados | Sin transacciones ni proveedores configurados |
+| 29 | Security | Privacidad, Git, loopback y Serve privado verificados | No equivale a auditoría externa |
+| 30 | Backup | Dos copias SQLite verificadas, 208.896 bytes | Copias locales no cubren pérdida total del disco |
+| 31 | Automation | 25 SHA cotejados; temporizador y panel activos | Dependiente de que Ubuntu siga encendido y conectado |
+| 32 | Supervisor | 32 agentes; cola/seguridad revisadas; 0 fallos en siete días | Reinicio completo de Ubuntu y expiración real de watchdog no se provocaron en esta auditoría |
+
+### Servicios y recursos observados
+
+En la consulta actual `tbc-agents.service`, `tbc-control-center.service` y `tbc-plug.timer` informaron `active`; los tres están `enabled`; `Linger=yes`. El supervisor tenía PID vivo, `NRestarts=0`, salida 0 y watchdog configurado en 40 s. El temporizador listó el siguiente disparo de `tbc-plug.timer` aproximadamente quince minutos después del anterior. El servicio declara `CPUQuota=180%`, `MemoryHigh=2500M`, `MemoryMax=3G`, `TasksMax=96`, `Nice=10` y `NoNewPrivileges=yes`. `MemoryCurrent` del grupo era 1.826.107.392 bytes durante la observación; incluye caché del grupo y no representa RSS del proceso ni una medición de pico.
+
+### Evidencia y límites del corte
+
+Comandos de solo lectura usados: `git status -sb`, `git branch --show-current`, `git remote get-url origin`, `git rev-parse HEAD`, `systemctl --user is-active/is-enabled/show/list-timers`, `loginctl show-user -p Linger` y consulta SQLite con URI `mode=ro`. No se inició, detuvo ni reinició ningún servicio; no se ejecutó una tarea nueva ni se modificó el catálogo multimedia. La consulta acredita el estado de cola y servicios observado, no una revisión física en iPhone, una entrega a redes, una publicación, ni la carga del código local sin commit.
+
+### Revisión posterior de Media Management · 30 de diciembre de 2026, 20:59 WET
+
+Lectura de SQLite confirmó `user_version=4`, 25 registros `managed` en estado `active`, `management_control=(revision 0, dirty 0)`, 32 agentes y 140 tareas, todas en `done`. El timer completó el ciclo de 20:48:40 y quedó programado para 21:03:40; el supervisor, panel y timer seguían activos; el supervisor reportó `NRestarts=0`, `ExecMainStatus=0`. Las tareas nuevas 139–140 fueron ejecuciones de Seguridad, no tareas de gestión multimedia. No se provocó cambio de estado ni se ejecutaron operaciones de gestión.
+
+Validación estática: `node --check scripts/plug/manage-http.mjs`, `node --check scripts/plug/manage-view.mjs` y análisis AST con `python3 -B` de `management.py`, `test_management.py` y `worker.py` terminaron sin errores. No se ejecutó `test_management.py`: su flujo integral incluye eliminación definitiva de fixtures, que esta revisión excluyó. Sin prueba HTTP autenticada end-to-end adicional en esta revisión.
+
+### Revisión final independiente · 30 de diciembre de 2026, 21:09 WET
+
+Se repitió consulta read-only después de las pruebas: schema v4, 25 elementos `active`, revisión 0 y `dirty=0`; cola con 32 agentes y 143 tareas `done`, 0 pendientes. `tbc-agents.service`, `tbc-control-center.service` y `tbc-plug.timer` continuaban activos/habilitados; el supervisor mantuvo el mismo PID, `NRestarts=0`, `ExecMainStatus=0`. El timer conservó su cadencia de 15 minutos. No se reinició ninguna unidad.
+
+Pruebas del backend y alcance exacto:
+
+- `python3 -B scripts/plug/test_management.py`: 4/4 pasaron. Usó un subdirectorio temporal privado y copias de dos PNG originales; verificó selección/operación múltiple, exclusión, archivado, bloqueo de reincorporación tras escaneo fixture, restauración, papelera, frase errónea y borrado definitivo solo de la copia temporal, symlink, revisión obsoleta, bloqueo concurrente y recuperación de intención.
+- `node scripts/plug/check_management_http.mjs`: pasó en un servidor separado de loopback. Verificó 25 registros, operador, lectura `tbc`, origen inválido, CSRF inválido, catálogo sin cambios, y escritorio/iPhone emulados sin desbordamiento horizontal.
+- Manifiesto SHA-256 de los 25 originales cotejado antes y después; coincidencia exacta. Hash agregado: `b8ab615d2ae661ea91c1649deb9f7278f6c64b1442d0a7b48cbfa9cb7847f1d6`.
+
+Estas pruebas no son una prueba física de iPhone ni una comprobación desde otra identidad Tailscale. Las pruebas HTTP escribieron solo dos eventos de denegación autenticada de operador, como esperaba el test; estados y revisión de SQLite permanecieron intactos. No se procesaron derivados nuevos ni se publicaron obras.
+
+### Continuidad y comprobación final de sesión · 30 de diciembre de 2026
+
+Se regeneraron en secuencia los informes privados de los agentes 12 y 14–28 con los datos actuales del catálogo. `check_editorial.mjs` los aceptó: 16 informes, 25 SHA, siete canales, cero solicitudes elegibles, cero cobros. Marketing utilizó el modelo local; sus salidas siguen siendo borradores privados. Los agentes 1–11 y 13 ya tenían pruebas locales independientes registradas en este informe; sus artefactos derivados no se cambiaron durante esta fase.
+
+La cola persistente contiene 32 agentes y 154 tareas `done`, 0 `queued`/`running`; el heartbeat del supervisor avanzó tras el reinicio. `npm run orchestrate` pasó sus cinco checks de historial, seguridad, Astro, QA y navegador. `npm audit` reportó cero vulnerabilidades. El panel y supervisor se reiniciaron con respaldo previo, permanecen activos/habilitados y con cero reinicios reportados. `check_center.mjs --controls` pasó Desktop Chrome, iPhone 13 emulado vertical y apaisado, e inició/pausó/reanudó controles autorizados. `webkit_check.py --agents` pasó en WebKitGTK Ubuntu. `check_live.py --run-security` pasó por HTTP y HTTPS tailnet-only y verificó el agente Seguridad. Media Management pasó seis pruebas temporales; el panel real permitió lectura autenticada y rechazó escritura anónima/lectora.
+
+Las pruebas públicas no demostraron una conexión de publicación para Instagram, Facebook, YouTube, TikTok, X, Pinterest o Threads: los siete agentes ejecutaron análisis y prepararon estado privado bloqueado por falta de aprobación y credenciales. Website Publishing prevalidó un catálogo vacío, pero no desplegó. Analytics usó solo auditoría local y Monetization no preparó cobros. Por tanto, estos agentes no se presentan como integraciones externas activas.
+
+El build público local pasó con cero medios. No se creó rama remota, no hubo PR ni CI para el candidato y no se desplegó: la configuración/cuota de Cloudflare no es verificable desde el entorno y la producción sigue en la página provisional. El commit local candidato queda pendiente del `git status` y `git log` al cierre.

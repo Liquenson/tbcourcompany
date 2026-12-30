@@ -1,0 +1,124 @@
+---
+export function getStaticPaths() {
+const pages = {
+  about: {
+    title: 'About', eyebrow: 'TBC OUR COMPANY · ESTUDIO CREATIVO',
+    heading: 'Ideas con una mirada propia.',
+    paragraphs: [
+      'TBC Our Company es un estudio creativo y multimedia en Gran Canaria. Desarrollamos identidad, fotografía, vídeo y contenido digital con dirección editorial.',
+      'Cheo Smoke es el autor artístico asociado a la identidad visual del estudio. El crédito artístico identifica autoría creativa y no representa por sí solo titularidad legal ni permiso de explotación.',
+    ],
+    link: { href:'/autor/cheo-smoke/', label:'Perfil de Cheo Smoke ↗', external:false },
+  },
+  copyright: {
+    title: 'Copyright', eyebrow: 'DERECHOS · IDENTIFICACIÓN · REVISIÓN',
+    heading: 'Cada obra requiere una revisión propia.',
+    paragraphs: [
+      'El crédito artístico del estudio es © TBC Our Company · @cheosmoke. Se muestra como atribución creativa, no como prueba de titularidad legal.',
+      'La titularidad legal, las licencias y las autorizaciones comerciales se registran por separado. Una obra solo se incorpora a una galería pública cuando sus derechos y su aprobación editorial se verifican para el SHA-256 exacto de la pieza.',
+      'No hay obras autorizadas para publicación en el catálogo público actual. Las coincidencias de nombre, hash o apariencia no acreditan derechos.',
+    ],
+    link: { href:'mailto:tbcourcompanystudio@gmail.com?subject=Consulta%20de%20derechos', label:'Consultar derechos ↗', external:false },
+  },
+  licencias: {
+    title: 'Licencias audiovisuales', eyebrow: 'LICENCIAS · SOLICITUDES COMERCIALES',
+    heading: 'Licencias a solicitud.',
+    paragraphs: [
+      'El catálogo de obras disponibles está vacío mientras no existan piezas con derechos verificables y aprobación editorial para el uso propuesto.',
+      'Una solicitud no concede permiso de descarga, publicación, sincronización ni explotación comercial. Cada alcance necesita revisión y una autorización explícita por obra.',
+    ],
+    link: { href:'/contacto/', label:'Realizar una consulta ↗', external:false },
+  },
+  contacto: {
+    title: 'Contacto', eyebrow: 'TBC OUR COMPANY · GRAN CANARIA',
+    heading: 'Hablemos de tu próximo proyecto.',
+    paragraphs: [
+      'Para encargos, licencias y consultas editoriales, escribe al estudio. El correo abre tu aplicación de email y no envía datos automáticamente desde esta web.',
+    ],
+    link: { href:'mailto:tbcourcompanystudio@gmail.com?subject=Consulta%20para%20TBC%20Our%20Company', label:'tbcourcompanystudio@gmail.com ↗', external:false },
+  },
+  colaboraciones: {
+    title: 'Colaboraciones', eyebrow: 'COLABORACIONES · PRODUCCIÓN CREATIVA',
+    heading: 'Construyamos algo con intención.',
+    paragraphs: [
+      'El estudio recibe propuestas de colaboración en fotografía, vídeo, dirección creativa y contenido digital.',
+      'Enviar una propuesta no implica aceptación, autorización de derechos ni publicación. Las condiciones se revisan con las personas participantes antes de comenzar.',
+    ],
+    link: { href:'mailto:tbcourcompanystudio@gmail.com?subject=Propuesta%20de%20colaboraci%C3%B3n', label:'Proponer una colaboración ↗', external:false },
+  },
+  catalogo: {
+    title: 'Catálogo', eyebrow: 'CATÁLOGO DE OBRAS AUTORIZADAS',
+    heading: 'Un catálogo en preparación.',
+    paragraphs: [
+      'No hay obras autorizadas para licencia o publicación en este momento.',
+      'Las futuras licencias fotográficas y audiovisuales, productos digitales y colaboraciones se prepararán después de verificar derechos y aprobación editorial por obra. Esta página no procesa pagos, descargas ni reservas.',
+    ],
+    link: { href:'/licencias/', label:'Consultar licencias ↗', external:false },
+  },
+  colecciones: {
+    title: 'Colecciones', eyebrow: 'TBC OUR COMPANY · COLECCIONES',
+    heading: 'Colecciones en preparación.',
+    paragraphs: [
+      'Las colecciones aparecerán aquí cuando las obras que las integran tengan derechos verificables y aprobación editorial para publicación.',
+      'No se muestran piezas de prueba ni medios pendientes de revisión.',
+    ],
+    link: { href:'/proyectos/', label:'Explorar Visual Archive ↗', external:false },
+  },
+} as const;
+  return Object.keys(pages).map(page => ({ params:{ page }, props:{ content:pages[page as keyof typeof pages] } }));
+}
+
+const { content } = Astro.props;
+const canonical = 'https://tbcourcompany.com/' + Astro.params.page + '/';
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080808" />
+    <meta name="description" content={content.paragraphs[0]} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{content.title} | TBC Our Company</title>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/" aria-label="TBC Our Company, inicio"><img src="/images/tbc-logo.svg" alt="" /><span>TBC <b>OUR COMPANY</b></span></a>
+      <nav aria-label="Navegación principal">
+        <a href="/proyectos/">Visual Archive</a><a href="/about/">About</a>
+        <a href="/copyright/">Copyright</a><a href="/licencias/">Licencias</a>
+        <a href="/colecciones/">Colecciones</a><a href="/colaboraciones/">Colaboraciones</a><a href="/catalogo/">Catálogo</a><a href="/contacto/">Contacto</a>
+      </nav>
+    </header>
+    <main>
+      <p class="eyebrow">{content.eyebrow}</p>
+      <h1>{content.heading}</h1>
+      <div class="copy">{content.paragraphs.map(paragraph => <p>{paragraph}</p>)}</div>
+      {Astro.params.page === 'about' && <p class="credit">Crédito artístico · © TBC Our Company · <a href="/autor/cheo-smoke/">Cheo Smoke · perfil ↗</a></p>}
+      {Astro.params.page === 'catalogo' && <section class="empty" aria-live="polite"><span>CATÁLOGO PÚBLICO</span><strong>0 obras autorizadas</strong><p>El catálogo se actualizará cuando una obra supere la revisión de derechos y aprobación editorial.</p></section>}
+      <a class="action" href={content.link.href} target={content.link.external ? '_blank' : undefined} rel={content.link.external ? 'noopener noreferrer' : undefined}>{content.link.label}</a>
+    </main>
+    <footer><span>© {new Date().getFullYear()} TBC OUR COMPANY</span><a href="/autor/cheo-smoke/">Cheo Smoke</a><a href="/copyright/">Copyright</a><a href="/licencias/">Licencias</a><a href="/colecciones/">Colecciones</a><a href="/contacto/">Contacto</a></footer>
+  </body>
+</html>
+<style is="global">
+  @font-face{font-family:'DM Sans Variable';font-style:normal;font-weight:100 1000;font-display:swap;src:url('/fonts/dm-sans.woff2') format('woff2')}
+  @font-face{font-family:'Cormorant Garamond Variable';font-style:normal;font-weight:300 700;font-display:swap;src:url('/fonts/cormorant-garamond.woff2') format('woff2')}
+  @font-face{font-family:'Cormorant Garamond Variable';font-style:italic;font-weight:300 700;font-display:swap;src:url('/fonts/cormorant-garamond-italic.woff2') format('woff2')}
+  :root{color-scheme:dark;--tbc-black:#080808;--tbc-gold:#c9aa8b;--tbc-copper:#c79b7b;--tbc-ivory:#eee9e1;--tbc-cream:#f1eee8;--tbc-surface:#171411;--tbc-black-warm:#0b0a09;--tbc-muted:#aeb8c4;--display:'Cormorant Garamond Variable',Georgia,serif;--body:'DM Sans Variable',Arial,sans-serif}
+  *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--tbc-black);color:var(--tbc-ivory);font-family:var(--body)}
+  header{min-height:82px;padding:14px clamp(20px,6vw,88px);display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid #c9aa8b33;background:var(--tbc-black-warm)}
+  .brand{display:flex;align-items:center;gap:12px;color:var(--tbc-ivory);text-decoration:none;font-size:12px;letter-spacing:.13em;font-weight:600;white-space:nowrap}.brand img{width:38px;height:38px}.brand b{color:var(--tbc-gold);font-weight:400}
+  nav,footer{display:flex;align-items:center;gap:clamp(12px,2vw,28px);flex-wrap:wrap}nav a,footer a{color:var(--tbc-muted);text-decoration:none;font-size:11px}nav a:hover,footer a:hover{color:var(--tbc-gold)}
+  main{width:min(100% - 48px,1040px);min-height:calc(100vh - 154px);margin:auto;padding:clamp(72px,13vh,150px) 0 90px}
+  .eyebrow,.empty span{color:var(--tbc-copper);font-size:10px;letter-spacing:.2em;text-transform:uppercase}
+  h1{max-width:950px;margin:22px 0 34px;font:400 clamp(58px,10vw,128px)/.93 var(--display);letter-spacing:-.055em} .copy{max-width:710px}p{color:var(--tbc-muted);font-size:clamp(15px,1.5vw,18px);line-height:1.9}
+  .credit{margin:42px 0 28px;color:var(--tbc-ivory);font-size:12px;letter-spacing:.04em}.credit a{color:var(--tbc-gold);text-decoration:none}
+  .action{display:inline-flex;min-height:48px;align-items:center;margin-top:24px;padding:0 20px;background:var(--tbc-cream);color:var(--tbc-black);text-decoration:none;font-size:12px}.action:hover{background:var(--tbc-gold)}
+  .empty{margin-top:42px;padding:clamp(24px,5vw,42px);border:1px solid #c9aa8b55;background:var(--tbc-surface)}.empty span,.empty strong{display:block}.empty strong{margin-top:14px;font:400 36px var(--display)}.empty p{margin-bottom:0;font-size:14px}
+  footer{min-height:72px;padding:20px clamp(20px,6vw,88px);border-top:1px solid #c9aa8b33;color:var(--tbc-muted);font-size:10px}
+  a:focus-visible{outline:2px solid var(--tbc-gold);outline-offset:4px}
+  @media(max-width:850px){header{align-items:flex-start;flex-direction:column}.brand{min-height:42px}nav{gap:12px 18px}}
+  @media(max-width:520px){header{padding:14px 20px}main{width:calc(100% - 40px);padding-top:74px}h1{font-size:clamp(54px,15vw,80px)}footer{align-items:flex-start;gap:15px;flex-direction:column}}
+</style>

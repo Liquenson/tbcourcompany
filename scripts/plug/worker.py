@@ -63,7 +63,10 @@ def connect():
         with db:
             defaults=json.loads(Path(__file__).with_name('identity.json').read_text())
             db.execute("INSERT INTO credits VALUES('default',:brand,:artist,:instagram)",defaults)
-    elif version != 3:
+    if version < 4:
+        from management import migrate
+        migrate(db)
+    elif version != 4:
         raise ValueError('schema')
     return db
 
@@ -85,6 +88,12 @@ def digest(f):
 
 
 def scan(db, root, hd):
+    from management import reconcile
+    reconcile(db)
+    states={(name,sha):state for name,sha,state in db.execute('SELECT name,sha,state FROM managed')}
+    hidden={'archived','trash','deleted'}
+    locked={sha for (_,sha),state in states.items() if state in hidden}
+    reserved={name for (name,_),state in states.items() if state in ('archived','trash')}
     found = {}
     for name in sorted(os.listdir(root)):
         ext = Path(name).suffix.lower()
@@ -97,8 +106,11 @@ def scan(db, root, hd):
             if (before.st_dev,before.st_ino,before.st_ctime_ns,before.st_size)!=(
                     after.st_dev,after.st_ino,after.st_ctime_ns,after.st_size):
                 raise ValueError('unstable source')
+            state=states.get((name,sha))
+            if state in hidden or name in reserved or (state is None and sha in locked):
+                continue
             found[name] = sha,before.st_size
-    if not found:
+    if not found and (not locked or db.execute('SELECT 1 FROM files WHERE present').fetchone()):
         raise ValueError('empty source')
     counts = collections.Counter(v[0] for v in found.values())
     old = dict(db.execute('select name,sha from files where present'))
@@ -109,6 +121,9 @@ def scan(db, root, hd):
                        [(sha,) for sha,n in counts.items() if n>1])
         holds = {row[0] for row in db.execute('select sha from holds')}
         for name,(sha,size) in found.items():
+            db.execute('''INSERT OR IGNORE INTO managed(name,sha,uid,bytes,state)
+                VALUES(?,?,lower(hex(randomblob(16))),?,?)''',(name,sha,size,
+                'excluded' if any(s==sha and v=='excluded' for (_,s),v in states.items()) else 'active'))
             previous = old.pop(name,None)
             if previous != sha:
                 db.execute('insert into audit(event,sha,detail) values(?,?,?)',
@@ -124,6 +139,8 @@ def scan(db, root, hd):
                 db.execute("insert or ignore into jobs values(?,?,'queued',null)",(sha,p))
                 if not complete(sha,p,Path(name).suffix.lower() in VIDEO):
                     db.execute("update jobs set status='queued' where sha=? and profile=?",(sha,p))
+        if old or any((name,sha) not in states for name,(sha,_) in found.items()):
+            db.execute('UPDATE management_control SET revision=revision+1')
         for sha in old.values():
             db.execute("insert into audit(event,sha) values('removed',?)",(sha,))
 

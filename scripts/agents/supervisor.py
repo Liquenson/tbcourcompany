@@ -1,6 +1,6 @@
 """One resident scheduler. Only fixed workers can be dispatched."""
 from functools import cache
-import fcntl, json, os, signal, socket, subprocess, sys, tempfile, time
+import fcntl, json, os, signal, socket, stat, subprocess, sys, tempfile, time
 from pathlib import Path
 from registry import BASE, SPECS, audit, claim, connect, enqueue, initialize, recover, retry
 from operations import resources, permissions
@@ -71,7 +71,27 @@ def complete(db,task,data,metrics,problem=None):
             audit(db,'cambio',1,'conciliación solicitada')
 
 
-def execute(db,task):
+def dispatch(db,pressure):
+    """Reserve dispatch before claiming work. A busy operator never consumes a retry."""
+    fd=os.open(BASE/'dispatch.lock',os.O_CREAT|os.O_NOFOLLOW|os.O_RDWR|os.O_NONBLOCK,0o600)
+    try:
+        info=os.fstat(fd)
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink!=1
+                or info.st_uid!=os.getuid() or info.st_mode & 0o077):
+            raise PermissionError('dispatch lock')
+        try:
+            fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:
+            return False
+        task=claim(db,pressure)
+        if task:
+            execute(db,task,fd)
+        return bool(task)
+    finally:
+        os.close(fd)
+
+
+def execute(db,task,dispatch_fd):
     i=task['agent']
     started=time.monotonic()
     timeout=7200 if i<=11 or i==13 else 1800 if i==31 else 240
@@ -80,7 +100,7 @@ def execute(db,task):
     with tempfile.TemporaryFile(dir=BASE) as output:
         env={k:os.environ[k] for k in ('PATH','HOME','LANG','XDG_RUNTIME_DIR','DBUS_SESSION_BUS_ADDRESS') if k in os.environ}
         proc=subprocess.Popen(command(i),stdin=subprocess.DEVNULL,stdout=output,stderr=subprocess.DEVNULL,
-                              start_new_session=True,env=env)
+                              start_new_session=True,env=env,pass_fds=(dispatch_fd,))
         last=started
         suspended=False
         while True:
@@ -167,9 +187,7 @@ def main():
         if time.monotonic()-last>=4 or not last:
             pressure=heartbeat(db)
             last=time.monotonic()
-        task=claim(db,pressure)
-        if task:
-            execute(db,task)
+        if dispatch(db,pressure):
             last=0
         else:
             time.sleep(2)

@@ -118,8 +118,7 @@ try {
     await card.waitFor({ state: 'attached' });
     assert.equal(await page.locator('[data-media-id]').count(), 2);
     if (path === '/') {
-      await page.click('.slideshow--horizontal [data-prev]');
-      assert.ok(await card.evaluate(node => node.classList.contains('is-active')));
+      assert.equal(await card.locator('img').getAttribute('alt'), newItem.title);
     } else {
       await page.fill('#search', newItem.title);
       await card.locator('[data-open-item]').click();
@@ -127,9 +126,8 @@ try {
     }
     const image = path === '/' ? card.locator('img') : page.locator('#viewer-image');
     assert.equal(await image.getAttribute('src'), origin + '/' + newItem.src);
-    await page.waitForFunction(url => Array.from(document.images).some(img =>
-      img.complete && img.naturalWidth === 960 && img.currentSrc === url), origin + '/' + newItem.src);
     await image.evaluate(async img => {
+      img.loading = 'eager';
       await img.decode();
       if (img.naturalWidth !== 960 || img.naturalHeight !== 480) throw Error('Dimensiones inesperadas');
     });
@@ -143,12 +141,11 @@ try {
     await failed;
     assert.equal(await page.locator('[data-media-id]').count(), 0);
     if (path === '/') {
-      await page.click('.slideshow--vertical [data-next]');
-      assert.match(await page.textContent('.slideshow--vertical [data-slide-count]'), /^02 /);
+      assert.ok(await page.locator('.editorial-empty').isVisible());
+      assert.equal(await page.locator('.slideshow--vertical [data-next]').count(), 0);
     } else {
-      assert.equal(await page.locator('[data-group]:visible').count(), 4);
-      await page.locator('[data-open-item]').first().click();
-      await page.waitForSelector('#viewer[open]');
+      assert.equal(await page.locator('[data-group]:visible').count(), 0);
+      assert.ok(await page.locator('#empty').isVisible());
     }
   }
   assert.deepEqual(errors, []);

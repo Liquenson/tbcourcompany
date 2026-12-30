@@ -78,9 +78,16 @@ def integrity():
     lock=worker.acquire()
     fd=worker.source()
     with closing(sqlite3.connect(f"file:{PLUG}/catalog.db?mode=ro",uri=True)) as db:
-        rows=db.execute('SELECT name,sha FROM files WHERE present').fetchall()
+        managed=db.execute('PRAGMA user_version').fetchone()[0]>=4
+        query='SELECT name,sha FROM files WHERE present'
+        if managed:
+            query+=" UNION SELECT name,sha FROM managed WHERE state='archived'"
+        rows=db.execute(query).fetchall()
         if not rows:
-            raise ValueError()
+            # Empty after deliberate removal is distinct from losing a mounted source.
+            if not managed or not db.execute(
+                    "SELECT 1 FROM managed WHERE state IN ('trash','deleted') LIMIT 1").fetchone():
+                raise ValueError('empty inventory')
         for name,sha in rows:
             with worker.opened(fd,name) as f:
                 if worker.digest(f)!=sha:

@@ -1,6 +1,6 @@
 import { publicationPlan } from './catalog.mjs';
 import { join } from 'node:path';
-import { json, save, init, state } from '../media/files.mjs';
+import { json, save } from '../media/files.mjs';
 
 export function reconcile(report, previous = []) {
   if (!Array.isArray(report?.originals) || !Array.isArray(previous)) throw Error('Invalid inventory');

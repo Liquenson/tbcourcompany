@@ -1,6 +1,6 @@
 // Tras la compilación normal. El único servidor admitido es dist o la Preview indicada.
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import '../scripts/compat/astro.mjs';
 import { preview } from 'astro';
 import { launchBrowser } from '../scripts/compat/browser.mjs';
@@ -11,7 +11,7 @@ if (id && !/^(?:[0-9a-f]{8}|agentes-tbcweb)$/.test(id)) throw Error('Preview des
 const site = id ? null : await preview({ server:{ host:'127.0.0.1', port:0 }, logLevel:'error' });
 const baseURL = id ? 'https://' + id + '.tbcourcompany.pages.dev' : 'http://127.0.0.1:' + site.port;
 const media = JSON.parse(readFileSync('dist/media/catalog.json','utf8'));
-const expected = 41 + media.items.filter(item => !item.replaces).length;
+const expected = media.items.length;
 const errors = [];
 let browser;
 try {
@@ -45,49 +45,15 @@ try {
     console.log(baseURL, path, metrics);
     assert.equal(metrics.videos,0);
     assert.equal(await page.locator(path==='/' ? '.photo-slide, .video-card' : '[data-item]').count(), expected);
+    assert.ok(await page.locator(path==='/' ? '.editorial-empty' : '#empty').isVisible());
     await page.addScriptTag({ content:axe.source });
     assert.deepEqual(await page.evaluate(async ()=>(await axe.run(document)).violations.map(v=>v.id)),[]);
   }
   assert.equal(await page.locator('[data-group]').count(),4);
-  for (const orientation of ['vertical','horizontal']) {
-    for (const type of ['photo','video']) {
-      const cards = page.locator('[data-item][data-type="'+type+'"][data-orientation="'+orientation+'"]');
-      const sources = await cards.evaluateAll(nodes => nodes.map(n=>n.dataset.src));
-      console.log(type,orientation,sources.length);
-      const size = path => statSync('dist'+decodeURIComponent(path)).size;
-      const src = sources.sort((a,b)=>size(a)-size(b))[0];
-      const opener = cards.and(page.locator('[data-src="'+src+'"]')).locator('[data-open-item]');
-      await opener.click();
-      await page.waitForSelector('#viewer[open]');
-      if (type==='photo') {
-        await page.locator('#viewer-image').evaluate(img=>img.decode());
-      } else {
-        const video = page.locator('#viewer-video');
-        await page.waitForFunction(()=>{
-          const v=document.querySelector('#viewer-video');
-          return v.seekable.length && v.seekable.end(0)>=v.duration/2;
-        });
-        await video.evaluate(v=>v.play());
-        await page.waitForFunction(()=>document.querySelector('#viewer-video').currentTime>0);
-        await video.evaluate(v=>{
-          if (!(v instanceof HTMLVideoElement)) throw Error('Se esperaba el reproductor');
-          v.pause();
-          v.currentTime=v.duration/2;
-        });
-        await page.waitForFunction(()=>{
-          const v=document.querySelector('#viewer-video');
-          return v.paused && !v.seeking && Math.abs(v.currentTime-v.duration/2)<0.1;
-        });
-        await video.evaluate(v=>{v.currentTime=v.duration-0.3; return v.play();});
-        await page.waitForFunction(()=>document.querySelector('#viewer-video').ended);
-      }
-      await page.keyboard.press('Escape');
-      await page.waitForSelector('#viewer',{state:'hidden'});
-      assert.ok(await opener.evaluate(el=>el===document.activeElement));
-    }
-  }
+  assert.equal(await page.locator('[data-item]').count(),0);
+  assert.equal(await page.locator('#viewer[open]').count(),0);
   assert.deepEqual(errors,[]);
-  console.log('Cuatro galerías sin servidor de origen ni catálogo externo',expected);
+  console.log('Cuatro secciones vacías, catálogo estático sin piezas pendientes y cero medios heredados',expected);
 } finally {
   await browser?.close();
   await site?.stop();

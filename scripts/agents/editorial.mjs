@@ -48,6 +48,28 @@ async function defaultIdentity(){
   } finally {db.close();}
 }
 
+function managed(db){
+  return db.prepare('PRAGMA user_version').get().user_version>=4;
+}
+
+function restrict(db,assets){
+  if(!managed(db)) return assets;
+  // Publication requests identify content by SHA, not by its on-disk occurrence.
+  const held=new Set(db.prepare("SELECT DISTINCT sha FROM managed WHERE state IS NOT 'active'")
+    .all().map(row=>row.sha));
+  return assets.map(a=>held.has(a.sha256)?{
+    ...a,blocked:true,managementHold:true,visibility:'private',status:'pending-review',rights:null
+  }:a);
+}
+
+// Use the very same overrides on the legacy dashboard and in scheduled plans.
+export async function applyManagement(assets){
+  if(!assets.length) return assets;
+  const path=await safe(join(state,'plug','catalog.db'),false,true);
+  const db=new DatabaseSync(path,{readOnly:true,timeout:3000});
+  try {return restrict(db,assets);} finally {db.close();}
+}
+
 async function inventory(){
   const path=await safe(join(state,'plug','catalog.db'),false,true);
   const db=new DatabaseSync(path,{readOnly:true,timeout:3000});
@@ -58,7 +80,9 @@ async function inventory(){
         json_extract(meta,'$.h') AS height,json_extract(meta,'$.duration') AS duration
       FROM files JOIN attribution USING(sha) LEFT JOIN jobs j ON files.sha=j.sha AND j.profile=720
       WHERE present=1 ORDER BY files.sha`).all();
-    if(!rows.length) throw Error('empty-catalog');
+    if(!rows.length && !(managed(db) && db.prepare(
+      "SELECT 1 FROM managed WHERE state IN ('archived','trash','deleted') LIMIT 1").get()))
+      throw Error('empty-catalog');
     const previous=await json(join(state,'dam-catalog.json'),[]);
     const assets=reconcile({originals:rows.map(r=>({...r,id:r.sha,type:classify(r.name),
       skip:r.duplicate || r.status!=='done'}))},previous);
@@ -71,7 +95,7 @@ async function inventory(){
       if(r.rights!=='approved') a.rights=null;
       a.credit={brand:r.brand,artist:r.artist,instagram:r.instagram};
     }
-    return assets;
+    return restrict(db,assets);
   } finally {db.close();}
 }
 
@@ -79,6 +103,7 @@ function gate(assets,channel){
   return publicationPlan(assets,channel,true).map(({reasons},i)=>{
     const a=assets[i];
     if(a.blocked||a.sourceCount!==1) reasons.push('source-blocked');
+    if(a.managementHold) reasons.push('management-hold');
     return {sha256:a.sha256,eligible:!reasons.length,reasons};
   });
 }
@@ -112,7 +137,7 @@ async function planner(assets){
   const checks=planSocial(assets,requests,history).map(({sha256,channel,allowed,reasons})=>{
     const item=assets.find(a=>a.sha256===sha256);
     if(item&&!compatible(item,channel)) reasons.push('format-review');
-    return {channel:Object.hasOwn(channels,channel)?channel:null,allowed:allowed&&!reasons.length,reasons};
+    return {sha256,channel:Object.hasOwn(channels,channel)?channel:null,allowed:allowed&&!reasons.length,reasons};
   });
   const schedule=Object.keys(channels).map(channel=>{
     const candidates=gate(assets,channel).filter((row,i)=>row.eligible&&compatible(assets[i],channel));
@@ -212,8 +237,15 @@ async function analytics(){
     const counts=db.prepare(`SELECT count(*) jobs, count(*) FILTER (WHERE event='error') errors
       FROM audit WHERE event IN ('done','error') AND at BETWEEN unixepoch()-86400 AND unixepoch()`).get();
     Object.assign(metrics,counts);
-    if(!metrics.scans) return {summary:'Sin eventos en las últimas 24 horas',blocked:'Faltan datos reales.'};
-    return {summary:`24 h · ${metrics.scans} escaneos · ${metrics.jobs} trabajos · ${metrics.errors} errores`,
+    const library=db.prepare('SELECT count(*) files,coalesce(sum(bytes),0) bytes FROM files WHERE present').get();
+    if(managed(db)){
+      const byState=db.prepare(`SELECT state,count(*) n FROM managed m WHERE state IN ('archived','trash','deleted')
+        OR EXISTS(SELECT 1 FROM files f WHERE f.name=m.name AND f.sha=m.sha AND f.present) GROUP BY state`).all();
+      library.byState=Object.fromEntries(byState.map(r=>[r.state,r.n]));
+    }
+    if(!metrics.scans) return {summary:'Sin eventos en las últimas 24 horas',library,blocked:'Faltan datos reales.'};
+    return {summary:`${library.files} archivos · 24 h · ${metrics.scans} escaneos · ${metrics.jobs} trabajos · ${metrics.errors} errores`,
+      library,
       metrics,audience:null,source:'audit.scan',windowSeconds:86400};
   } finally {db.close();}
 }

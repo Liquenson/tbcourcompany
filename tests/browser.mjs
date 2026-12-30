@@ -1,6 +1,10 @@
 // Antes de ejecutar, compilar con PUBLIC_MEDIA_CATALOG_URL=http://127.0.0.1:4891/catalog.json
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import sharp from 'sharp';
 import '../scripts/compat/astro.mjs';
 import { preview } from 'astro';
 import axe from 'axe-core';
@@ -9,27 +13,30 @@ import { launchBrowser } from '../scripts/compat/browser.mjs';
 const catalog = 'http://127.0.0.1:4891/catalog.json';
 const objects = new Map();
 const items = [];
-const compiled = JSON.parse(readFileSync('dist/media/catalog.json', 'utf8')).items;
+const fixtures = mkdtempSync(join(tmpdir(), 'tbc-browser-media-'));
 
-// Solo copias públicas. El navegador recibe los objetos sin abrir una conexión externa.
+// Los fixtures son sintéticos y privados; nunca se leen los medios heredados de dist.
 for (const orientation of ['vertical', 'horizontal']) {
-  for (const type of ['photo', 'video']) {
-    const photo = type === 'photo';
-    const vertical = orientation === 'vertical';
-    const dir = '/galeria/' + (photo ? 'fotografias' : 'videos') + '/' + orientation + '/';
-    const extension = photo ? '.webp' : '.mp4';
-    const size = name => statSync('dist' + dir + name).size;
-    const files = readdirSync('dist' + dir).filter(name => name.endsWith(extension)).sort((a, b) => size(a) - size(b));
-    const available = files.find(name => !compiled.some(item => item.replaces === dir + encodeURIComponent(name)));
-    const file = available ?? files[0];
-    const id = String(items.length + 1).repeat(64);
-    const src = 'objects/' + id + extension;
-    const thumb = photo ? src : items.at(-1).thumb;
-    const title = 'Prueba ' + type + ' ' + orientation + ' <b>texto</b>';
-    objects.set(new URL(src, catalog).href, 'dist' + dir + file);
-    items.push({ id, type, orientation, title, src, thumb, width: vertical ? 360 : 640, height: vertical ? 640 : 360,
-      ...(photo && vertical && available ? { replaces: dir + encodeURIComponent(file) } : {}) });
-  }
+  const vertical = orientation === 'vertical';
+  const width = vertical ? 180 : 320;
+  const height = vertical ? 320 : 180;
+  const photoPath = join(fixtures, orientation + '.webp');
+  await sharp({ create: { width, height, channels: 3, background: vertical ? '#a7634b' : '#3f5367' } })
+    .webp().toFile(photoPath);
+  const photoId = String(items.length + 1).repeat(64);
+  const photoSrc = 'objects/' + photoId + '.webp';
+  objects.set(new URL(photoSrc, catalog).href, photoPath);
+  items.push({ id: photoId, type: 'photo', orientation, title: 'Prueba photo ' + orientation + ' <b>texto</b>',
+    src: photoSrc, thumb: photoSrc, width, height });
+
+  const videoPath = join(fixtures, orientation + '.mp4');
+  execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', `color=c=#26323b:s=${width}x${height}:r=24`,
+    '-t', '2', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-y', videoPath]);
+  const videoId = String(items.length + 1).repeat(64);
+  const videoSrc = 'objects/' + videoId + '.mp4';
+  objects.set(new URL(videoSrc, catalog).href, videoPath);
+  items.push({ id: videoId, type: 'video', orientation, title: 'Prueba video ' + orientation + ' <b>texto</b>',
+    src: videoSrc, thumb: photoSrc, width, height });
 }
 
 async function audit(page) {
@@ -66,29 +73,32 @@ async function home(page, dynamic) {
   assert.equal(await page.getAttribute('.menu-toggle', 'aria-expanded'), 'false');
   assert.ok(await page.locator('.menu-toggle').evaluate(el => el === document.activeElement));
   assert.ok(await page.locator('#inquiry-form').isVisible());
+  if (!dynamic) {
+    assert.ok(await page.locator('.editorial-empty').isVisible());
+    assert.equal(await page.locator('.slide-next').count(), 0);
+    assert.equal(await page.locator('.video-gallery').count(), 2);
+    return 0;
+  }
   assert.ok(await page.locator('.video-gallery').first().evaluate(el =>
     el.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, deltaY: 40, cancelable: true }))));
-  await page.click('.slide-next');
-  assert.equal(await page.textContent('.current-slide'), '02');
-  assert.equal(await page.locator('[data-slideshow]').count(), 2);
-  assert.equal(await page.locator('.video-gallery').count(), 2);
-  for (const track of await page.locator('[data-slideshow]').all()) {
-    assert.equal(await track.locator('[data-toggle]').getAttribute('aria-pressed'), 'false');
-    await track.locator('[data-next]').click();
-    assert.match(await track.locator('[data-slide-count]').textContent(), /^02 /);
-    await track.locator('[data-prev]').click();
-    assert.match(await track.locator('[data-slide-count]').textContent(), /^01 /);
-  }
-  if (dynamic) {
-    await page.click('.slideshow--horizontal [data-prev]');
-    const last = page.locator('.slideshow--horizontal .is-active img');
-    assert.equal(await last.getAttribute('alt'), items[2].title);
-    await waitForImage(page, '.slideshow--horizontal .is-active img', new URL(items[2].src, catalog).href);
-    for (const video of items.filter(item => item.type === 'video')) {
-      const player = page.locator('[data-media-id="' + video.id + '"] video');
-      assert.equal(await player.getAttribute('src'), new URL(video.src, catalog).href);
-      assert.equal(await player.getAttribute('poster'), new URL(video.thumb, catalog).href);
+  assert.equal(await page.locator('[data-media-id]').count(), items.length);
+  assert.equal(await page.locator('.photo-slide').count(), 2);
+  assert.equal(await page.locator('.video-card').count(), 2);
+  for (const photo of items.filter(item => item.type === 'photo')) {
+    const image = page.locator('[data-media-id="' + photo.id + '"] img');
+    assert.equal(await image.getAttribute('alt'), photo.title);
+    await image.evaluate(img => { img.loading = 'eager'; });
+    try {
+      await waitForImage(page, '[data-media-id="' + photo.id + '"] img', new URL(photo.src, catalog).href);
+    } catch (error) {
+      console.error('Imagen sintética no cargada', await image.evaluate(img => ({ src: img.src, currentSrc: img.currentSrc, complete: img.complete, width: img.naturalWidth })));
+      throw error;
     }
+  }
+  for (const video of items.filter(item => item.type === 'video')) {
+    const player = page.locator('[data-media-id="' + video.id + '"] video');
+    assert.equal(await player.getAttribute('src'), new URL(video.src, catalog).href);
+    assert.equal(await player.getAttribute('poster'), new URL(video.thumb, catalog).href);
   }
   return page.locator('.photo-slide, .video-card').count();
 }
@@ -104,8 +114,14 @@ async function archive(page, count, dynamic) {
   await page.fill('#search', dynamic ? 'prueba' : '');
   await page.click('button[data-type="photo"]');
   await page.click('button[data-orientation="vertical"]');
+  if (!dynamic) {
+    assert.equal(await page.locator('[data-group]:visible').count(), 0);
+    assert.equal(await visible.count(), 0);
+    assert.ok(await page.isVisible('#empty'));
+    return;
+  }
   assert.equal(await page.locator('[data-group]:visible').count(), 1);
-  if (dynamic) assert.equal(await visible.count(), 1);
+  assert.equal(await visible.count(), 1);
   await visible.first().locator('[data-open-item]').click();
   await page.waitForSelector('#viewer[open]');
   await waitForImage(page, '#viewer-image');
@@ -146,38 +162,6 @@ async function archive(page, count, dynamic) {
   }
 }
 
-async function checkCarousel(page) {
-  const control = page.locator('[data-pause]').first();
-  await page.locator('.grid').first().scrollIntoViewIfNeeded();
-  await page.mouse.move(1, 1);
-  assert.match(await control.textContent(), /Reanudar/);
-  await control.press('Space');
-  await page.waitForFunction(() => document.querySelector('.grid').scrollLeft > 8);
-  await control.press('Space');
-  assert.match(await control.textContent(), /Reanudar/);
-}
-
-async function checkPauseAndFocus(page) {
-  await page.setViewportSize({ width: 667, height: 320 });
-  // Esperar al reajuste de la barra y el área de desplazamiento tras girar el dispositivo.
-  await page.waitForFunction(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) < innerHeight / 3);
-  await page.locator('[data-pause]').first().focus();
-  await page.keyboard.press('Tab');
-  const first = page.locator('[data-open-item]').first();
-  assert.ok(await first.evaluate(el => {
-    const r = el.getBoundingClientRect();
-    return el === document.activeElement && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === el;
-  }), 'Los filtros tapan la tarjeta enfocada en horizontal');
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  const group = page.locator('[data-group="video-vertical"]');
-  await group.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  await page.waitForFunction(() => Array.from(document.querySelectorAll('.video-preview')).some(video => !video.paused));
-  await group.locator('[data-pause]').click();
-  assert.ok(await group.locator('video').evaluateAll(players => players.every(video => video.paused)));
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-}
-
 async function checkWithoutScripts(browser, baseURL) {
   const page = await browser.newPage({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   await page.route('**/*', route => route.request().url().startsWith(baseURL) ? route.continue() : route.abort());
@@ -188,7 +172,8 @@ async function checkWithoutScripts(browser, baseURL) {
   assert.ok(await page.locator('.contact-email[href^="mailto:"]').isVisible());
   await page.goto('/proyectos/');
   assert.ok(await page.locator('.toolbar').isHidden());
-  assert.ok(await page.locator('.detail-link').first().isVisible());
+  assert.ok(await page.locator('.archive-note').isVisible());
+  assert.equal(await page.locator('[data-item]').count(), 0);
   await page.close();
 }
 
@@ -211,40 +196,6 @@ async function checkDetails(page, count) {
     assert.ok((await response.text()).includes('https://tbcourcompany.com' + link));
   }
   console.log(links.length, 'fichas locales con sitemap y URL canónica y', await thumbnails.count(), 'miniaturas decodificadas');
-}
-
-// Pages sirve también las solicitudes Range con HTTP 200. Exigir un salto
-// efectivo en pausa evita confundir la reproducción natural con una búsqueda.
-async function staticSeeking(page, baseURL) {
-  for (const orientation of ['vertical', 'horizontal']) {
-    const paths = await page.locator('[data-item][data-type="video"][data-orientation="' + orientation + '"]')
-      .evaluateAll(cards => cards.map(card => card.dataset.src));
-    const size = path => statSync('dist' + decodeURIComponent(path)).size;
-    const path = paths.filter(path => path.endsWith('.mp4')).sort((a, b) => size(a) - size(b))[0];
-    const url = new URL(path, baseURL).href;
-    await page.route(url, route => route.fulfill({
-      status: 200, path: 'dist' + decodeURIComponent(path), contentType: 'video/mp4',
-      headers: { 'Content-Length': String(size(path)) },
-    }));
-    const card = page.locator('[data-item][data-src="' + path + '"]');
-    await card.locator('[data-open-item]').click();
-    const video = page.locator('#viewer-video');
-    await page.waitForFunction(() => {
-      const v = document.querySelector('#viewer-video');
-      return v.currentSrc.startsWith('blob:') && v.seekable.length && v.seekable.end(0) >= v.duration / 2;
-    });
-    await video.evaluate(v => { v.pause(); v.currentTime = v.duration / 2; });
-    await page.waitForFunction(() => {
-      const v = document.querySelector('#viewer-video');
-      return v.paused && !v.seeking && Math.abs(v.currentTime - v.duration / 2) < 0.1;
-    });
-    assert.equal(await page.locator('#download').getAttribute('href'), path);
-    await video.evaluate(v => { v.currentTime = v.duration - 0.3; return v.play(); });
-    await page.waitForFunction(() => document.querySelector('#viewer-video').ended);
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('#viewer-video').hasAttribute('src'));
-  }
-  console.log('Búsqueda en pausa y final en ambos vídeos estáticos con respuesta 200');
 }
 
 async function run(browser, baseURL) {
@@ -306,23 +257,19 @@ async function run(browser, baseURL) {
       console.log(path, mode, { ...metrics, videos: videos.size });
       assert.equal(videos.size, 0, 'Descarga de vídeo sin interacción y con movimiento reducido');
       if (mode !== 'invalid') await audit(page);
-      const expected = original + (dynamic ? items.filter(item => !item.replaces).length : 0);
+      const expected = original + (dynamic ? items.length : 0);
       if (path === '/') {
         const count = await home(page, dynamic);
         if (mode === 'unavailable') original = count;
         else assert.equal(count, expected);
       } else {
-        if (mode === 'dynamic') await checkCarousel(page);
-        if (mode === 'unavailable') {
-          await checkDetails(page, expected);
-          await staticSeeking(page, baseURL);
-        }
+        if (mode === 'unavailable') await checkDetails(page, expected);
         await archive(page, expected, dynamic);
-        if (mode === 'invalid') {
-          await page.click('button[data-type="all"]');
-          await page.click('button[data-orientation="all"]');
-          await checkPauseAndFocus(page);
-        }
+      if (mode === 'invalid') {
+        await page.click('button[data-type="all"]');
+        await page.click('button[data-orientation="all"]');
+        assert.equal(await page.locator('[data-item]').count(), 0);
+      }
       }
       assert.deepEqual(errors, []);
       await page.close();
@@ -341,4 +288,5 @@ try {
   }
 } finally {
   await server.stop();
+  rmSync(fixtures, { recursive: true, force: true });
 }

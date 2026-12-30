@@ -12,7 +12,8 @@ import { getArchiveEntries } from '../lib/archive';
 
 const media = getArchiveEntries();
 const photos = media.filter(item => item.type === 'photo');
-const featured = (path: string) => photos.find(photo => photo.replaces === path)?.src ?? path;
+const featuredPhoto = photos[0];
+const reelItems = media.slice(0, 3);
 const videos = media.filter(item => item.type === 'video');
 function photographs(orientation: 'horizontal' | 'vertical') {
   return photos.filter(photo => photo.orientation === orientation)
@@ -63,18 +64,25 @@ const steps = [
         <span></span><span></span>
       </button>
       <nav id="main-nav" class="main-nav" aria-label="Navegación principal">
-        <a href="/proyectos">Proyectos</a>
+        <a href="/proyectos/">Visual Archive</a>
+        <a href="/about/">About</a>
         <a href="#fotografia">Fotografía</a>
         <a href="#videografia">Vídeo</a>
         <a href="#servicios">Servicios</a>
         <a href="#proceso">Proceso</a>
+        <a href="/copyright/">Copyright</a>
+        <a href="/licencias/">Licencias</a>
+        <a href="/colecciones/">Colecciones</a>
+        <a href="/colaboraciones/">Colaboraciones</a>
+        <a href="/catalogo/">Catálogo</a>
+        <a href="/autor/cheo-smoke/">Cheo Smoke</a>
         <a href="#contacto" class="nav-cta">Contacto <span>↗</span></a>
       </nav>
     </header>
 
     <main>
       <section class="hero" id="inicio">
-        <img class="hero-backdrop" src={featured('/galeria/fotografias/horizontal/_A748475.webp')} alt="" fetchpriority="high" decoding="async" />
+        {featuredPhoto && <img class="hero-backdrop" src={featuredPhoto.src} alt="" fetchpriority="high" decoding="async" />}
         <div class="hero-glow"></div>
         <div class="hero-content">
           <p class="eyebrow reveal"><span class="live-dot"></span> CREATIVE & MULTIMEDIA STUDIO · GRAN CANARIA</p>
@@ -103,27 +111,23 @@ const steps = [
           <p>Una mirada a los proyectos, momentos y detalles que definen nuestro lenguaje creativo.</p>
         </div>
         <div class="showreel reveal" role="region" aria-label="Carrusel de proyectos destacados">
-          <div class="showreel-track">
-            <article class="showreel-slide slide-photo" data-media-frame>
-              <img class="adaptive-media" src={featured('/galeria/fotografias/vertical/_A740739.webp')} alt="Proyecto fotográfico destacado de TBC Our Company" loading="lazy" />
-              <div class="slide-caption"><span>01 / FOTOGRAFÍA</span><h3>La fuerza de<br /><em>un instante.</em></h3><a href="#fotografia">Explorar fotografía ↗</a></div>
-            </article>
-            <article class="showreel-slide slide-video" data-media-frame>
-              <img class="adaptive-media" src={featured('/galeria/fotografias/horizontal/_A746413.webp')} alt="Proyecto audiovisual destacado de TBC Our Company" loading="lazy" />
-              <div class="slide-caption"><span>02 / VIDEOGRAFÍA</span><h3>Imágenes que<br /><em>cobran vida.</em></h3><a href="#videografia">Explorar vídeo ↗</a></div>
-            </article>
-            <article class="showreel-slide slide-creative" data-media-frame>
-              <img class="adaptive-media" src={featured('/galeria/fotografias/vertical/_A746447ojo.webp')} alt="Proyecto creativo y visual de TBC Our Company" loading="lazy" />
-              <div class="slide-caption"><span>03 / VISUAL STORIES</span><h3>Creatividad<br /><em>sin límites.</em></h3><a href="#contacto">Crear un proyecto ↗</a></div>
-            </article>
-          </div>
-          <div class="showreel-controls">
-            <span class="showreel-count"><b class="current-slide">01</b> / 03</span>
-            <div class="showreel-buttons"><button type="button" class="slide-prev" aria-label="Proyecto anterior">←</button><button type="button" class="slide-toggle" aria-label="Pausar carrusel">Ⅱ</button><button type="button" class="slide-next" aria-label="Proyecto siguiente">→</button></div>
-          </div>
-          <div class="showreel-progress" aria-hidden="true"><span></span></div>
+          {reelItems.length ? <>
+            <div class="showreel-track">
+              {reelItems.map((item, index) => <article class="showreel-slide" data-media-frame>
+                {item.type === 'photo'
+                  ? <img class="adaptive-media" src={item.src} alt={item.title} loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />
+                  : <video class="adaptive-media" src={item.src} poster={item.thumb} muted playsinline controls preload="none" aria-label={item.title} />}
+                <div class="slide-caption"><span>{String(index + 1).padStart(2, '0')} / {item.type === 'photo' ? 'FOTOGRAFÍA' : 'VIDEOGRAFÍA'}</span><h3>{item.title}</h3><a href="/proyectos/">Explorar Visual Archive ↗</a></div>
+              </article>)}
+            </div>
+            {reelItems.length > 1 && <div class="showreel-controls">
+              <span class="showreel-count"><b class="current-slide">01</b> / {String(reelItems.length).padStart(2, '0')}</span>
+              <div class="showreel-buttons"><button type="button" class="slide-prev" aria-label="Proyecto anterior">←</button><button type="button" class="slide-toggle" aria-label="Pausar carrusel">Ⅱ</button><button type="button" class="slide-next" aria-label="Proyecto siguiente">→</button></div>
+            </div>}
+            {reelItems.length > 1 && <div class="showreel-progress" aria-hidden="true"><span></span></div>}
+          </> : <div class="editorial-empty"><span>VISUAL ARCHIVE · TBC OUR COMPANY</span><h3>El próximo capítulo<br /><em>se está preparando.</em></h3><p>Las obras aparecerán aquí cuando tengan aprobación editorial y derechos verificados.</p><a href="/contacto/">Proponer una colaboración ↗</a></div>}
         </div>
-        <div class="archive-link-row"><a class="editorial-link" href="/proyectos">Explorar todo el archivo creativo <span>↗</span></a></div>
+        <div class="archive-link-row"><a class="editorial-link" href="/proyectos/">Explorar Visual Archive <span>↗</span></a></div>
       </section>
 
       <section class="gallery-section section-wrap" id="fotografia">
@@ -136,17 +140,20 @@ const steps = [
           <div class="media-subheading"><span>01 / FORMATO VERTICAL</span><p>Fotografía vertical</p></div>
           <div class="photo-slideshow slideshow--vertical" role="region" data-slideshow aria-label="Presentación automática de fotografía vertical">
             {verticalPhotographs.map((photo, index) => (
-              <figure data-src={photo.src} data-replaces={photo.replaces} class:list={['photo-slide', index === 0 && 'is-active']}>
+              <figure data-src={photo.src} class:list={['photo-slide', index === 0 && 'is-active']}>
                 <img src={photo.src} alt={photo.title} loading="lazy" decoding="async" />
                 <figcaption>{photo.label}</figcaption>
               </figure>
             ))}
+            {!verticalPhotographs.length && <div class="gallery-empty"><span>ARCHIVO EN PREPARACIÓN</span><p>Fotografías verticales autorizadas aparecerán aquí.</p></div>}
+            {!!verticalPhotographs.length && <>
             <div class="slideshow-controls">
               <button type="button" data-prev aria-label="Fotografía vertical anterior">←</button>
               <span data-slide-count>01 / {verticalPhotographs.length}</span>
               <button type="button" data-next aria-label="Fotografía vertical siguiente">→</button>
               <button type="button" data-toggle aria-pressed="true" aria-label="Pausar presentación">Ⅱ</button>
             </div>
+            </>}
           </div>
         </div>
 
@@ -154,17 +161,20 @@ const steps = [
           <div class="media-subheading"><span>02 / FORMATO HORIZONTAL</span><p>Fotografía horizontal</p></div>
           <div class="photo-slideshow slideshow--horizontal" role="region" data-slideshow aria-label="Presentación automática de fotografía horizontal">
             {horizontalPhotographs.map((photo, index) => (
-              <figure data-src={photo.src} data-replaces={photo.replaces} class:list={['photo-slide', index === 0 && 'is-active']}>
+              <figure data-src={photo.src} class:list={['photo-slide', index === 0 && 'is-active']}>
                 <img src={photo.src} alt={photo.title} loading="lazy" decoding="async" />
                 <figcaption>{photo.label}</figcaption>
               </figure>
             ))}
+            {!horizontalPhotographs.length && <div class="gallery-empty"><span>ARCHIVO EN PREPARACIÓN</span><p>Fotografías horizontales autorizadas aparecerán aquí.</p></div>}
+            {!!horizontalPhotographs.length && <>
             <div class="slideshow-controls">
               <button type="button" data-prev aria-label="Fotografía horizontal anterior">←</button>
               <span data-slide-count>01 / {horizontalPhotographs.length}</span>
               <button type="button" data-next aria-label="Fotografía horizontal siguiente">→</button>
               <button type="button" data-toggle aria-pressed="true" aria-label="Pausar presentación">Ⅱ</button>
             </div>
+            </>}
           </div>
         </div>
         <p class="gallery-note"><span data-photo-count>{photos.length}</span> FOTOGRAFÍAS · CAMBIO AUTOMÁTICO CADA 3 SEGUNDOS</p>
@@ -180,7 +190,7 @@ const steps = [
           <div class="media-subheading"><span>03 / FORMATO VERTICAL</span><p>Vídeo vertical</p></div>
           <div class="video-gallery video-gallery--vertical" role="region" tabindex="0" aria-label="Galería de vídeos verticales">
             {verticalVideos.map((video) => (
-              <article class="video-card" data-src={video.src} data-replaces={video.replaces}>
+              <article class="video-card" data-src={video.src}>
                 <video muted loop playsinline controls poster={video.thumb} preload="none" aria-label={'Vídeo ' + video.title}>
                   <source src={video.src} type="video/mp4" />
                   Tu navegador no puede reproducir este vídeo.
@@ -188,6 +198,7 @@ const steps = [
                 <h3>{video.title}</h3>
               </article>
             ))}
+            {!verticalVideos.length && <div class="gallery-empty"><span>ARCHIVO EN PREPARACIÓN</span><p>Vídeos verticales autorizados aparecerán aquí.</p></div>}
           </div>
         </div>
 
@@ -195,7 +206,7 @@ const steps = [
           <div class="media-subheading"><span>04 / FORMATO HORIZONTAL</span><p>Vídeo horizontal</p></div>
           <div class="video-gallery video-gallery--horizontal" role="region" tabindex="0" aria-label="Galería de vídeos horizontales">
             {horizontalVideos.map((video) => (
-              <article class="video-card" data-src={video.src} data-replaces={video.replaces}>
+              <article class="video-card" data-src={video.src}>
                 <div class="video-frame--horizontal">
                   <video muted loop playsinline controls poster={video.thumb} preload="none" aria-label={'Vídeo ' + video.title}>
                     <source src={video.src} type="video/mp4" />
@@ -205,6 +216,7 @@ const steps = [
                 <h3>{video.title}</h3>
               </article>
             ))}
+            {!horizontalVideos.length && <div class="gallery-empty"><span>ARCHIVO EN PREPARACIÓN</span><p>Vídeos horizontales autorizados aparecerán aquí.</p></div>}
           </div>
         </div>
         <p class="gallery-note"><span data-video-count>{videos.length}</span> VÍDEOS · AUTOPLAY SILENCIADO · BUCLE · CONTROLES DISPONIBLES · <a href="/proyectos">VER ARCHIVO COMPLETO ↗</a></p>
@@ -342,7 +354,7 @@ const steps = [
         }, { once: true });
       });
       const reel = document.querySelector('.showreel');
-      if (reel) {
+      if (reel?.querySelector('.showreel-track') && reel.querySelector('.showreel-controls')) {
         const track = reel.querySelector<HTMLElement>('.showreel-track')!;
         const slides = Array.from(reel.querySelectorAll<HTMLElement>('.showreel-slide'));
         const current = reel.querySelector<HTMLElement>('.current-slide')!;
@@ -479,7 +491,9 @@ const steps = [
             } else {
               const index = track.getElementsByClassName('photo-slide').length + 1;
               card.querySelector('figcaption')!.textContent = String(index).padStart(2, '0') + ' — ' + item.orientation.toUpperCase();
-              track.querySelector('.slideshow-controls')!.before(card);
+              track.querySelector('.gallery-empty')?.remove();
+              const controls = track.querySelector('.slideshow-controls');
+              if (controls) controls.before(card); else track.append(card);
             }
             image.alt = item.title;
             image.src = item.src;
@@ -494,7 +508,9 @@ const steps = [
               video.addEventListener('error', () => { video.removeAttribute('src'); video.load(); }, { once: true });
             } else {
               if (item.orientation === 'horizontal') video.parentElement!.className = 'video-frame--horizontal';
-              document.querySelector('.video-gallery--' + item.orientation)!.append(card);
+              const track = document.querySelector('.video-gallery--' + item.orientation)!;
+              track.querySelector('.gallery-empty')?.remove();
+              track.append(card);
               previews.observe(video);
             }
           }
@@ -1596,5 +1612,54 @@ const steps = [
     .site-header { height: auto; position: static; flex-wrap: wrap; }
     .main-nav { display: flex; position: static; max-height: none; flex-flow: row wrap; align-items: center; }
     .menu-toggle, .slideshow-controls, .showreel-controls, .showreel-progress { display: none; }
+  }
+</style>
+
+<style is="global">
+  @font-face{font-family:'DM Sans Variable';font-style:normal;font-weight:100 1000;font-display:swap;src:url('/fonts/dm-sans.woff2') format('woff2')}
+  @font-face{font-family:'Cormorant Garamond Variable';font-style:normal;font-weight:300 700;font-display:swap;src:url('/fonts/cormorant-garamond.woff2') format('woff2')}
+  @font-face{font-family:'Cormorant Garamond Variable';font-style:italic;font-weight:300 700;font-display:swap;src:url('/fonts/cormorant-garamond-italic.woff2') format('woff2')}
+  :root {
+    color-scheme: dark;
+    --tbc-black: #080808;
+    --tbc-gold: #c9aa8b;
+    --tbc-copper: #c79b7b;
+    --tbc-ivory: #eee9e1;
+    --tbc-cream: #f1eee8;
+    --tbc-surface: #171411;
+    --tbc-black-warm: #0b0a09;
+    --tbc-muted: #aeb8c4;
+    --tbc-font-display: 'Cormorant Garamond Variable', Georgia, serif;
+    --tbc-font-body: 'DM Sans Variable', Arial, sans-serif;
+    --cinema-black: var(--tbc-black);
+    --night-blue: var(--tbc-surface);
+    --steel-blue: var(--tbc-muted);
+    --warm-bronze: var(--tbc-copper);
+    --ivory: var(--tbc-ivory);
+  }
+  html, body { background:var(--tbc-black)!important; color:var(--tbc-ivory)!important; }
+  body, button, input, select, textarea { font-family:var(--tbc-font-body)!important; }
+  h1, h2, h3, .group-heading, .slide-caption h3, .editorial-empty h3 { font-family:var(--tbc-font-display)!important; }
+  h1 em, h2 em, h3 em { color:var(--tbc-gold)!important; font-family:var(--tbc-font-display)!important; }
+  .site-header, .main-nav, .photo-slideshow, .video-card, .service-card, .contact-section,
+  .faq-item, .work-tile, .showreel, .gallery-empty, .editorial-empty {
+    background-color:var(--tbc-surface);
+  }
+  .site-header { background:rgba(8,8,8,.9)!important; border-color:#c9aa8b38!important; }
+  .wordmark b, .eyebrow, .gallery-note, .media-subheading span, .service-number, .text-link,
+  .socials a:hover, .footer-bottom a, .main-nav a:hover, .editorial-empty a { color:var(--tbc-gold)!important; }
+  .gallery-empty, .editorial-empty { border-color:#c9aa8b55!important; color:var(--tbc-ivory)!important; }
+  .editorial-empty { min-height:clamp(360px,52vw,620px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(28px,7vw,100px); }
+  .editorial-empty>span,.gallery-empty>span { color:var(--tbc-copper);font-size:9px;letter-spacing:.2em; }
+  .editorial-empty h3 { margin:20px 0;font-size:clamp(46px,8vw,100px);font-weight:400;line-height:.95; }
+  .editorial-empty p { max-width:540px;line-height:1.8; }
+  .editorial-empty a { margin-top:12px;padding-bottom:8px;border-bottom:1px solid var(--tbc-gold);text-decoration:none;font-size:11px; }
+  .gallery-empty { width:100%;height:100%;min-height:260px;display:grid;place-content:center;justify-items:center;padding:24px;text-align:center;border:1px solid #c9aa8b33; }
+  .gallery-empty p { max-width:360px;line-height:1.7; }
+  .gallery-empty p, .editorial-empty p, .hero-copy, .intro-copy>p, .section-heading>p { color:var(--tbc-muted)!important; }
+  .button-light { background:var(--tbc-cream)!important; color:var(--tbc-black)!important; }
+  .button-light:hover { background:var(--tbc-gold)!important; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline:2px solid var(--tbc-gold); outline-offset:3px;
   }
 </style>

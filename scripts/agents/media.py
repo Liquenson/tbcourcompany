@@ -49,8 +49,14 @@ def original(row):
 
 
 def inventory(db):
-    return [dict(row) for row in db.execute(
-        'SELECT sha,bytes,duplicate FROM files WHERE present ORDER BY sha,bytes,duplicate')]
+    if db.execute('PRAGMA user_version').fetchone()[0] < 4:
+        return [dict(row) for row in db.execute(
+            'SELECT sha,bytes,duplicate FROM files WHERE present ORDER BY sha,bytes,duplicate')]
+    return [dict(row) for row in db.execute("""
+        SELECT files.sha,files.bytes,files.duplicate,coalesce(m.state,'active') AS state
+        FROM files LEFT JOIN managed m USING(name,sha)
+        WHERE files.present AND coalesce(m.state,'active') IN ('active','excluded')
+        ORDER BY files.sha,files.bytes,files.duplicate,state""")]
 
 
 def scan(db):
@@ -217,8 +223,8 @@ def optimize(db, agent):
 
 def dam(db):
     require(db.execute('PRAGMA integrity_check').fetchone()[0]=='ok')
-    total,private,held,ready = db.execute("""SELECT count(*),sum(visibility='private'),
-        sum(duplicate),sum(NOT duplicate AND status='done') FROM files
+    total,private,held,ready = db.execute("""SELECT count(*),coalesce(sum(visibility='private'),0),
+        coalesce(sum(duplicate),0),coalesce(sum(NOT duplicate AND status='done'),0) FROM files
         JOIN jobs USING(sha) JOIN attribution USING(sha) WHERE present AND profile=720""").fetchone()
     require(total == len(inventory(db)) == private)
     require(held+ready == total)
@@ -277,7 +283,8 @@ def execute(db, agent):
     if agent == 2:
         items = inventory(db)
         save('inventory.json',items)
-        summary = f"{len(items)} archivos · {sum(r['bytes'] for r in items)} bytes"
+        excluded=sum(r.get('state')=='excluded' for r in items)
+        summary = f"{len(items)} archivos · {sum(r['bytes'] for r in items)} bytes · {excluded} excluidos"
     elif agent == 3:
         summary = metadata(db,list(eligible(db)))
     elif agent == 4:

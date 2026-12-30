@@ -5,10 +5,10 @@
   "private": true,
   "scripts": {
     "compat:install": "npm ci --prefix scripts/compat --cpu=wasm32 --ignore-scripts --no-audit --no-fund --include=optional",
-    "dev": "node --import ./scripts/compat/astro.mjs node_modules/astro/bin/astro.mjs dev",
-    "build": "node scripts/media/pages-check.mjs public && node --import ./scripts/compat/astro.mjs node_modules/astro/bin/astro.mjs build && node scripts/media/pages-check.mjs",
+    "dev": "node scripts/media/pages-check.mjs --prepare && node --import ./scripts/compat/astro.mjs node_modules/astro/bin/astro.mjs dev",
+    "build": "node scripts/media/pages-check.mjs --prepare && node --import ./scripts/compat/astro.mjs node_modules/astro/bin/astro.mjs build && node scripts/media/pages-check.mjs dist",
     "preview": "node --import ./scripts/compat/astro.mjs node_modules/astro/bin/astro.mjs preview",
-    "check": "node --import ./scripts/compat/astro.mjs node_modules/astro/bin/astro.mjs check",
+    "check": "node scripts/media/pages-check.mjs --prepare && node --import ./scripts/compat/astro.mjs node_modules/astro/bin/astro.mjs check",
     "media:scan": "flock -n . node scripts/media/cli.mjs scan",
     "media:sync": "flock -n . node scripts/media/cli.mjs sync",
     "media:publish": "flock -n . node scripts/media/cli.mjs publish",
@@ -26,6 +26,8 @@
   },
   "dependencies": {
     "@astrojs/check": "0.9.12",
+    "@fontsource-variable/cormorant-garamond": "6.0.2",
+    "@fontsource-variable/dm-sans": "6.0.2",
     "astro": "7.4.14",
     "typescript": "6.0.3"
   },
