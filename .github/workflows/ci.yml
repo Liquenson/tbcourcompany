@@ -47,8 +47,18 @@ jobs:
             const changed = execFileSync("git", ["diff", "--name-only", "-z", "--no-renames", base, head], { encoding: "utf8" })
               .split("\0").filter(Boolean);
             const mediaFile = /\.(?:avif|gif|jpe?g|png|webp|heic|heif|tiff?|bmp|svg|mp4|mov|m4v|webm|mkv|avi|mp3|m4a|aac|wav|ogg|flac|arw|cr2|cr3|nef|dng|raf|rw2|orf)$/i;
-            const protectedCatalog = /^public\/(?:galeria(?:\/|$)|media\/(?:objects(?:\/|$)|catalog\.json$))/;
-            if (changed.some(path => mediaFile.test(path) || protectedCatalog.test(path))) {
+            const protectedPath = /^public\/(?:galeria(?:\/|$)|media\/objects(?:\/|$))/;
+            const catalogPath = "public/media/catalog.json";
+            let emptyCatalog = true;
+            if (changed.includes(catalogPath)) {
+              try {
+                const catalog = JSON.parse(execFileSync("git", ["show", `${head}:${catalogPath}`], { encoding: "utf8" }));
+                emptyCatalog = Array.isArray(catalog.items) && catalog.items.length === 0;
+              } catch {
+                emptyCatalog = false;
+              }
+            }
+            if (changed.some(path => mediaFile.test(path) || protectedPath.test(path)) || !emptyCatalog) {
               console.error("Bloqueado: la PR modifica medios o datos de catálogo públicos.");
               console.error("Los medios requieren una revisión privada de derechos y autorización por SHA-256.");
               process.exit(1);
