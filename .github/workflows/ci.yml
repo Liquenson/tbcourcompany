@@ -44,13 +44,18 @@ jobs:
               console.error("No se pudo identificar de forma segura la base y la cabeza de la PR.");
               process.exit(1);
             }
-            const changed = execFileSync("git", ["diff", "--name-only", "-z", "--no-renames", base, head], { encoding: "utf8" })
+            const fields = execFileSync("git", ["diff", "--name-status", "-z", "--no-renames", base, head], { encoding: "utf8" })
               .split("\0").filter(Boolean);
+            const changes = [];
+            for (let i = 0; i + 1 < fields.length; i += 2) changes.push({ status: fields[i], path: fields[i + 1] });
             const mediaFile = /\.(?:avif|gif|jpe?g|png|webp|heic|heif|tiff?|bmp|svg|mp4|mov|m4v|webm|mkv|avi|mp3|m4a|aac|wav|ogg|flac|arw|cr2|cr3|nef|dng|raf|rw2|orf)$/i;
-            const protectedPath = /^public\/(?:galeria(?:\/|$)|media\/objects(?:\/|$))/;
+            const legacyDelete = change => change.status === "D" && /^public\/galeria\//.test(change.path);
+            const protectedChange = change =>
+              (/^public\/galeria(?:\/|$)/.test(change.path) && !legacyDelete(change)) ||
+              /^public\/media\/objects(?:\/|$)/.test(change.path);
             const catalogPath = "public/media/catalog.json";
             let emptyCatalog = true;
-            if (changed.includes(catalogPath)) {
+            if (changes.some(change => change.path === catalogPath)) {
               try {
                 const catalog = JSON.parse(execFileSync("git", ["show", `${head}:${catalogPath}`], { encoding: "utf8" }));
                 emptyCatalog = Array.isArray(catalog.items) && catalog.items.length === 0;
@@ -58,12 +63,12 @@ jobs:
                 emptyCatalog = false;
               }
             }
-            if (changed.some(path => mediaFile.test(path) || protectedPath.test(path)) || !emptyCatalog) {
+            if (changes.some(change => (mediaFile.test(change.path) && !legacyDelete(change)) || protectedChange(change)) || !emptyCatalog) {
               console.error("Bloqueado: la PR modifica medios o datos de catálogo públicos.");
               console.error("Los medios requieren una revisión privada de derechos y autorización por SHA-256.");
               process.exit(1);
             }
-            console.log(`Guard de contenido superado: ${changed.length} rutas comparadas, sin cambios de medios ni del catálogo protegido.`);
+            console.log(`Guard de contenido superado: ${changes.length} rutas; sin altas o modificaciones multimedia, solo bajas heredadas permitidas.`);
           '
 
       - name: Set up Node.js

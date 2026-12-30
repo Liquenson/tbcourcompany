@@ -30,6 +30,7 @@ async function fixture() {
     await mkdir(join(source,a), { recursive:true });
     await mkdir(join(gallery,b), { recursive:true });
   }
+  await writeFile(join(cwd,'public/galeria/legacy.webp'),'synthetic legacy derivative');
   await writeFile(join(cwd,'.gitignore'),'.tbc-media/\n');
   const git = (...args) => execFileSync('git',args,{cwd,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
   git('init','-b',branch);
@@ -37,7 +38,7 @@ async function fixture() {
   git('config','user.email','fixture@example.invalid');
   git('config','commit.gpgsign','false');
   git('remote','add','origin',origin);
-  git('add','.gitignore','public/media/catalog.json','public/_routes.json');
+  git('add','.gitignore','public/media/catalog.json','public/_routes.json','public/galeria/legacy.webp');
   git('commit','-m','base');
   const base = git('rev-parse','HEAD');
   for (const [name,color] of [['a','red'],['b','blue']]) {
@@ -318,6 +319,14 @@ test('antes de enviar código se miden referencias y se rechazan medios en commi
   git('add','public/media/catalog.json');
   git('commit','-m','catálogo original');
   assert.throws(()=>softwarePreflight(cwd,local),{code:'MEDIA_IN_SOFTWARE_PUSH'});
+});
+
+test('el preflight permite retirar copias heredadas sin permitir altas multimedia',async()=>{
+  const {cwd,git,grant}=await fixture();
+  git('rm','public/galeria/legacy.webp');
+  git('commit','-m','retirar derivado heredado');
+  const local=(...args)=>args[0]==='ls-remote'?grant.base+'\trefs/heads/'+branch:git(...args);
+  assert.doesNotThrow(()=>softwarePreflight(cwd,local));
 });
 
 test('los informes de publicación y de Windows no pueden llegar a Pages',async()=>{
