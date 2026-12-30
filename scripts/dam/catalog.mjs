@@ -1,6 +1,6 @@
 import { fingerprint, evaluateRights } from '../copyright/rights-gate.mjs';
 import { extname } from 'node:path';
-const types = {photo:['.jpg','.jpeg','.png','.webp','.tif','.tiff','.dng','.heic','.raw'],video:['.mp4','.mov','.mkv','.webm'],audio:['.wav','.mp3','.flac','.m4a'],design:['.svg','.psd','.ai']};
+const types = {photo:['.arw','.jpg','.jpeg','.png','.webp','.tif','.tiff','.dng','.heic','.raw'],video:['.mp4','.mov','.mkv','.webm'],audio:['.wav','.mp3','.flac','.m4a'],design:['.svg','.psd','.ai']};
 export function classify(path) {
   const ext = extname(path).toLowerCase();
   return Object.keys(types).find(type => types[type].includes(ext)) ?? 'unknown';

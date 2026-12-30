@@ -22,3 +22,10 @@ export function planSocial(assets, requests, history=[], now=new Date()) {
   return {sha256:r.sha256,channel:r.channel,scheduledAt:r.scheduledAt,caption:r.caption,mode:'dry-run',allowed:reasons.length===0,reasons};
  });
 }
+
+// Draft text has no influence on eligibility or scheduling.
+import { artisticCredit } from '../copyright/credits.mjs';
+export function socialDraft(asset,caption=''){
+  const {text,profile}=artisticCredit(asset);
+  return [caption.trim(),text,profile].filter(Boolean).join('\n');
+}

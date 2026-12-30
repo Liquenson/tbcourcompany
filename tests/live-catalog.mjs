@@ -5,8 +5,9 @@ import { mkdir, mkdtemp, readdir, readFile, rename, stat } from 'node:fs/promise
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import '../scripts/compat/astro.mjs';
 import { preview } from 'astro';
-import { chromium } from 'playwright';
+import { launchBrowser } from '../scripts/compat/browser.mjs';
 import sharp from 'sharp';
 import { hash, init, json } from '../scripts/media/files.mjs';
 import { groups, scan } from '../scripts/media/scan.mjs';
@@ -75,7 +76,7 @@ let browser;
 try {
   bucket.listen(4891, '127.0.0.1');
   await once(bucket, 'listening');
-  browser = await chromium.launch();
+  browser = await launchBrowser();
   const context = await browser.newContext({ reducedMotion: 'reduce', baseURL });
   const errors = [];
   await context.route('**/*', route => {

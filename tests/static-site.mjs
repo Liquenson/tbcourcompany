@@ -1,8 +1,9 @@
 // Tras la compilación normal. El único servidor admitido es dist o la Preview indicada.
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
+import '../scripts/compat/astro.mjs';
 import { preview } from 'astro';
-import { chromium } from 'playwright';
+import { launchBrowser } from '../scripts/compat/browser.mjs';
 import axe from 'axe-core';
 
 const id = process.argv[2];
@@ -14,7 +15,7 @@ const expected = 41 + media.items.filter(item => !item.replaces).length;
 const errors = [];
 let browser;
 try {
-  browser = await chromium.launch();
+  browser = await launchBrowser();
   const page = await browser.newPage({ baseURL, reducedMotion:'reduce', viewport:{ width:390, height:844 } });
   page.on('pageerror', err => errors.push(err.name));
   page.on('response', res => { if (res.status() >= 400) errors.push(res.status()); });

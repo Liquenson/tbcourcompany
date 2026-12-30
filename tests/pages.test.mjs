@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { hash, json, init, save } from '../scripts/media/files.mjs';
 import { groups, scan } from '../scripts/media/scan.mjs';
+import { reconcile } from '../scripts/dam/inventory.mjs';
 import { sync } from '../scripts/media/derive.mjs';
 import { checkBuild, checkMedia, maxBytes } from '../scripts/media/pages-check.mjs';
 import { authorize, checkQuota, branch, checksum, day, origin, projectBatch, schedule } from '../scripts/media/pages.mjs';
@@ -46,6 +47,19 @@ async function fixture() {
   await sync(source,root,report,()=>{});
   const prepared = await json(join(root,'prepared.json'));
   const decisions = prepared.items.map(({id,src,thumb},i) => ({id,src,thumb,title:'Alta '+i}));
+  // The publisher requires independent DAM and editorial permissions in addition
+  // to the approved derivative list. Only these generated test images get both.
+  const assets = reconcile(report);
+  assert.equal(assets.length,2);
+  assert.ok(assets.every(a=>a.visibility==='private' && a.status==='pending-review' && !a.rights));
+  await save(join(root,'dam-catalog.json'), assets.map(asset=>({
+    ...asset, status:'approved', visibility:'public',
+    rights:{
+      sha256:asset.sha256, author:'Fixture', evidenceId:'test-'+asset.sha256, reviewer:'Fixture QA',
+      decision:'approved', channels:['web'], commercial:true, audio:'not-applicable',
+      imageRights:'cleared', thirdPartyAssets:'not-applicable', expiresAt:null,
+    },
+  })));
   const approval = join(root,'approved.json');
   const release = join(root,'pages-release.json');
   await save(approval,decisions);
@@ -54,6 +68,18 @@ async function fixture() {
     expiresAt:new Date(now+3*day).toISOString()};
   return {cwd,root,media,source,git,report,approval,release,grant,decisions};
 }
+
+test('Pages exige derechos DAM por hash además de la selección aprobada',async()=>{
+  const {root,media,report}=await fixture();
+  const path=join(root,'dam-catalog.json');
+  const [a,b]=await json(path);
+  for(const rights of [null, {...a.rights,sha256:b.sha256}, {...a.rights,commercial:false},
+    {...a.rights,decision:'revoked'}, {...a.rights,channels:['instagram']}]) {
+    await save(path,[{...a,rights},b]);
+    await assert.rejects(projectBatch(root,media,report), /DAM rights blocked/);
+    assert.equal((await checkMedia(media)).items.length,0);
+  }
+});
 
 test('la cola agrupa autorizaciones, se reinicia al cambiar el lote y aplica 24 horas', async () => {
   const { root,approval,release,grant,decisions } = await fixture();

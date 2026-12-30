@@ -1,9 +1,10 @@
 // Antes de ejecutar, compilar con PUBLIC_MEDIA_CATALOG_URL=http://127.0.0.1:4891/catalog.json
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
+import '../scripts/compat/astro.mjs';
 import { preview } from 'astro';
 import axe from 'axe-core';
-import { chromium } from 'playwright';
+import { launchBrowser } from '../scripts/compat/browser.mjs';
 
 const catalog = 'http://127.0.0.1:4891/catalog.json';
 const objects = new Map();
@@ -331,7 +332,7 @@ async function run(browser, baseURL) {
 
 const server = await preview({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 try {
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   try {
     await run(browser, 'http://127.0.0.1:' + server.port + '/');
     console.log('Pruebas de navegador superadas en Chromium', browser.version());

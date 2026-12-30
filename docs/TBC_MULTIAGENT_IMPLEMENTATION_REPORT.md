@@ -208,3 +208,15 @@ Este informe se registra en un commit documental posterior. El [historial de la 
 ## Comprobación remota y ajuste posterior
 
 El push de `d818f78` incluyó este informe. El SHA coincidió con el remoto. Pages y Workers Builds confirmaron sus vistas previas. En la [primera ejecución de CI](https://github.com/Liquenson/tbcourcompany/actions/runs/50645731639) pasaron tipos, auditoría y pruebas multimedia. Chromium devolvió EncodingError al pedir la decodificación de una imagen dinámica tras comprobar únicamente su ancho. Se reforzó la sincronización de la prueba de portada y visor para exigir carga completa, dimensiones positivas y decodificación correcta de la misma imagen antes de continuar. Un recurso inválido sigue haciendo fallar la prueba. El estado del último commit se consulta en [GitHub Actions](https://github.com/Liquenson/tbcourcompany/actions?query=branch%3Aagentes-tbcweb).
+
+## Plug & Publish local · 2026-12-30
+
+Sobre la base `1694ca1c1b30b71e3480868982fae6bca41659de`, la rama `tbc-plug-and-publish` incorpora un catálogo SQLite privado y una cola de derivados con temporizador de usuario. La biblioteca consulta los derechos DAM desde Control Center en modo de solo lectura. Ningún registro de la cola se transfiere al publicador. El inventario inicial detectó 25 entradas y cero apariciones duplicadas. Véase [el informe de pruebas y recuperación](../TBC-PLUG-AND-PUBLISH-REPORT.md). Cambios locales sin commit de implementación ni push.
+
+### Identidad artística local
+
+La migración 3 incorpora créditos heredados y excepciones por SHA-256, separados de los permisos de uso. La biblioteca y Copyright Center comparten la identidad y las plantillas de borrador. Se verificaron 25 originales intactos y cuatro marcas sobre derivados privados. Las pruebas móviles son emuladas. El [informe técnico](../TBC-PLUG-AND-PUBLISH-REPORT.md) describe la operación y la validación. Cambios locales sin commit.
+
+## TBC Agent Center · 30 de diciembre de 2026
+
+La rama local `tbc-plug-and-publish` incorpora un registro de 32 tareas ejecutables, una cola SQLite y un único supervisor de usuario. Los 16 perfiles de trabajo anteriores se conservan como guías. El temporizador de ingesta ahora solicita el escaneo mediante una extensión de la unidad y el panel privado admite controles de operador en `/agents/manage`. La revisión de permisos sigue siendo independiente de los créditos. Las comprobaciones de Pages vuelven a exigir evidencias válidas por SHA en sus pruebas. Consulte el [informe de ejecución, límites y recuperación](../TBC-AGENT-CENTER-REPORT.md). La referencia al cambio se puede localizar con `git log -1 -- scripts/agents/supervisor.py`.

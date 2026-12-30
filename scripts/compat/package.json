@@ -1,0 +1,7 @@
+{
+  "name": "tbc-astro-compat",
+  "private": true,
+  "optionalDependencies": {
+    "@astrojs/compiler-binding-wasm32-wasi": "0.5.3"
+  }
+}
