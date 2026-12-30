@@ -101,7 +101,7 @@ export async function preparePublic(source = 'public', target = safePublicDir) {
   const sourceMedia = join(root, 'media');
   const catalog = await checkMedia(sourceMedia);
   requireCatalogApproval(catalog, await hash(join(sourceMedia, 'catalog.json')));
-  for (const name of ['favicon.svg', 'robots.txt', '_headers', '_routes.json', 'images/tbc-logo.svg']) {
+  for (const name of ['favicon.svg', 'robots.txt', '_headers', '_routes.json', 'tbc-design-system.css', 'images/tbc-logo.svg']) {
     const from = safePath(root, name);
     try { await lstat(from); } catch (error) { if (error.code === 'ENOENT' && name === '_headers') continue; throw error; }
     check(await realpath(from) === from && (await lstat(from)).isFile(), 'PUBLIC_ASSET');

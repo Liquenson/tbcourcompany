@@ -1,17 +1,23 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-30T23:10:00Z",
+  "updatedAt": "2026-12-30T23:17:00Z",
   "repository": "Liquenson/tbcourcompany",
   "workingBranch": "tbc-plug-and-publish",
-  "workingTreeAtCheckpoint": "reports-and-edge-worker-test-updated; commit pending",
   "production": {
-    "mainSha": "1f4fb8724a1267396daf367c7ef17e7cbdb45d17",
-    "pagesDeploymentId": "984d274e-1cb7-4c4f-aba2-582717d5174b",
-    "pagesSourceSha": "1f4fb87",
-    "ciRun": "52857742411",
-    "ciStatus": "success",
+    "mainSha": "d6b52f6f4c70a95ffa41027a0081b6efecc75903",
+    "pagesDeploymentId": "fb007ccf-7009-47f8-9834-7cf3c9924fe1",
+    "pagesSourceSha": "d6b52f6",
+    "mainCiRun": "52860020743",
+    "mainCiStatus": "success",
+    "pr19CiRun": "52859651059",
+    "pr19Checks": {
+      "github": "success",
+      "cloudflarePages": "success",
+      "workersBuilds": "success"
+    },
     "rootUrl": "https://tbcourcompany.com/",
     "alternateUrl": "https://www.tbcourcompany.com/",
+    "deploymentUrl": "https://fb007ccf.tbcourcompany.pages.dev",
     "websiteStatus": "new site live; catalog empty pending per-work approval"
   },
   "legacyExposure": {
@@ -19,6 +25,8 @@
     "oldNonLatestDeploymentsRemoved": 86,
     "latestPreviewAliasesRemoved": 21,
     "postCleanupUrlsReturning404": 107,
+    "legacyPathUrlsChecked": 78,
+    "legacyPathUrlsReturning410": 78,
     "edgeWorker": "tbc-legacy-gallery-block",
     "edgeWorkerVersion": "182a5bee-1c1a-48a3-babb-b3d67f06930b",
     "apexAndWwwGaleriStatus": "410 no-store"
@@ -30,28 +38,27 @@
     "failOpenPreview": false,
     "failOpenProduction": false
   },
-  "phase": "production-live-legacy-exposure-contained-final-source-pr-pending",
+  "phase": "production-live-verified",
   "completed": [
-    "Merged PR #17 and PR #18 to main without force pushes; retained historical commit 3616951",
-    "PR #17 CI 52852922136 passed; PR #18 production CI 52857742411 passed",
-    "Cloudflare Pages project, production branch, build command and production deployment verified",
-    "New public site is live at apex and www; catalog has no unapproved media",
-    "Added and deployed an edge Worker that returns 410/no-store for all legacy /galeria routes on apex and www",
+    "PR #17, PR #18 and PR #19 merged to main without force pushes; historical commit 3616951 retained",
+    "PR #19 checks passed; main CI for d6b52f6 passed",
+    "Cloudflare Pages deployment fb007ccf is active on main source d6b52f6",
+    "Apex, www and deployment hostname each returned 200 for twelve public routes and the new site title",
+    "The public catalogue remains empty; no rights-pending media, posts or payments were published",
+    "Edge Worker returns 410/no-store for all legacy /galeria routes on apex and www",
     "Audited 107 Pages deployments exposing inherited gallery copies; removed 86 old deployments and 21 active preview aliases",
-    "HEAD-verified 404 for all 107 affected deployment URLs after cleanup",
+    "HEAD-verified 404 for all 107 affected deployment URLs and 410 for all 78 exact media paths on apex/www",
     "Restricted future Pages preview builds to tbc-plug-and-publish while preserving main production deployments",
-    "Re-tested cached legacy asset URL; it returns 410/no-store instead of the earlier cached 200",
+    "Local final orchestration passed five phases, 67 tests, browser suite, Astro check and safe static build",
     "Original media integrity previously verified 25/25 hashes, 3201216764 bytes; no operation modified originals",
-    "Private Control Center, supervisor, timer and Tailscale Serve previously verified active; Funnel remains disabled",
-    "Local final orchestration passed five checks, 67 tests, browser suite, Astro check and safe static build"
+    "Control Center, agent supervisor and timer are active/enabled; Tailscale Serve tailnet-only; Funnel disabled"
   ],
-  "pending": [
-    "Commit the Worker source, regression test and refreshed reports on tbc-plug-and-publish",
-    "Push the branch, open PR to main, wait for full CI and merge only if green",
-    "Verify the resulting production Pages deployment SHA and re-run public route/legacy exposure checks",
-    "Physical iPhone Safari verification unavailable in this environment",
-    "Individual rights/editorial approvals remain absent; public media catalog must remain empty",
-    "External social credentials and payment approvals absent; no real posting or charging"
+  "limits": [
+    "No physical iPhone/Safari device was available; mobile emulation and Ubuntu browser checks passed",
+    "No per-work rights/editorial approvals exist; the public catalogue must remain empty",
+    "Social credentials and payment approvals are absent; no real posts or charges",
+    "32 agent records include 23 verified local capabilities and 9 partial/external-blocked capabilities; see TBC-AGENT-CENTER-REPORT.md",
+    "Old media blobs remain in historic Git commits; history was not rewritten. Current Pages deployments and legacy URLs are blocked/removed."
   ],
   "tests": {
     "orchestrate": {"status": "passed", "phases": 5, "failures": 0, "historyBytes": 742144466, "historyLimitBytes": 900000000},
@@ -59,10 +66,10 @@
     "astroCheck": {"status": "passed", "errors": 0, "warnings": 0, "hints": 0},
     "build": {"status": "passed", "files": 30, "bytes": 487728, "addedMedia": 0},
     "npmAuditOmitDev": {"status": "passed", "vulnerabilities": 0},
-    "legacyWorkerDryRun": {"status": "passed", "bundleBytes": 0},
-    "legacyWorkerRuntime": {"status": "passed", "statusCode": 410, "cacheControl": "no-store, max-age=0"},
+    "workerDryRunAndUnit": {"status": "passed", "statusCode": 410, "cacheControl": "no-store, max-age=0"},
+    "publicRoutes": {"status": "passed", "hosts": 3, "routesPerHost": 12},
     "legacyDeploymentURLs": {"status": "passed", "checked": 107, "http404": 107},
-    "productionLegacyPath": {"status": "passed", "apex": 410, "www": 410, "cacheControl": "no-store"},
+    "legacyAssetPaths": {"status": "passed", "checked": 78, "http410": 78},
     "originalIntegrity": {"status": "passed in prior phase", "checked": 25, "bytes": 3201216764},
     "physicalIPhoneSafari": {"status": "unavailable"}
   },
@@ -73,11 +80,11 @@
     "details": "See TBC-AGENT-CENTER-REPORT.md; no external social publishing, advanced visual model, or real monetization is claimed active"
   },
   "services": {
-    "tbcControlCenter": "active/enabled; previous live loopback and tailnet HTTPS checks passed",
+    "tbcControlCenter": "active/enabled",
     "tbcAgents": "active/enabled; resource limits/watchdog retained",
     "tbcPlugTimer": "active/enabled; 15-minute schedule retained",
     "linger": "enabled",
-    "tailscaleServe": "tailnet-only",
+    "tailscaleServe": "tailnet-only to 127.0.0.1:4783",
     "funnel": "not enabled"
   },
   "resources": {
@@ -91,5 +98,5 @@
     "privateDeploymentAudit": ".tbc-media/production-backups/pages-legacy-deployments-20261230.json (0600)",
     "publicRollbackGuide": "TBC-ROLLBACK-GUIDE.md"
   },
-  "nextAction": "Commit, PR/CI, merge, then verify the final production deployment and routes; do not claim final completion before those checks."
+  "nextAction": "No deployment action pending. Continue only on a validated PR; retain media approvals and physical-device verification as explicit blockers."
 }
