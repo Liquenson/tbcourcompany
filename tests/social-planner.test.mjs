@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {planSocial,channels} from '../scripts/social/planner.mjs';
+const sha256='a'.repeat(64),now=new Date('2026-01-01');
+const r={sha256,channel:'threads',caption:'Test fixture',scheduledAt:'2099-01-01T12:00:00Z',approved:true};
+const a={sha256,type:'photo',blocked:false,sourceCount:1,status:'approved',visibility:'public',rights:{sha256,author:'fixture',evidenceId:'fixture',reviewer:'fixture',decision:'approved',channels:['threads'],commercial:true,audio:'not-applicable',imageRights:'cleared',thirdPartyAssets:'cleared',expiresAt:null}};
+test('seven channels and dry run only',()=>{assert.equal(Object.keys(channels).length,7);const [p]=planSocial([a],[r],[],now);assert.equal(p.allowed,true);assert.equal(p.mode,'dry-run');});
+test('all duplicates blocked',()=>assert.ok(planSocial([a],[r,r],[],now).every(p=>!p.allowed)));
+test('history blocks repeat',()=>assert.equal(planSocial([a],[r],[r],now)[0].allowed,false));
+test('private or unapproved assets blocked',()=>assert.equal(planSocial([{...a,visibility:'private'}],[r],[],now)[0].allowed,false));
+test('unknown channel and absent approval blocked',()=>assert.equal(planSocial([a],[{...r,channel:'unknown',approved:false}],[],now)[0].allowed,false));
