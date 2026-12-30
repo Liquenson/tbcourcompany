@@ -42,29 +42,49 @@ export function history(cwd, git, bytes, tips = []) {
 }
 
 function repository(git) {
-  check(git('branch','--show-current') === branch && git('remote','get-url','--all','origin') === origin &&
+  const current=git('branch','--show-current');
+  check([branch,'tbc-plug-and-publish'].includes(current) && git('remote','get-url','--all','origin') === origin &&
     git('remote','get-url','--push','--all','origin') === origin, 'WRONG_REPOSITORY');
+  return current;
 }
 
-function remoteRefs(git) {
+function remoteRefs(git, targetBranch=branch) {
   const rows = git('ls-remote','--refs','--heads','--tags','origin').split('\n').map(row=>row.split('\t'));
-  const base = rows.find(([,name])=>name===ref)?.[0];
+  const base = rows.find(([,name])=>name==='refs/heads/'+targetBranch)?.[0];
   check(base && rows.every(([id])=>/^[a-f0-9]{40}$/.test(id)), 'REMOTE_MOVED');
   return { base, tips:[...new Set(rows.map(([id])=>id))] };
 }
 
 // Un envío de código tampoco debe transportar medios en commits intermedios.
 export function softwarePreflight(cwd, git) {
-  repository(git);
+  const currentBranch=repository(git);
   check(!git('status','--porcelain','--untracked-files=all'), 'DIRTY_WORKTREE');
-  const { base, tips } = remoteRefs(git);
+  const releaseBase=currentBranch==='tbc-plug-and-publish'?'main':branch;
+  const { base, tips } = remoteRefs(git,releaseBase);
   const bytes = history(cwd,git,0,tips);
   const range = base + '..HEAD';
   check(git('merge-base',base,'HEAD') === base, 'REMOTE_MOVED');
   const media = ['avif','gif','webp','jpg','jpeg','png','tif','tiff','arw','mp4','m4v','mov','webm','ogv'];
-  check(!git('log','--format=%H','--full-history',range,'--','public/media','public/galeria','.tbc-media',
+  const protectedWrites=git('log','--format=%H','--full-history','--diff-filter=ACMRT',range,
+    '--','public/media','public/galeria','.tbc-media',
     ':(icase)public/*.json',':(icase).env',':(icase).env.*',':(icase)*/.env',':(icase)*/.env.*',
-    ':(exclude).env.example',...media.map(ext=>':(icase)*.'+ext)), 'MEDIA_IN_SOFTWARE_PUSH');
+    ':(exclude).env.example',':(exclude)public/media/catalog.json',':(exclude)public/_routes.json',
+    ...media.map(ext=>':(icase)*.'+ext)).trim();
+  const privateHistory=git('log','--format=%H','--full-history',range,'--','.tbc-media',
+    ':(icase).env',':(icase).env.*',':(icase)*/.env',':(icase)*/.env.*',':(exclude).env.example').trim();
+  check(!protectedWrites&&!privateHistory,'MEDIA_IN_SOFTWARE_PUSH');
+  const safeJson=(path,validate)=>{
+    const commits=git('log','--format=%H','--full-history',range,'--',path).split('\n').filter(Boolean);
+    for(const commit of commits){
+      try{check(validate(JSON.parse(git('show',commit+':'+path))),'MEDIA_IN_SOFTWARE_PUSH');}
+      catch(error){if(error.code==='MEDIA_IN_SOFTWARE_PUSH')throw error;check(false,'MEDIA_IN_SOFTWARE_PUSH');}
+    }
+  };
+  safeJson('public/media/catalog.json',catalog=>catalog.version===1&&Array.isArray(catalog.items)&&
+    catalog.items.length===0&&Object.keys(catalog).sort().join(',')==='items,version');
+  safeJson('public/_routes.json',routes=>routes.version===1&&Object.keys(routes).sort().join(',')==='exclude,include,version'&&Array.isArray(routes.include)&&
+    routes.include.length===2&&routes.include.includes('/galeria')&&routes.include.includes('/galeria/*')&&
+    Array.isArray(routes.exclude)&&routes.exclude.length===0);
   const delta = git('rev-list','--objects','--no-object-names',range);
   if (delta) {
     const rows = sizes(cwd,delta);

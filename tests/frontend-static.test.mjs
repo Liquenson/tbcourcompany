@@ -56,7 +56,9 @@ test('staging público excluye galería heredada y bloquea un catálogo no autor
   await mkdir(join(source, 'media'), { recursive:true });
   await mkdir(join(source, 'galeria'), { recursive:true });
   for (const [name, content] of [['favicon.svg','<svg/>'], ['robots.txt','User-agent: *'],
-    ['_headers','X-Content-Type-Options: nosniff'], ['images/tbc-logo.svg','<svg/>']])
+    ['_headers','X-Content-Type-Options: nosniff'],
+    ['_routes.json','{"version":1,"include":["/galeria","/galeria/*"],"exclude":[]}\n'],
+    ['images/tbc-logo.svg','<svg/>']])
     await writeFile(join(source, name), content);
   await writeFile(join(source, 'galeria/unapproved.jpg'), Buffer.alloc(300));
   await writeFile(join(source, 'media/catalog.json'), '{"version":1,"items":[]}\n');
@@ -64,6 +66,9 @@ test('staging público excluye galería heredada y bloquea un catálogo no autor
   assert.equal(stage.files, 0);
   await assert.rejects(readFile(join(target, 'galeria/unapproved.jpg')), { code:'ENOENT' });
   assert.equal((await checkBuild(target)).additions, 0);
+  await writeFile(join(target, '_routes.json'), '{"version":1,"include":["/*"],"exclude":[]}\n');
+  await assert.rejects(checkBuild(target), { code:'FUNCTION_ROUTES' });
+  await writeFile(join(target, '_routes.json'), '{"version":1,"include":["/galeria","/galeria/*"],"exclude":[]}\n');
   await mkdir(join(target, 'galeria'), { recursive:true });
   await writeFile(join(target, 'galeria/unapproved.jpg'), Buffer.alloc(300));
   await assert.rejects(checkLegacy(join(target, 'galeria')), { code:'UNAPPROVED_LEGACY_MEDIA' });
@@ -82,6 +87,7 @@ test('el staging solo admite medios cuyo catálogo coincide con una autorizació
   await mkdir(join(source, 'images'), { recursive:true });
   await mkdir(join(source, 'media/objects'), { recursive:true });
   for (const [name, content] of [['favicon.svg','<svg/>'], ['robots.txt','User-agent: *'],
+    ['_routes.json','{"version":1,"include":["/galeria","/galeria/*"],"exclude":[]}\n'],
     ['images/tbc-logo.svg','<svg/>']]) await writeFile(join(source, name), content);
   const bytes = await sharp({ create:{ width:24,height:40,channels:3,background:'gold' } }).webp().toBuffer();
   const id = sha(bytes);
@@ -107,6 +113,7 @@ test('la salida rechaza referencias a rutas multimedia heredadas', async () => {
   const root = await mkdtemp(join(tmpdir(), 'tbc-output-scan-'));
   await mkdir(join(root, 'media'), { recursive:true });
   await writeFile(join(root, 'media/catalog.json'), '{"version":1,"items":[]}\n');
+  await writeFile(join(root, '_routes.json'), '{"version":1,"include":["/galeria","/galeria/*"],"exclude":[]}\n');
   await writeFile(join(root, 'index.html'), '<img src="/galeria/fotografias/vertical/private.webp">');
   await assert.rejects(checkBuild(root), { code:'UNAPPROVED_MEDIA_REFERENCE' });
 });
