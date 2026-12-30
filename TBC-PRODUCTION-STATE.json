@@ -1,12 +1,16 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-30T21:42:00Z",
+  "updatedAt": "2026-12-30T21:49:00Z",
   "repository": "Liquenson/tbcourcompany",
   "workingBranch": "tbc-plug-and-publish",
   "startingCommit": "4be90c80375f6c87e9e56654911697263ac6a7c0",
   "productionMainObserved": "3616951dde4d5c79677bdf40a688f1097f05085e",
-  "phase": "local-validated-awaiting-local-commit",
-  "checkpoint": "Local implementation and verification complete; private Control Center and supervisor restarted after unit backups; no original media changed. Candidate has not been committed or pushed. Production remains on the provisional page.",
+  "phase": "local-validated-remote-deployment-blocked",
+  "checkpoint": "Implementation commit 3845475 and non-forced local merge a7b17fd are validated. The merge has 3616951 as second parent; remote main remains unchanged. Panel and supervisor restarted after unit backups, no originals changed. No push or deployment has occurred; production remains on the provisional page.",
+  "localCommits": [
+    "3845475d0a76da6d10cf72b4d8194c3099918f97",
+    "a7b17fd2e66717e243108f4f8111b6569edcdd28"
+  ],
   "completed": [
     "Recovered local diary and project checkpoints; recorded this continuation and each material phase",
     "Implemented safe public staging and verified the static artifact excludes inherited gallery media and unapproved catalog items",
@@ -25,13 +29,15 @@
     "Persistent queue reports 32 agent records, 154 completed tasks and zero queued/running tasks",
     "Backed up systemd user unit files/override with mode 0600 before restarts; panel and supervisor active, enabled, NRestarts=0",
     "Tailscale Serve remains tailnet-only; Funnel not enabled",
+    "Integrated current origin/main 3616951 locally via merge commit a7b17fd; 0 commits behind and 44 ahead at time of verification",
+    "Repeated full npm run orchestrate after merge: all five checks passed, 64 tests, no build media",
     "Directly rehashed and checked size of all 25 originals: 25/25 match, 3201216764 bytes"
   ],
   "tests": {
     "npmTest": { "status": "passed", "passed": 64, "failed": 0 },
     "astroCheck": { "status": "passed", "errors": 0, "warnings": 0, "hints": 0 },
     "npmAudit": { "status": "passed", "vulnerabilities": 0 },
-    "orchestrate": { "status": "passed", "checks": 5, "failed": 0, "historyBytes": 741362471, "historyLimitBytes": 900000000 },
+    "orchestrate": { "status": "passed after local main merge", "checks": 5, "failed": 0, "historyBytes": 741992222, "historyLimitBytes": 900000000 },
     "browser": { "status": "passed", "engine": "Chromium", "fixtureMedia": "synthetic temporary only", "publicArtifactMedia": 0 },
     "mediaManagementTemporary": { "status": "passed", "passed": 6, "failed": 0 },
     "managementHttp": { "status": "passed", "auth": "operator write / tbc read-only", "csrfOrigin": "rejected when invalid", "sqliteLockDenial": 403 },
@@ -57,7 +63,7 @@
     "The public site still serves the provisional page; an earlier exact legacy gallery asset probe returned HTTP 200, so production media exposure is not declared resolved",
     "No work has per-SHA rights and editorial approval; public catalog must remain empty",
     "No physical iPhone/Safari device is available for testing",
-    "No remote branch, PR, push, merge, or Cloudflare deployment has been created"
+    "No remote branch or PR was created; no push or Cloudflare deployment has occurred"
   ],
   "resourceCost": {
     "additionalEuros": 0,
@@ -71,10 +77,8 @@
     "privateAgentStateBytesObserved": 12639288
   },
   "nextActions": [
-    "Review the full diff and verify only intended public code/docs are selected; confirm private .tbc-media is ignored",
-    "Create the requested local commit on tbc-plug-and-publish and record its SHA",
-    "Run diary inventario after the Git change and update production-state/checkpoint",
-    "Do not push/PR/merge/deploy until a read-only Cloudflare Pages target/quota check proves the candidate build is the safe allowlist artifact",
-    "Verify CI and current public routes/status; preserve main 3616951 unless the production blockers are resolved"
+    "After the final local report commit, run diary inventario and encrypted backup; verify clean working tree",
+    "Keep push/PR/deployment blocked until read-only Cloudflare Pages project, branch, quota and allowlist build are verified",
+    "Recheck CI for main 3616951 and current public routes before any future production change; preserve main unless rights and Pages blockers are resolved"
   ]
 }

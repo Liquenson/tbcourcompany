@@ -4,7 +4,7 @@
 
 ## Evidencia actual
 
-- Repositorio `Liquenson/tbcourcompany`; rama local `tbc-plug-and-publish`, con cambios aún no comprometidos en el checkpoint de revisión.
+- Repositorio `Liquenson/tbcourcompany`; rama local `tbc-plug-and-publish`, con commit de implementación `3845475` y merge local `a7b17fd` que incluye `main` `3616951`. El merge fue validado de nuevo. No se modificó ni se empujó la rama remota.
 - `origin/main` conserva `3616951dde4d5c79677bdf40a688f1097f05085e`. CI de ese commit está queued en [GitHub Actions run 52803600164](https://github.com/Liquenson/tbcourcompany/actions/runs/52803600164).
 - `tbcourcompany.com` responde en HTTPS con la página provisional. No se desplegó la web nueva.
 - El build candidato comprobado es local, estático y seguro: 29 archivos, 487.651 bytes, sin medios de la biblioteca ni catálogo aprobado.

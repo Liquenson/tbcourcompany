@@ -4,7 +4,7 @@
 
 ## Evidencia local verificada
 
-- Rama `tbc-plug-and-publish`, base observada `4be90c80375f6c87e9e56654911697263ac6a7c0`; `origin/main` conserva `3616951dde4d5c79677bdf40a688f1097f05085e`.
+- Rama local `tbc-plug-and-publish`: commit de implementación `3845475d0a76da6d10cf72b4d8194c3099918f97` y merge no forzado `a7b17fd2e66717e243108f4f8111b6569edcdd28`, cuyo segundo padre es `origin/main` `3616951dde4d5c79677bdf40a688f1097f05085e`. La referencia remota `main` no se modificó.
 - Build estático seguro: **29 archivos, 487.651 bytes, mayor archivo 192.587 bytes, 0 medios añadidos**. Se generaron las rutas públicas de inicio, archivo, perfil, copyright, licencias, contacto, colaboraciones, catálogo y colecciones. El catálogo publicado localmente queda vacío por falta de aprobaciones editoriales y de derechos por SHA.
 - `npm test`: **64/64**; pruebas Python de Media Management: **6/6**; suite de navegador: pasó Chromium con fixtures sintéticos, catálogo incremental, desconexión del origen, estados vacíos, accesibilidad y ausencia de reproducción automática.
 - `npm run check`: **0 errores, 0 warnings, 0 hints**. `npm audit`: **0 vulnerabilidades**.
@@ -19,7 +19,7 @@
 
 - `https://tbcourcompany.com/` continúa sirviendo la portada provisional «Próximamente»; el contenido nuevo no está desplegado.
 - GitHub muestra el CI de `main` para `3616951` todavía **Queued**: [run 52803600164](https://github.com/Liquenson/tbcourcompany/actions/runs/52803600164). No existe evidencia de CI sobre el SHA candidato local.
-- No se dispone de credenciales de diagnóstico Cloudflare en esta sesión; proyecto Pages, rama de producción, build command, cuotas y SHA desplegado no se pudieron verificar.
+- `npm run cloudflare:check` terminó con código 2 por ausencia de credenciales de diagnóstico; proyecto Pages, rama de producción, build command, cuotas y SHA desplegado no se pudieron verificar.
 - En la auditoría anterior se obtuvo HTTP 200 para una copia heredada concreta bajo `/galeria/` en producción. El último HEAD de otra ruta de muestra devolvió 403 y no invalida aquella evidencia. El build local seguro excluye todas esas copias, pero no se ha retirado nada de producción.
 - No hay autorización editorial ni de derechos para ninguna obra. No se debe incorporar contenido multimedia a la publicación.
 - Coste adicional observado: **0 €**. Cuota disponible de Cloudflare/GitHub no verificada.

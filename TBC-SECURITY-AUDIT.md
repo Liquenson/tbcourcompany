@@ -6,7 +6,7 @@
 
 | Control | Resultado | Evidencia y límite |
 |---|---|---|
-| Repositorio y rama | Verificado | Origin apunta a `Liquenson/tbcourcompany`; checkout en `tbc-plug-and-publish`; árbol local con cambios pendientes. `main` remoto sigue en `3616951dde4d5c79677bdf40a688f1097f05085e`. |
+| Repositorio y rama | Verificado | Origin apunta a `Liquenson/tbcourcompany`; `tbc-plug-and-publish` incluye commit local y merge de `origin/main` `3616951dde4d5c79677bdf40a688f1097f05085e`. La rama remota y `main` no se modificaron. |
 | Integridad de revisión remota | Pendiente | El run de CI `52803600164` para `3616951` estaba `queued`; no se observó su resultado final. |
 | HTTPS público | Verificado parcialmente | El dominio raíz y `www` responden 200 a `curl`; raíz aún sirve una portada «Próximamente». No se verificó el SHA desplegado desde Cloudflare. |
 | Cloudflare Pages | Bloqueado | Faltaron las variables de diagnóstico requeridas por el script local; no se verificó cuenta, zona, proyecto, branch, consumo o historial. |
@@ -66,6 +66,7 @@ El guard protege los datos y archivos multimedia del catálogo público frente a
 - Panel activo en `127.0.0.1:4783`; `check_live.py` pasó por HTTP y HTTPS Tailscale. WebKitGTK en Ubuntu y Chrome Desktop/iPhone 13 emulados pasaron. No hubo prueba con un dispositivo físico ni otra identidad Tailscale.
 - Tras respaldar las unidades a modo 0600, panel y supervisor se reiniciaron. Ambos informaron `NRestarts=0`, salida 0; `tbc-plug.timer` sigue activo/habilitado, linger activo y cola sin tarea en curso. Supervisor mantiene CPU 180%, MemoryHigh 2500M, MemoryMax 3G, TasksMax 96 y watchdog 40 s. Serve sigue tailnet-only; Funnel no está activo.
 - El build seguro contiene 29 archivos/487.651 bytes, sin medios de la biblioteca ni referencias de galería. El cotejo directo contra SQLite confirmó 25/25 hashes y tamaños de originales.
-- La web pública continúa en la página provisional. Cloudflare Pages no se verificó administrativamente y CI del `main` `3616951` seguía queued durante la última consulta de GitHub. No se hizo push, merge ni despliegue. Una revisión anterior obtuvo HTTP 200 para una copia heredada exacta bajo `/galeria/`; una consulta de otra ruta dio 403, por lo que la exposición de producción requiere verificación del propietario de Pages y no se declara resuelta.
+- La web pública continúa en la página provisional. Cloudflare Pages no se verificó administrativamente y CI del `main` `3616951` seguía queued durante la última consulta de GitHub. Solo se hizo el merge local; no se hizo push ni despliegue. Una revisión anterior obtuvo HTTP 200 para una copia heredada exacta bajo `/galeria/`; una consulta de otra ruta dio 403, por lo que la exposición de producción requiere verificación del propietario de Pages y no se declara resuelta.
+- Tras incorporar `origin/main`, el orquestador volvió a pasar en el merge local (`a7b17fd`): historial 741.992.222 bytes, por debajo de 900.000.000; `npm audit`, Astro, 64 pruebas y navegador, todos satisfactorios. Panel y supervisor se reiniciaron después de comprobar cola vacía y respaldar unidades; HTTP/Tailscale, operador y lectura `tbc` se comprobaron de nuevo.
 
 **Estado:** protecciones locales validadas; la publicación permanece bloqueada por procedencia de Pages, CI y derechos de cada obra. Coste adicional observado: 0 €.
