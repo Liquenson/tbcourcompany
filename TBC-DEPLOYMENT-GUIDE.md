@@ -1,40 +1,42 @@
 # TBC Our Company · guía de despliegue y operación
 
-**Estado revisado el 30 de diciembre de 2026.** La rama local está validada, pero no se ha subido ni desplegado.
+**Revisión:** 30 de diciembre de 2026. La web nueva está desplegada en Pages; las versiones y pasos observados aparecen abajo.
 
-## Evidencia actual
+## Última producción verificada
 
-- Repositorio `Liquenson/tbcourcompany`; rama local `tbc-plug-and-publish`, con commit de implementación `3845475` y merge local `a7b17fd` que incluye `main` `3616951`. El merge fue validado de nuevo. No se modificó ni se empujó la rama remota.
-- `origin/main` conserva `3616951dde4d5c79677bdf40a688f1097f05085e`. CI de ese commit está queued en [GitHub Actions run 52803600164](https://github.com/Liquenson/tbcourcompany/actions/runs/52803600164).
-- `tbcourcompany.com` responde en HTTPS con la página provisional. No se desplegó la web nueva.
-- El build candidato comprobado es local, estático y seguro: 29 archivos, 487.651 bytes, sin medios de la biblioteca ni catálogo aprobado.
-- Los servicios de usuario `tbc-control-center`, `tbc-agents` y `tbc-plug.timer` siguen activos y habilitados. Tailscale Serve apunta a `127.0.0.1:4783` y es tailnet-only.
+- Repositorio `Liquenson/tbcourcompany`; branch de producción Cloudflare `main`.
+- Pages project `tbcourcompany`; `npm run build`, salida `dist`.
+- Commit verificado por CI: `1f4fb8724a1267396daf367c7ef17e7cbdb45d17`, run [52857742411](https://github.com/Liquenson/tbcourcompany/actions/runs/52857742411) **success**.
+- Deployment Pages `984d274e-1cb7-4c4f-aba2-582717d5174b`, estado production. Dominios `tbcourcompany.com`, `www.tbcourcompany.com` y `tbcourcompany.pages.dev`.
+- Worker de contención heredada `tbc-legacy-gallery-block`, version `182a5bee-1c1a-48a3-babb-b3d67f06930b`. La fuente está en `workers/legacy-gallery-block/`.
+- GitHub PR #17 y #18 quedaron integradas. La siguiente mejora debe partir de `tbc-plug-and-publish`, abrir PR a `main`, esperar CI y comprobar la URL de deployment que muestre Cloudflare.
+- `public/media/catalog.json` se conserva vacío mientras no existan autorizaciones individuales. No añadir copias multimedia por nombre ni por crédito artístico.
 
-## Preparar y comprobar en Ubuntu
+## Validar un candidato
 
 ```sh
 cd ~/Documentos/workspace/tbc-control-center
+git status -sb
 git branch --show-current
 npm ci
 npm run check
 npm test
 npm run test:browser
 npm run build
+npm run pages:prepush
 ```
 
-`pages-check.mjs` prepara una lista permitida local en `.cache` de `node_modules` y falla si el artefacto contiene referencias o medios no autorizados. No copiar medios privados a `public/` ni al repositorio. Antes de revisar un commit, comprobar el índice con `git status --short` y `git diff --cached --name-status`.
+El prepush valida que la salida estática no contenga medios prohibidos, que el catálogo sea válido y vacío cuando no hay aprobaciones, y que solo se eliminen copias heredadas permitidas. Las pruebas destructivas de Media Management se ejecutan con archivos temporales. Antes de empujar, inspeccionar `git diff --cached --name-status` y CI del SHA exacto.
 
-## Requisitos para una futura promoción
+## Reglas Pages y rutas legacy
 
-1. Verificar por API de lectura la cuenta, proyecto, rama de producción, build command, directorio `dist` y cuota de Pages.
-2. Verificar CI verde para el SHA inmutable candidato. No usar la ejecución `Queued` de un SHA anterior como evidencia.
-3. Mantener el catálogo vacío hasta que cada obra tenga aprobación de derechos y publicación por SHA-256. El crédito artístico no sustituye esas aprobaciones.
-4. Acreditar que Pages ejecuta el build de lista permitida antes de crear una rama remota o preview: la rama del repositorio podría activar una publicación de preview.
-5. Respaldar la referencia de producción, desplegar solo el artefacto validado y verificar rutas, SHA servido, seguridad y rollback.
+- Proyecto mantiene `main` como producción y Pages previews solo para `tbc-plug-and-publish`. Esto evita builds automáticos de las ramas antiguas que tenían la copia pública.
+- 107 deployments antiguos con `/galeria/` se inspeccionaron y retiraron. Sus URLs respondieron 404 después de la operación.
+- El Worker corta `/galeria` y `/galeria/*` con 410, `Cache-Control: no-store`; la Pages Function mantiene la respuesta en la compilación actual. Probar apex y `www` tras cada despliegue.
+- El Worker está adjunto mediante rutas de Cloudflare al apex y `www`; no activar `workers.dev`, Funnel ni rutas públicas adicionales.
+- Antes de cambiar el nombre/route del Worker, guardar configuración Cloudflare y comprobar el objeto que devolvió 410. No retirar el Worker hasta verificar que el purge de cache o un control equivalente cubre también URLs históricas.
 
-La sesión actual no tiene acceso Cloudflare verificable; no debe ejecutarse `wrangler deploy`, cambios DNS, push ni merge para sortear ese bloqueo.
-
-## Servicios privados
+## Servicios privados Ubuntu
 
 ```sh
 systemctl --user status tbc-control-center.service tbc-agents.service tbc-plug.timer
@@ -42,8 +44,8 @@ systemctl --user list-timers tbc-plug.timer
 journalctl --user -u tbc-control-center.service -u tbc-agents.service -n 50
 ```
 
-Acceso remoto: Tailscale Serve tailnet-only. No activar Funnel ni puertos públicos. Las unidades tienen `NoNewPrivileges`; el supervisor conserva cuota CPU 180%, `MemoryHigh=2500M`, `MemoryMax=3G`, `TasksMax=96`, watchdog 40 s. El worker multimedia limita CPU/memoria y procesa un trabajo pesado por vez.
+Control Center está detrás de Tailscale Serve tailnet-only; Funnel permanece desactivado. El supervisor tiene límites y watchdog configurados; tareas multimedia pesadas se serializan. No modificar servicios ajenos.
 
 ## Recuperación
 
-Seguir [TBC-ROLLBACK-GUIDE.md](TBC-ROLLBACK-GUIDE.md). Los checkpoints SQLite privados se guardan bajo `.tbc-media/management/backups/`; tienen permisos 0600 y `integrity_check=ok`. No reemplazar bases en uso: detener primero el panel/supervisor, restaurar a un archivo nuevo, cotejar y arrancar en orden.
+Consultar [TBC-ROLLBACK-GUIDE.md](TBC-ROLLBACK-GUIDE.md). Los backups Cloudflare de configuración y el inventario de deployment están en `.tbc-media/production-backups/`, modo 0600; no incluirlos en Git ni adjuntarlos a tickets. Bases SQLite/medios permanecen privados. Antes de restaurar, comprobar SHA, derechos, estado de cola y `integrity_check`.
