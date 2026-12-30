@@ -1,0 +1,23 @@
+import { createServer } from 'node:http';
+import { join } from 'node:path';
+import { json, state } from '../media/files.mjs';
+import { channels, planSocial } from './planner.mjs';
+const escape = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const port=4783;
+const server=createServer(async(req,res)=>{
+ res.setHeader('Cache-Control','no-store');
+ res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'");
+ res.setHeader('X-Content-Type-Options','nosniff');
+ if(req.headers.host!==('127.0.0.1:'+port)||req.method!=='GET'||req.url!=='/'){res.writeHead(403);return res.end('Forbidden');}
+ try {
+  const assets=await json(join(state,'dam-catalog.json'),[]);
+  const requests=await json(join(state,'social-requests.json'),[]);
+  const history=await json(join(state,'social-history.json'),[]);
+  const plans=planSocial(assets,requests,history);
+  const rows=Object.entries(channels).map(([name,mode])=>'<tr><td>'+escape(name)+'</td><td>'+escape(mode)+'</td><td>'+plans.filter(p=>p.channel===name&&p.allowed).length+'</td></tr>').join('');
+  const cards=[['Archivos',assets.length],['Privados',assets.filter(a=>a.visibility==='private').length],['Bloqueados',assets.filter(a=>a.blocked).length],['Publicaciones preparadas',plans.filter(p=>p.allowed).length],['Publicaciones bloqueadas',plans.filter(p=>!p.allowed).length]].map(([label,n])=>'<article><small>'+escape(label)+'</small><strong>'+n+'</strong></article>').join('');
+  res.setHeader('Content-Type','text/html; charset=utf-8');
+  res.end('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TBC Control Center</title><style>*{box-sizing:border-box}body{background:#101212;color:#eee;font:16px system-ui;margin:0;padding:24px}main{max-width:900px;margin:auto}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}article,table{background:#202525;border:1px solid #39423e;border-radius:12px;padding:16px}strong{display:block;font-size:32px}small{color:#b4c6b8}table{width:100%;border-spacing:0}td,th{text-align:left;padding:12px;border-bottom:1px solid #39423e}p{color:#b4c6b8}</style><main><h1>TBC Control Center</h1><p>Local · Solo lectura · Simulación</p><section>'+cards+'</section><h2>Redes sociales</h2><table><thead><tr><th>Canal</th><th>Modo</th><th>Preparadas</th></tr></thead><tbody>'+rows+'</tbody></table><p>No se realizan publicaciones ni conexiones externas. Un catálogo vacío puede indicar que aún no se ha importado contenido.</p></main></html>');
+ }catch{res.writeHead(500);res.end('No se pudo leer el estado privado.');}
+});
+server.listen(port,'127.0.0.1',()=>console.log('TBC Control Center: http://127.0.0.1:'+port));
