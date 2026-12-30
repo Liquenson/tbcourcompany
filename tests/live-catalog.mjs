@@ -121,6 +121,7 @@ try {
   // Simular el apagado del equipo de ingesta retirando las rutas temporales.
   await rename(scratch, scratch + '-disconnected');
   for (const [path, page] of pages) {
+    console.log('Verificando recarga con fuente desconectada:', path);
     assert.equal((await page.reload()).status(), 200);
     const card = page.locator('[data-media-id="' + newItem.id + '"]');
     await card.waitFor({ state: 'attached' });
@@ -139,11 +140,16 @@ try {
       await img.decode();
       if (img.naturalWidth !== 960 || img.naturalHeight !== 480) throw Error('Dimensiones inesperadas');
     });
+    console.log('Recarga y derivado verificados:', path);
   }
 
   // Si el propio almacén está caído, las dos páginas deben seguir siendo navegables.
+  console.log('Cerrando conexiones del almacén de prueba.');
+  bucket.closeAllConnections();
   await new Promise(resolve => bucket.close(resolve));
+  console.log('Almacén de prueba cerrado.');
   for (const [path, page] of pages) {
+    console.log('Verificando degradación sin almacén:', path);
     const failed = page.waitForEvent('requestfailed', req => req.url() === origin + '/catalog.json');
     assert.equal((await page.reload()).status(), 200);
     await failed;
@@ -155,6 +161,7 @@ try {
       assert.equal(await page.locator('[data-group]:visible').count(), 0);
       assert.ok(await page.locator('#empty').isVisible());
     }
+    console.log('Degradación verificada:', path);
   }
   assert.deepEqual(errors, []);
   assert.deepEqual(await snapshot(), before);
