@@ -5,6 +5,7 @@ import { approved, requireContinuity } from './approval.mjs';
 import { hash, json, save } from './files.mjs';
 import { check, checkMedia, keys, maxBytes, validateCatalog } from './pages-check.mjs';
 import { verifyPrepared } from './derive.mjs';
+import { refreshCatalog, requireWebRights } from '../dam/inventory.mjs';
 
 export const branch = 'agentes-tbcweb';
 export const origin = 'https://github.com/Liquenson/tbcourcompany.git';
@@ -79,6 +80,7 @@ export async function projectBatch(root, dir, report, queue) {
   const prepared = await json(join(root, 'prepared.json'));
   const { list, digest } = await decisions(root);
   const catalog = approved(prepared, list, report);
+  requireWebRights(await refreshCatalog(root, report), list);
   const transaction = await json(join(root,'reports','pages-transaction.json'), null);
   const resume = queue?.status === 'ready' && transaction?.base === queue.grant.base &&
     transaction.digest === digest && !transaction.commit;
