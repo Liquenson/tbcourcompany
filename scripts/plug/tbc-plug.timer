@@ -1,0 +1,10 @@
+[Unit]
+Description=Check TBC private media every fifteen minutes
+
+[Timer]
+OnActiveSec=15min
+OnUnitInactiveSec=15min
+Unit=tbc-plug.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,3 @@
+# TBC Control Center
+
+Run `node scripts/social/control-center.mjs` from the tbc-social-manager checkout. Open http://127.0.0.1:4783 on Ubuntu. Read-only aggregate counts from .tbc-media/dam-catalog.json, social-requests.json and social-history.json. Missing files are treated as empty; malformed files fail closed. No assets, captions, secrets or original paths are served. Loopback only, strict Host check, no external requests, no write routes. Not a multi-user authentication system. Do not expose port 4783 to LAN or internet. iPhone access requires a separately configured authenticated private tunnel or proxy; not enabled. The existing public Astro site is unchanged. No cloud services provisioned. Test locally before relying on the panel. Stop with Ctrl+C.

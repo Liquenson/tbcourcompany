@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { evaluateRights, fingerprint } from '../scripts/copyright/rights-gate.mjs';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const approved = {sha256:'a'.repeat(64),author:'test-author',evidenceId:'test-evidence',reviewer:'test-reviewer',decision:'approved',channels:['web'],commercial:true,audio:'not-applicable',imageRights:'cleared',thirdPartyAssets:'cleared',expiresAt:null};
+test('explicit approval permits selected channel',()=>assert.equal(evaluateRights([approved],'web')[0].allowed,true));
+test('all duplicate occurrences blocked',()=>assert.ok(evaluateRights([approved,approved],'web').every(x=>!x.allowed && x.reasons.includes('duplicate'))));
+test('missing rights and wrong channel blocked',()=>assert.equal(evaluateRights([{...approved,audio:undefined}],'youtube')[0].allowed,false));
+test('expired or missing expiry blocked',()=>{for(const expiresAt of ['2000-01-01',undefined])assert.equal(evaluateRights([{...approved,expiresAt}],'web')[0].allowed,false)});
+test('commercial approval mandatory',()=>assert.equal(evaluateRights([{...approved,commercial:false}],'web')[0].allowed,false));
+test('hash reads bytes',async()=>{const dir=await mkdtemp(join(tmpdir(),'tbc-test-'));try{const file=join(dir,'sample');await writeFile(file,'abc');assert.equal(await fingerprint(file),'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')}finally{await rm(dir,{recursive:true,force:true})}});

@@ -1,0 +1,62 @@
+# TBC Media Management · informe de implementación
+
+## Estado
+
+**Implementación local activada y pruebas verificadas.** Control Center y supervisor se reiniciaron después de respaldar sus unidades y confirmar que la cola estaba vacía. No se ha movido, renombrado, editado ni eliminado ningún original real. No se ha publicado contenido.
+
+## Inventario real y catálogo
+
+La fuente contiene 25 archivos: 17 fotografías PNG, una fotografía RAW Sony ARW, seis vídeos MOV y un vídeo MP4. El inventario suma 3.201.216.764 bytes. El cotejo final abrió cada original con `O_NOFOLLOW` y comprobó SHA-256 y tamaño contra el catálogo privado: **25/25 coinciden**, cero altas, bajas o cambios. No se imprime ningún nombre de original en la evidencia.
+
+El catálogo SQLite local está en schema v4, íntegro y con 25 registros administrados en estado activo. No hay papelera ni registros archivados/eliminados; el inventario real no presenta duplicados. Los 25 siguen privados y pendientes de revisión editorial y derechos. El crédito artístico no altera la titularidad ni concede permisos.
+
+## Arquitectura implementada
+
+- `managed` asigna UUID por aparición y guarda nombre, SHA-256, bytes, estado, ubicación lógica, captura de metadatos/derechos/crédito, origen de restauración y fechas de papelera/eliminación.
+- `management_log`, `management_intent`, `management_confirm` y `management_control` registran actor/acción, recuperación, confirmación temporal, revisión y cambios pendientes de sincronización.
+- Se utiliza el lock `dispatch.lock` compartido con el supervisor y el lock único del catálogo Plug & Publish. Una tarea multimedia ocupada bloquea la gestión en vez de consumir reintentos o competir.
+- La papelera privada configurada está fuera de la raíz monitorizada, con modo 0700 y en el mismo dispositivo para el movimiento atómico sin sobrescritura. No se incluye la ruta local en este informe.
+- Archivar conserva el archivo en la carpeta fuente y marca su estado en SQLite. El escáner reserva las apariciones archivadas/en papelera/eliminadas para que no se reincorporen.
+- La papelera no se vacía automáticamente. El borrado definitivo elimina únicamente la aparición que ya está en la papelera, tras reto de dos pasos y frase de confirmación. El backend nunca borra directamente un original desde la raíz.
+- Cada cambio invalida aprobaciones editoriales pendientes y sincroniza los agentes de inventario, metadatos, clasificación, duplicados, derivados, DAM, copyright, editorial, licencias, planificador, web, redes, analítica y monetización. La restauración no restaura aprobaciones de publicación.
+- La UI filtra por estado/tipo/texto, selecciona una o varias piezas, suma cantidad y bytes, y ofrece exclusión, archivo, papelera, restauración o confirmación definitiva.
+
+## Controles de seguridad
+
+- La ruta requiere el usuario Basic `operator`. El usuario `tbc` conserva acceso de lectura a la biblioteca y recibe 403 en `/library/manage`. La cabecera `Host` no autentica; solo se validan origen, CSRF firmado con revisión y tiempo, método, tipo/tamaño de cuerpo y lista cerrada de acciones.
+- La ruta exige origen local exacto o hostname Tailscale configurado. No acepta comandos del navegador. La ruta de archivo procede del UUID/SHA del catálogo, no de parámetros de ruta.
+- Los archivos se abren con `O_NOFOLLOW`; se rechazan enlaces, hardlinks, cambios durante lectura, nombres con traversal y destinos existentes. `renameat2(RENAME_NOREPLACE)` más fsync evita sobrescrituras y el movimiento parcial se reconcilia mediante intents.
+- La autenticación se comprueba antes de abrir SQLite. Los intentos anónimos no escriben filas; el aviso de journal está limitado a uno por minuto. Las solicitudes denegadas autenticadas sí generan auditoría.
+- Copias de checkpoint de catálogo y cola: 266.240 bytes, ambas modo 0600 e `integrity_check=ok`, bajo `.tbc-media/management/backups/`. Se mantiene el respaldo anterior del checkout y las unidades.
+
+## Pruebas ejecutadas
+
+Todas las pruebas de estado se hicieron con copias temporales de dos PNG reales dentro de `.tbc-media/management/test-*`; solo esas copias se eliminaron durante la limpieza del temporal.
+
+| Prueba | Resultado |
+|---|---|
+| `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts/plug python3 -B -m unittest -v test_management test_worker` | 6/6 correctas: acciones múltiples, estados, reescaneo que respeta archivo, papelera, restauración, frase incorrecta, eliminación final temporal, recuperación de intent, lock de concurrencia, symlink, revisión obsoleta, catálogo y orientación. |
+| `node --check` de rutas HTTP, vista y prueba HTTP | Correcto. |
+| `node scripts/plug/check_management_http.mjs` | Correcto en servidor aislado y en el panel activado. Verificó roles, origen/CSRF, 25 registros, selección 1/2, filtros y ausencia de cambios de estado. Una prueba mantuvo un lock SQLite e hizo confirmar 403 aun cuando la fila de auditoría no se pudo escribir. |
+| Navegador Chromium local | Desktop Chrome, iPhone 13 emulado vertical y apaisado: selección 1/2, tamaño calculado, filtros, sin desbordamiento y botones táctiles. WebKitGTK en Ubuntu pasó el diseño de 390 px. No se hizo prueba física de iPhone. |
+| `npm test` | 64/64 correctas. |
+| `npm run test:browser` | Correcto: navegador, catálogo sintético y desconectado, y build estático sin medios heredados ni referencias a `/galeria/`. |
+| `npm run check` | Pasó después del ajuste: 0 errores, 0 warnings, 0 hints. |
+| `scripts/plug/verify.py` | Correcto: integridad SQLite y copias, inventario privado y derivados verificados. |
+| SHA-256 de originales | Cotejo final directo 25/25, tamaños idénticos, total 3.201.216.764 bytes. |
+
+## Recursos y servicios
+
+- Medición local al cierre: `.tbc-media/plug` 94.296.781 bytes; `.tbc-media/agents` 12.639.288 bytes; copias de recuperación 267.516 bytes; papelera vacía. La medición incluye artefactos privados y no se versiona.
+- Papelera privada: cero entradas al momento del informe. Los archivos reales siguen en su ubicación original.
+- `tbc-control-center.service`, `tbc-agents.service` y `tbc-plug.timer` están activos y habilitados; Tailscale Serve continúa tailnet-only. El supervisor tiene `CPUQuota=180%`, `MemoryHigh=2500M`, `MemoryMax=3G` según la última medición.
+- Panel y supervisor reiniciados tras respaldo de unidad y cola sin trabajo; ambos activos, `NRestarts=0`, `ExecMainStatus=0`. En la muestra al cierre el cgroup del panel consumía 35.323.904 bytes y el del supervisor 10.395.648 bytes. `check_live.py` pasó por HTTP loopback y HTTPS privado Tailscale. El supervisor mantiene CPU 180%, `MemoryHigh=2500M`, `MemoryMax=3G`, watchdog 40 s, tareas concurrentes limitadas y linger. El sistema tenía 6.429.749.248 bytes disponibles de RAM y 908.660.736 bytes libres de swap; son lecturas instantáneas, no picos de las pruebas.
+
+## Límites y recuperación
+
+- La prueba de iPhone usa emulación Chromium; no se pudo validar un iPhone físico ni Safari real.
+- No se hizo borrado definitivo de contenido real; solo de una copia temporal de prueba. No hay autorización editorial/derechos para publicar las 25 obras.
+- Para recuperar una operación interrumpida, el siguiente proceso adquiere `dispatch.lock`, verifica SHA-256 en origen/destino y termina o cancela el intent sin sobrescribir. Antes de restaurar una base, conservar catálogo/WAL/SHM existentes, verificar `PRAGMA integrity_check` del checkpoint y usar SQLite backup hacia un archivo nuevo con modo 0600.
+- Para revertir el panel: conservar DB y respaldos; restaurar desde el checkpoint solo si se verifica íntegro y se ha preservado el estado actual. No borrar la papelera ni borrar manualmente intents. Validar `systemctl --user status`, `/library`, `/library/manage` y `/agents` antes de considerar recuperado el servicio.
+
+**Pendiente:** prueba desde iPhone físico, CI del SHA candidato, validación administrativa Cloudflare Pages y resolución de la copia heredada que una consulta previa observó pública. Los commits `3845475` y merge local `a7b17fd` están en la rama exclusiva; no se ha hecho push ni despliegue.

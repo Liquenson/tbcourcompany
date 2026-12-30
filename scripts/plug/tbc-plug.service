@@ -1,0 +1,14 @@
+[Unit]
+Description=TBC private media scan
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Documentos/workspace/tbc-control-center
+ExecStart=/usr/bin/python3 scripts/plug/worker.py
+UMask=0077
+NoNewPrivileges=yes
+Nice=10
+CPUQuota=200%
+MemoryMax=3G
+TasksMax=64
+TimeoutStartSec=2h

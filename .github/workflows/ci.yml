@@ -8,6 +8,7 @@ on:
     branches:
       - main
       - proyectos
+      - agentes-tbcweb
 
 permissions:
   contents: read
@@ -19,16 +20,56 @@ concurrency:
 jobs:
   validate:
     name: Validate Astro project
+    if: github.event.repository.private == false
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Guard public artwork on TBC management pull requests
+        if: github.event_name == 'pull_request' && github.head_ref == 'tbc-plug-and-publish'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node --input-type=module -e '
+            import { execFileSync } from "node:child_process";
+            const base = process.env.BASE_SHA;
+            const head = process.env.HEAD_SHA;
+            if (!/^[a-f0-9]{40}$/.test(base || "") || !/^[a-f0-9]{40}$/.test(head || "")) {
+              console.error("No se pudo identificar de forma segura la base y la cabeza de la PR.");
+              process.exit(1);
+            }
+            const changed = execFileSync("git", ["diff", "--name-only", "-z", "--no-renames", base, head], { encoding: "utf8" })
+              .split("\0").filter(Boolean);
+            const mediaFile = /\.(?:avif|gif|jpe?g|png|webp|heic|heif|tiff?|bmp|svg|mp4|mov|m4v|webm|mkv|avi|mp3|m4a|aac|wav|ogg|flac|arw|cr2|cr3|nef|dng|raf|rw2|orf)$/i;
+            const protectedPath = /^public\/(?:galeria(?:\/|$)|media\/objects(?:\/|$))/;
+            const catalogPath = "public/media/catalog.json";
+            let emptyCatalog = true;
+            if (changed.includes(catalogPath)) {
+              try {
+                const catalog = JSON.parse(execFileSync("git", ["show", `${head}:${catalogPath}`], { encoding: "utf8" }));
+                emptyCatalog = Array.isArray(catalog.items) && catalog.items.length === 0;
+              } catch {
+                emptyCatalog = false;
+              }
+            }
+            if (changed.some(path => mediaFile.test(path) || protectedPath.test(path)) || !emptyCatalog) {
+              console.error("Bloqueado: la PR modifica medios o datos de catálogo públicos.");
+              console.error("Los medios requieren una revisión privada de derechos y autorización por SHA-256.");
+              process.exit(1);
+            }
+            console.log(`Guard de contenido superado: ${changed.length} rutas comparadas, sin cambios de medios ni del catálogo protegido.`);
+          '
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
 
       - name: Install dependencies
         run: npm ci
@@ -39,5 +80,14 @@ jobs:
       - name: Run Astro checks
         run: npm run check
 
-      - name: Build static site
-        run: npm run build
+      - name: Prepare local media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          npx playwright install --with-deps chromium --only-shell
+
+      - name: Test ingestion and publication with fixtures
+        run: npm test
+
+      - name: Build, test in Chromium and restore normal build
+        run: npm run test:browser

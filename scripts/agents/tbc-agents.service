@@ -1,0 +1,27 @@
+[Unit]
+Description=TBC private agent supervisor
+After=tbc-control-center.service
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=notify
+WorkingDirectory=%h/Documentos/workspace/tbc-control-center
+Environment=PATH=%h/.nvm/versions/node/v26.15.1/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 -B scripts/agents/supervisor.py
+Restart=always
+RestartSec=5
+RestartPreventExitStatus=73
+WatchdogSec=40s
+TimeoutStopSec=30s
+KillMode=mixed
+UMask=0077
+NoNewPrivileges=yes
+Nice=10
+CPUQuota=180%
+MemoryHigh=2500M
+MemoryMax=3G
+TasksMax=96
+
+[Install]
+WantedBy=default.target
