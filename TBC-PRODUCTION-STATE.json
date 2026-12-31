@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-31T18:44:00Z",
+  "updatedAt": "2026-12-31T18:46:00Z",
   "repository": "Liquenson/tbcourcompany",
   "workingBranch": "tbc-plug-and-publish",
   "production": {
@@ -197,10 +197,10 @@
     "privateDeploymentAudit": ".tbc-media/production-backups/pages-legacy-deployments-20261230.json (0600)",
     "publicRollbackGuide": "TBC-ROLLBACK-GUIDE.md"
   },
-  "nextAction": "Await temporary local sudo authentication for the first free tool install. Continue without root using read-only diagnostics and ordinary unit tests; never use swapoff or force resume.",
+  "nextAction": "Continue progressive RawTherapee install only after user establishes a temporary sudo session with `sudo -v`; no password should be sent in chat. Then recheck resources, install one package group, verify RAW processing on a safe copy, and retain rollback.",
   "currentAttempt": {
     "branch": "tbc-plug-and-publish",
-    "head": "a3078203ba579841c0df93a0b1352b90cba1681c",
+    "head": "80fd78aac57fb4ff28e2fc98803f68f85f68f1bc",
     "localChanges": [],
     "creativeCenter": [
       "node syntax passed",
@@ -232,7 +232,7 @@
       "scannerTask": "task 425; worker PID 670168 is SIGSTOP by supervisor; event logged for swap pressure",
       "manualResume": "not issued"
     },
-    "workingTree": "clean at checkpoint; commits remain local beyond PR #24 merge; no later push",
+    "workingTree": "guard implementation and tests committed locally; no pending code edits",
     "branchRemote": "origin/main=5c8b3d8; origin/tbc-plug-and-publish=cba7119; local branch contains three local commits after cba7119",
     "productionDeployment": "4bc0cd78-b17d-45fc-af19-0a17862e6b50",
     "mainCI": "53014840732 success",
@@ -247,12 +247,13 @@
     "privilegedInstall": "blocked: sudo -n true returned 1; no package installed",
     "noDeployment": "true",
     "tests": "81/81 unit tests; Python compile passed; check_live HTTP/Tailscale passed",
-    "installation": "not installed; sudo requires interactive authentication",
+    "installation": "APT simulation only; interactive sudo authentication required; no tool installed",
     "latestHostSample": "swap 3625/4095 MiB; MemAvailable 5044 MiB; memory PSI some/full 0; swap in/out 0/0 during scan; max observed temp 68 C",
     "deployment": "none per request",
     "queueAfterFinalGuard": "task425 done; task434 scanner done; tasks435-437 security done; no running/queued tasks",
-    "guardLive": "final code loaded by supervisor; health pressure empty; swap activity sample 0/0 MiB/s",
-    "publicDeployment": "none"
+    "guardLive": "final guard loaded; no pressure; tasks 434–437 done; queue empty",
+    "publicDeployment": "none",
+    "localOptimizationCommit": "80fd78aac57fb4ff28e2fc98803f68f85f68f1bc"
   },
   "publicationAuthorization": {
     "date": "2026-12-31",
@@ -267,14 +268,7 @@
     "branch": "tbc-plug-and-publish",
     "head": "55c22ee3e07c2a30cd5a88329fb5ebf604f272c2",
     "branchRemote": "PR #24 merge 5c8b3d8 is in main; three later commits are local only and not pushed",
-    "production": {
-      "pr22Merge": "d82d553a7dc782b773210037c0dd041c8869f0c1",
-      "pr23Merge": "55c22ee3e07c2a30cd5a88329fb5ebf604f272c2",
-      "pr24Merge": "5c8b3d8b8c1d3b39c0fa49792dbcc5a9f6c668b9",
-      "deployment": "4bc0cd78-b17d-45fc-af19-0a17862e6b50",
-      "catalogItems": 25,
-      "detailVerification": "25/25 on deployment hostname, apex and www; linked credit and correct media"
-    },
+    "production": "unchanged; no public deployment during Ubuntu optimization",
     "derivatives": {
       "count": 50,
       "sha256Verified": 50,
@@ -301,7 +295,8 @@
       "workers": "pass",
       "mainCI": "53014840732 success"
     },
-    "resourcePressure": "agent 1 worker SIGSTOP by supervisor; latest sampled swap 3697/4095 MiB; task remains persisted"
+    "resourcePressure": "historical swap occupancy; MemAvailable >4.7 GiB; PSI memory 0; active swap flow negligible",
+    "localGuardCommit": "80fd78aac57fb4ff28e2fc98803f68f85f68f1bc"
   },
   "cloudflareQuotaAudit": {
     "wrangler": "already installed globally; no new install",
@@ -380,6 +375,8 @@
     "publicDeployment": "none",
     "supervisorRestarts": 2,
     "supervisorState": "active; WatchdogSec 40; NRestarts=0; last sampled pressure empty",
-    "queueTasksAfterFinalRestart": "Security 435/436/437 done; queue empty; scan 434 done; task 425 done"
+    "queueTasksAfterFinalRestart": "Security 435/436/437 done; queue empty; scan 434 done; task 425 done",
+    "localGuardCommit": "80fd78aac57fb4ff28e2fc98803f68f85f68f1bc",
+    "localPush": false
   }
 }
