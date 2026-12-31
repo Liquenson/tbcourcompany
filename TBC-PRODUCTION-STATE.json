@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-31T10:05:00Z",
+  "updatedAt": "2026-12-31T10:09:55Z",
   "repository": "Liquenson/tbcourcompany",
   "workingBranch": "tbc-plug-and-publish",
   "production": {
@@ -209,13 +209,36 @@
   },
   "latestActivity": {
     "branch": "tbc-plug-and-publish",
-    "head": "e37715a98b029162a78abfe5fa1f1f73b4c91032",
+    "head": "a8dac2dce0ffc148b3ca488c7b3e0e5ddf30e058",
     "unitTests": "72 passed",
     "astroCheck": "0 errors, 0 warnings, 0 hints",
     "browser": "Chromium suite passed; desktop and iPhone 13 emulation passed",
     "originalIntegrity": "25/25 hashes verified against private catalog",
     "services": "tbc-agents.service and tbc-control-center.service active",
     "resourceBlock": "agent 13 watermark task queued; global swap at 3980/4095 MiB (97%); heavy work remains suspended by existing resource policy",
-    "production": "no new push, merge, or deployment; last deployment remains previous checkpoint"
+    "production": "no new push, merge, or deployment; last deployment remains previous checkpoint",
+    "pullRequest": {
+      "number": 22,
+      "url": "https://github.com/Liquenson/tbcourcompany/pull/22",
+      "state": "open",
+      "scope": "software only; no media objects"
+    },
+    "candidateChecks": {
+      "githubActions": "success",
+      "cloudflarePagesPreview": "success",
+      "workersBuilds": "success"
+    },
+    "previewDeployment": {
+      "id": "584235b2-44cc-464b-89ed-2ecc6b64a92c",
+      "url": "https://584235b2.tbcourcompany.pages.dev",
+      "sourceSha": "a8dac2d",
+      "routes": "/ and /proyectos/ HTTP 200; catalog HTTP 200 with 0 items"
+    },
+    "productionDeployment": {
+      "id": "3544df5f-e91a-44e4-b637-f9374371e3ca",
+      "sourceSha": "824c7b7",
+      "catalogItems": 0
+    },
+    "promotion": "no merge to main and no production deployment"
   }
 }
