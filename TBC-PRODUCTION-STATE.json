@@ -250,15 +250,16 @@
       "number": 22,
       "url": "https://github.com/Liquenson/tbcourcompany/pull/22",
       "state": "open",
-      "head": "36b350449bfb71ab448c2d0278cb51898b92f0b4",
+      "head": "2ff63fb1ae6b8756de21f19f54f91cf4a79b7ab5",
       "CI": "passed",
-      "Cloudflare": "retry pending after verified build env fix"
+      "Cloudflare Preview": "passed",
+      "mediaVerification": "25 works; 50 derivatives SHA-256 verified"
     },
     "candidateChecks": {
-      "localPagesPrepush": "passed, 839648798/900000000 bytes",
-      "remoteGitHubActions": "passed, run 53007922039",
-      "cloudflarePagesPreview": "failed: MEDIA_APPROVAL_REQUIRED; env corrected, retry pending",
-      "workersBuilds": "failed: MEDIA_APPROVAL_REQUIRED; env corrected, retry pending"
+      "localPagesPrepush": "passed, 839694775/900000000 bytes",
+      "remoteGitHubActions": "passed, run 53008841340",
+      "cloudflarePagesPreview": "passed, deployment 15bc02cc-2d76-4aa6-bf74-7f33d06b309f, 37/37 routes HTTP 200",
+      "workersBuilds": "passed, build 4a9fe587-b5b7-4822-a38d-95f944deeade"
     },
     "previewDeployment": {
       "id": "fe9e890b-634f-4210-af5c-9a4b13f1b8b7",
@@ -271,13 +272,22 @@
       "sourceSha": "824c7b7",
       "catalogItems": 0
     },
-    "promotion": "blocked until corrected preview passes; no merge or production deployment",
+    "promotion": "eligible for integration after the report checkpoint; production still pending",
     "githubActions": {
       "actionsCheckout": "v7.0.1",
       "actionsSetupNode": "v7.2.0"
     },
     "cloudflare": "Wrangler OAuth session active; cloudflare:check passed; Workers Builds usage endpoint 403 due to missing Workers CI Read",
-    "branchRemote": "synchronized by fast-forward; three preserved commits pushed"
+    "branchRemote": "synchronized by fast-forward; three preserved commits pushed",
+    "previewMedia": {
+      "catalogItems": 25,
+      "derivatives": 50,
+      "sha256Verified": 50,
+      "bytesFetched": 96446773,
+      "webp": 43,
+      "mp4": 7,
+      "originalsExposed": false
+    }
   },
   "cloudflareQuotaAudit": {
     "wrangler": "already installed globally; no new install",
