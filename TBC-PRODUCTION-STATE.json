@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-31T10:09:55Z",
+  "updatedAt": "2026-12-31T10:12:16Z",
   "repository": "Liquenson/tbcourcompany",
   "workingBranch": "tbc-plug-and-publish",
   "production": {
@@ -209,7 +209,7 @@
   },
   "latestActivity": {
     "branch": "tbc-plug-and-publish",
-    "head": "a8dac2dce0ffc148b3ca488c7b3e0e5ddf30e058",
+    "head": "202d8bc086f1eef52d3708dcf8c032d78bc22d0a",
     "unitTests": "72 passed",
     "astroCheck": "0 errors, 0 warnings, 0 hints",
     "browser": "Chromium suite passed; desktop and iPhone 13 emulation passed",
@@ -224,14 +224,15 @@
       "scope": "software only; no media objects"
     },
     "candidateChecks": {
+      "githubActionsRun": "52945613253",
       "githubActions": "success",
       "cloudflarePagesPreview": "success",
       "workersBuilds": "success"
     },
     "previewDeployment": {
-      "id": "584235b2-44cc-464b-89ed-2ecc6b64a92c",
-      "url": "https://584235b2.tbcourcompany.pages.dev",
-      "sourceSha": "a8dac2d",
+      "id": "e0f621b8-7483-4117-bf6d-23235eb687f7",
+      "url": "https://e0f621b8.tbcourcompany.pages.dev",
+      "sourceSha": "202d8bc",
       "routes": "/ and /proyectos/ HTTP 200; catalog HTTP 200 with 0 items"
     },
     "productionDeployment": {
