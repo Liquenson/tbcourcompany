@@ -33,6 +33,25 @@ def swap_activity():
     return tuple(max(0,current[i]-old[i])*page/1048576/seconds for i in (1,2))
 
 
+def temperatures(thermal_root='/sys/class/thermal',hwmon_root='/sys/class/hwmon'):
+    """Use kernel thermal and hwmon sensors, including CPU package/core readings."""
+    values=[]
+    for pattern in ('thermal_zone*/temp',):
+        for path in Path(thermal_root).glob(pattern):
+            try:
+                value=int(path.read_text().strip())/1000
+                if 0<value<150:values.append(value)
+            except (OSError,ValueError):
+                pass
+    for path in Path(hwmon_root).glob('hwmon*/temp*_input'):
+        try:
+            value=int(path.read_text().strip())/1000
+            if 0<value<150:values.append(value)
+        except (OSError,ValueError):
+            pass
+    return values
+
+
 def evaluate_pressure(stats,previous=''):
     """Resource guard with active-memory signals and per-reason hysteresis."""
     prior=set(filter(None,previous.split(', ')))
@@ -45,7 +64,10 @@ def evaluate_pressure(stats,previous=''):
     if psi_limit:reasons.append('PSI memoria')
     ratio=used/total if total else 0.0
     if 'swap' in prior:
-        swap_pressure=swap_rate>=16.0 or (ratio>=0.85 and (mem<2500 or some>=2.0 or full>=0.2 or swap_rate>=2.0))
+        # A high historical swap occupancy is not active pressure by itself.
+        # Use a lower recovery watermark than the 2 GiB entry threshold, and
+        # retain PSI and swap-rate signals so real contention still suspends work.
+        swap_pressure=swap_rate>=16.0 or (ratio>=0.85 and (mem<1500 or some>=2.0 or full>=0.2 or swap_rate>=2.0))
     else:
         swap_pressure=(ratio>=0.90 and (mem<2000 or some>=5.0 or full>=1.0 or swap_rate>=8.0)) or swap_rate>=16.0
     if swap_pressure:reasons.append('swap')
@@ -62,14 +84,7 @@ def command(*args):
 def resources(previous=''):
     values={s.split(':')[0]:int(s.split()[1])//1024 for s in Path('/proc/meminfo').read_text().splitlines()
             if s.split(':')[0] in ('MemAvailable','SwapTotal','SwapFree')}
-    temps=[]
-    for p in Path('/sys/class/thermal').glob('thermal_zone*/temp'):
-        try:
-            t=int(p.read_text())/1000
-            if 0<t<150:
-                temps.append(t)
-        except (OSError,ValueError):
-            pass
+    temps=temperatures()
     free=shutil.disk_usage(BASE).free//2**20
     temp=max(temps,default=None)
     mem=values['MemAvailable']

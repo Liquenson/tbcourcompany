@@ -66,6 +66,8 @@ def complete(db,task,data,metrics,problem=None):
             return
         db.execute("""UPDATE tasks SET state='done',summary=?,blocked=?,ended=unixepoch() WHERE id=?""",
                    (data['summary'][:500],str(data.get('blocked') or '')[:400],task['id']))
+        if i in (8,9) and data.get('more') is True:
+            enqueue(db,i,'continuación multimedia persistente')
         if i==1 and data.get('changed'):
             for child in range(2,17):
                 enqueue(db,child,'cambio multimedia')
