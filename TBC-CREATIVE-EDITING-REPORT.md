@@ -1,6 +1,6 @@
 # TBC Creative Studio — informe de edición previa a publicación
 
-Fecha de corte: 2026-12-31 20:49 UTC
+Fecha de corte: 2026-12-31 20:53 UTC
 Rama local: `tbc-plug-and-publish`
 Coste adicional: 0 €
 
@@ -67,13 +67,13 @@ Se añadieron el procesador `scripts/agents/creative_media.py`, sus pruebas y el
 
 ## Integridad y seguridad
 
-Los 31 archivos reales se identificaron y su SHA-256 se registró antes del procesamiento. Los procesadores vuelven a comprobar la fuente antes y después de cada operación. **Falta ejecutar el cotejo íntegro final de los 31 originales cuando no haya una tarea multimedia pesada activa.** No se modificaron nombres, ubicaciones ni bytes originales intencionalmente.
+Los 31 archivos reales se identificaron y su SHA-256 se registró antes del procesamiento. El agente de integridad cotejó los 31 hashes con el catálogo después de procesar los cinco MP4: todos coincidieron. Los procesadores vuelven a comprobar la fuente antes y después de cada operación. **Queda programado otro cotejo íntegro al terminar los 25 flujos RAW.** No se modificaron nombres, ubicaciones ni bytes originales intencionalmente.
 
 Los derivados se escriben solo en almacenamiento privado, con manifiestos y estados de derechos pendientes. Los originales RAW y MP4 no se sirven desde el panel. Las rutas del panel se limitan a recursos inscritos, verifican permisos, no siguen enlaces simbólicos y no permiten traversal. No se usaron credenciales externas ni se publicaron obras nuevas.
 
 ## Pendientes
 
-1. Completar los 25 revelados RAW con Darktable comparativo, derivados y control técnico.
+1. Completar los 25 revelados RAW con Darktable comparativo, derivados y control técnico; actualmente los 25 siguen pendientes.
 2. Revisar visualmente perfiles de color, audio y artefactos de los 5 másteres de vídeo.
 3. Revisar a mano exposición, balance, color, nitidez, ruido, composición y resultados artísticos.
 4. Desarrollar y aprobar Cheo Smoke Signature Look.
