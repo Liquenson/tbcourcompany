@@ -238,7 +238,7 @@
   },
   "latestActivity": {
     "branch": "tbc-plug-and-publish",
-    "head": "9f85eeae82bfcd94b3e0a2da24351455499b2981",
+    "head": "36b350449bfb71ab448c2d0278cb51898b92f0b4",
     "unitTests": "75 passed, 0 failed",
     "astroCheck": "0 errors, 0 warnings, 0 hints",
     "browser": "Chromium local catalog, invalid catalog, dynamic additions and offline fallback passed; 25 items and 18 thumbnails checked",
@@ -250,13 +250,15 @@
       "number": 22,
       "url": "https://github.com/Liquenson/tbcourcompany/pull/22",
       "state": "open",
-      "scope": "previous software candidate; local media commit is not pushed"
+      "head": "36b350449bfb71ab448c2d0278cb51898b92f0b4",
+      "CI": "passed",
+      "Cloudflare": "retry pending after verified build env fix"
     },
     "candidateChecks": {
-      "localPagesPrepush": "passed",
-      "remoteGitHubActions": "not run for this media commit",
-      "cloudflarePagesPreview": "not run",
-      "workersBuilds": "not run"
+      "localPagesPrepush": "passed, 839648798/900000000 bytes",
+      "remoteGitHubActions": "passed, run 53007922039",
+      "cloudflarePagesPreview": "failed: MEDIA_APPROVAL_REQUIRED; env corrected, retry pending",
+      "workersBuilds": "failed: MEDIA_APPROVAL_REQUIRED; env corrected, retry pending"
     },
     "previewDeployment": {
       "id": "fe9e890b-634f-4210-af5c-9a4b13f1b8b7",
@@ -269,12 +271,13 @@
       "sourceSha": "824c7b7",
       "catalogItems": 0
     },
-    "promotion": "blocked before push by unverified Cloudflare free quota; no merge to main or production deployment",
+    "promotion": "blocked until corrected preview passes; no merge or production deployment",
     "githubActions": {
       "actionsCheckout": "v7.0.1",
       "actionsSetupNode": "v7.2.0"
     },
-    "cloudflare": "Wrangler OAuth session active; cloudflare:check passed; Workers Builds usage endpoint 403 due to missing Workers CI Read"
+    "cloudflare": "Wrangler OAuth session active; cloudflare:check passed; Workers Builds usage endpoint 403 due to missing Workers CI Read",
+    "branchRemote": "synchronized by fast-forward; three preserved commits pushed"
   },
   "cloudflareQuotaAudit": {
     "wrangler": "already installed globally; no new install",
@@ -286,9 +289,26 @@
       "pagesBuildsPerMonth": 500,
       "workersBuildMinutesPerMonth": 3000
     },
-    "currentUsage": "not verified",
+    "currentUsage": {
+      "pagesDeploymentRecordsRetainedInDecember": 73,
+      "pagesStages": {
+        "success": 39,
+        "failure": 13,
+        "skipped": 21
+      },
+      "workersBuildLimitReached": false,
+      "workersExactBuildMinutesConsumed": "not exposed by documented API"
+    },
     "workersBuildAvailabilityEndpoint": "403; existing OAuth lacks Workers CI Read",
     "pagesCurrentUsageApi": "not found in official documented Pages API; dashboard reading needed",
-    "pushAllowed": false
+    "pushAllowed": false,
+    "buildApprovalVariable": {
+      "name": "TBC_PAGES_APPROVED_CATALOG_SHA256",
+      "pagesPreview": "verified",
+      "pagesProduction": "verified",
+      "workersBuildTrigger": "verified",
+      "value": "public catalog SHA-256; intentionally omitted"
+    },
+    "settingsBackup": "private .tbc-media/production-backups, mode 0600"
   }
 }
