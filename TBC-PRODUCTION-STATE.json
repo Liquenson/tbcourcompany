@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-31T16:19:48Z",
+  "updatedAt": "2026-12-31T17:07:51Z",
   "repository": "Liquenson/tbcourcompany",
   "workingBranch": "tbc-plug-and-publish",
   "production": {
@@ -41,7 +41,7 @@
     "failOpenPreview": false,
     "failOpenProduction": false
   },
-  "phase": "local-media-candidate-validated-awaiting-remote-ci-and-production",
+  "phase": "cloudflare-authenticated-awaiting-current-quota-reading",
   "completed": [
     "PR #17 through PR #20 merged to main without force pushes; historical commit 3616951 retained",
     "PR #20 GitHub, Pages and Workers checks passed; main CI for 2a9981a passed",
@@ -65,13 +65,19 @@
     "2026-12-31: 25 approved pieces reviewed, zero duplicates, 50 privately generated/validated watermarked derivatives and thumbnails totaling 96,446,773 bytes",
     "2026-12-31: approved 25-item local public catalog staged after hash validation; build 36 routes, 105 files, 97,157,958 bytes, largest object 23,131,089 bytes",
     "2026-12-31: 75/75 unit/integration tests, Astro check 0/0/0, Chromium static/dynamic/fallback suite passed; exact remote CI and production are still pending",
-    "2026-12-31: local candidate commit 9f85eeae82bfcd94b3e0a2da24351455499b2981; pages:prepush passed at 839,569,869 bytes, 60,430,131 bytes below the internal 900,000,000-byte limit"
+    "2026-12-31: local candidate commit 9f85eeae82bfcd94b3e0a2da24351455499b2981; pages:prepush passed at 839,569,869 bytes, 60,430,131 bytes below the internal 900,000,000-byte limit",
+    "2026-12-31: existing global Wrangler authenticated successfully through private OAuth state; account and zone verified without exposing token",
+    "2026-12-31: npm run cloudflare:check passed for active tbcourcompany zone and Pages project",
+    "2026-12-31: original hashes rechecked 25/25; catalog contains 25 works and 50 derivative hashes verified, 96,446,773 bytes; no RAW/original extensions in public object set",
+    "2026-12-31: pages:prepush passed again at 839,607,475 bytes with 60,392,525 bytes remaining under local history limit"
   ],
   "limits": [
-    "The requested TBC-CREATIVE-STUDIO-V3.md and samsungred.md were not found at the named paths or in the local document search; V3-specific phases cannot be claimed implemented.",
-    "Remote CI, Preview for the 25-item media candidate, merge to main, production deployment, and individual production HTTP/SHA checks remain pending.",
-    "A physical iPhone/Safari device was unavailable; Chromium responsive and accessibility checks passed.",
-    "Social APIs require external credentials and payments remain disabled; no social posts or charges were made."
+    "Push and all remote Pages/Workers builds remain blocked pending actual current-month Cloudflare quota use; no quota was bypassed.",
+    "Workers Builds limits endpoint returned HTTP 403 with the existing Wrangler OAuth session; the session has no Workers CI Read permission.",
+    "Cloudflare Pages API documents project/deployment listing but no account current-month Pages build-use field; actual Pages build count requires the dashboard reading.",
+    "TBC-CREATIVE-STUDIO-V3.md and samsungred.md are absent from requested locations and Downloads; V3-specific phases remain unexecuted.",
+    "A physical iPhone/Safari device is unavailable; local Chromium responsive checks passed.",
+    "Social APIs require external credentials and payments remain disabled; no posts or charges were made."
   ],
   "tests": {
     "orchestrate": {
@@ -170,7 +176,7 @@
     "privateDeploymentAudit": ".tbc-media/production-backups/pages-legacy-deployments-20261230.json (0600)",
     "publicRollbackGuide": "TBC-ROLLBACK-GUIDE.md"
   },
-  "nextAction": "Obtain read-only Cloudflare account/zone/API credentials or an authorized current-month usage reading for Pages builds and Workers Build minutes. Then verify free quota, push the local candidate branch, run CI/Preview, promote only on passing checks, and verify all 25 public assets. Locate both requested Creative Studio V3 documents before implementing their phases.",
+  "nextAction": "Obtain a current-month Cloudflare dashboard reading for Pages builds used and Workers Builds minutes used (or a user-scoped API token with Workers CI Read plus the numeric minutes reading). Do not push until both quota gates pass. Afterward push the two preserved commits, verify the exact CI/Preview candidate, then merge/deploy and check all 25 assets. Locate both Creative Studio V3 documents before implementing those phases.",
   "currentAttempt": {
     "branch": "tbc-plug-and-publish",
     "baseHead": "a78039eee053a711896445edeb6ec1cc2a53553e",
@@ -204,10 +210,13 @@
       "remoteMediaPush": false,
       "productionDeployment": false,
       "pagesPrepush": "passed",
-      "gitHistoryBytes": 839569869,
+      "gitHistoryBytes": 839607475,
       "historyLimitBytes": 900000000,
-      "historyRemainingBytes": 60430131,
-      "catalogDigestSecret": "configured in GitHub; value not recorded"
+      "historyRemainingBytes": 60392525,
+      "catalogDigestSecret": "configured in GitHub; value not recorded",
+      "cloudflareCheck": "passed via existing Wrangler OAuth session",
+      "workersBuildLimitEndpoint": "HTTP 403; Workers CI Read missing",
+      "currentCloudflareQuota": "not verified; push blocked"
     },
     "services": {
       "tbcControlCenter": "active/enabled",
@@ -233,10 +242,10 @@
     "unitTests": "75 passed, 0 failed",
     "astroCheck": "0 errors, 0 warnings, 0 hints",
     "browser": "Chromium local catalog, invalid catalog, dynamic additions and offline fallback passed; 25 items and 18 thumbnails checked",
-    "originalIntegrity": "25/25 hashes verified; 3,201,216,764 bytes, unchanged",
-    "services": "tbc-agents.service and tbc-control-center.service active",
+    "originalIntegrity": "25/25 hashes verified against private catalog; 3,201,216,764 bytes, unchanged",
+    "services": "tbc-agents.service, tbc-control-center.service and tbc-plug.timer active",
     "resourceBlock": "No resource policy bypass; single media task at a time; no active heavy queue task during publication checks",
-    "production": "local media candidate only; no push/deployment; production unchanged",
+    "production": "local media candidate only; no push, Preview, merge, or deployment; public production catalog remains empty",
     "pullRequest": {
       "number": 22,
       "url": "https://github.com/Liquenson/tbcourcompany/pull/22",
@@ -264,6 +273,22 @@
     "githubActions": {
       "actionsCheckout": "v7.0.1",
       "actionsSetupNode": "v7.2.0"
-    }
+    },
+    "cloudflare": "Wrangler OAuth session active; cloudflare:check passed; Workers Builds usage endpoint 403 due to missing Workers CI Read"
+  },
+  "cloudflareQuotaAudit": {
+    "wrangler": "already installed globally; no new install",
+    "oauthSession": "authenticated; file permissions 0600; token not exposed",
+    "cloudflareCheck": "passed; active zone and Pages project verified",
+    "accountId": "verified but not stored in public checkpoint",
+    "zoneId": "verified but not stored in public checkpoint",
+    "documentedFreeLimits": {
+      "pagesBuildsPerMonth": 500,
+      "workersBuildMinutesPerMonth": 3000
+    },
+    "currentUsage": "not verified",
+    "workersBuildAvailabilityEndpoint": "403; existing OAuth lacks Workers CI Read",
+    "pagesCurrentUsageApi": "not found in official documented Pages API; dashboard reading needed",
+    "pushAllowed": false
   }
 }
