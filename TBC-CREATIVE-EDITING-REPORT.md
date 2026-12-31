@@ -1,6 +1,6 @@
 # TBC Creative Studio — informe de edición previa a publicación
 
-Fecha de corte: 2026-12-31 21:12 UTC
+Fecha de corte: 2026-12-31 21:28 UTC
 Rama local: `tbc-plug-and-publish`
 Coste adicional: 0 €
 
@@ -18,7 +18,7 @@ Los 25 originales que ya figuraban en el catálogo público permanecen intactos.
 
 El agente 9 produce máster TIFF de 16 bits directamente desde el mosaico RAW de RawTherapee. El JPEG de cámara se conserva solo como referencia comparativa. Darktable genera una segunda interpretación privada independiente. Cada obra dispone de un perfil PP3 individual editable. El perfil Natural Professional usa las curvas Auto-Matched de RawTherapee: Low hasta ISO 400, Medium entre ISO 401 y 1599, High desde ISO 1600; el perfil High activa reducción de ruido más intensa. Se respaldó el perfil privado anterior antes de cambiar la base.
 
-Se corrigieron los dos errores iniciales del flujo: ExifTool devuelve la profundidad por canal como `16 16 16`, y la salida Darktable debe validarse en la carpeta de exportación especificada. La prueba real encontró además una miniatura preexistente del DAM; el agente la conservaba y detenía el trabajo en lugar de sobrescribirla. Se aisló la salida creativa en `TBC_CREATIVE_STUDIO/Exports/Web` y `TBC_CREATIVE_STUDIO/Previews/Photos`, dejando intacto el derivado DAM. A las 21:12 UTC, **dos revelados RAW completos** ya pasaron RawTherapee TIFF 16 bits, Darktable, derivados, QC técnico y cotejo SHA antes/después; el tercero estaba ejecutándose y quedaban 22 por iniciar. Cada ejecución completada tardó 79–82 s y usó hasta ~2,64 GiB RSS. Las dos obras siguen con `rights=pending`, `editorial=pending` y `publishable=false`.
+Se corrigieron los errores iniciales del flujo: ExifTool devuelve la profundidad por canal como `16 16 16`, y la salida Darktable debe validarse en la carpeta de exportación especificada. La prueba real encontró además una miniatura preexistente del DAM; el agente la conserva y no la sobrescribe. La salida creativa se guarda en `TBC_CREATIVE_STUDIO/Exports/Web` y `TBC_CREATIVE_STUDIO/Previews/Photos`. Se corrigió también la idempotencia: manifiestos completos se validan y marcan terminados; una copia privada `.photo.webp` se instala con creación exclusiva solo si falta, y los candidatos existentes no se reemplazan. A las 21:28 UTC, **ocho revelados RAW completos** pasaron RawTherapee TIFF 16 bits, Darktable, derivados, QC técnico y cotejo SHA antes/después; el noveno estaba en ejecución y quedaban 16 por iniciar. Las ocho obras siguen con `rights=pending`, `editorial=pending` y `publishable=false`.
 
 La curva y los indicadores automáticos no certifican una decisión artística. Balance de blancos, encuadre, retoque local, selección de color y aprobación final necesitan inspección humana. El estilo Cheo Smoke Signature Look sigue pendiente de desarrollo y revisión.
 
@@ -50,20 +50,20 @@ La marca de agua final de las obras nuevas aún no está verificada y no se ha a
 - Si un proceso acumula 180 segundos de pausas de seguridad sin 45 segundos estables de reanudación, el supervisor lo termina y reencola sin consumir un intento adicional. La cola conserva la tarea para recuperarla al normalizarse los recursos. Se añadieron y aprobaron pruebas de los dos umbrales.
 - El guard de swap ahora diferencia ocupación histórica de intercambio activo y usa memoria disponible, PSI y tasas de swap. La temperatura usa tanto zonas térmicas como sensores hwmon para incluir CPU package/core.
 - En las muestras observadas, RAM disponible osciló aproximadamente entre 1,9 y 4,8 GiB, swap usada entre 3,8 y 4,0 GiB, PSI de memoria `full` entre 0 y 23,0 y sensores térmicos hasta 92 °C. A las 21:00 UTC, durante un reintento RAW, la muestra marcó ~2,2 GiB disponibles, 4,0 GiB de swap usada, PSI `full` global ~3,9 % y PSI `full` del cgroup del supervisor ~8,4 %; la tarea se pausó. El proceso RawTherapee llegó a ~2,6 GiB de RSS y el cgroup a ~2,7 GB. `memory.events high` había alcanzado 46.402, sin `max`, `oom` ni `oom_kill`. Como el cgroup estaba reclamando memoria antes de completar la foto, se hizo una copia privada del servicio y se elevó reversiblemente `MemoryHigh` de 2,5 GiB a 2.850 MiB; `MemoryMax=3 GiB`, PSI, swap, temperatura, `CPUQuota=180%` y demás guardas se conservaron. Después, dos revelados completos terminaron sin OOM ni reinicio del servicio. En la última medición disponible durante el tercer flujo, MemAvailable era ~3,5 GiB y PSI `full` de 10 s era 0 %. La memoria sigue siendo estrecha y el supervisor continúa aplicando sus umbrales.
-- El área privada manifestada para cinco vídeos y dos fotos completas contiene siete juegos de derivados; los cinco vídeos ocupan 184.374.261 bytes. Los perfiles, los 16-bit TIFF, las comparaciones y demás resultados permanecen fuera del repositorio. El volumen local conservaba más de 282 GB libres en la última medición.
+- A la hora de corte, el manifiesto contiene cinco vídeos y ocho fotos, con 76 archivos derivados únicos que ocupan 1.618.022.322 bytes. Los perfiles, los 16-bit TIFF, las comparaciones y demás resultados permanecen fuera del repositorio. El volumen local conservaba más de 282 GB libres en la última medición.
 
 ## Cambios de código
 
-Se añadieron el procesador `scripts/agents/creative_media.py`, sus pruebas y el informe actual. Se ajustaron `scripts/agents/operations.py` y `scripts/agents/supervisor.py`, el escáner e inventario, las rutas privadas de Creative Studio y los controles multimedia. La miniatura creativa ahora queda aislada de las miniaturas preexistentes del DAM. Los perfiles y artefactos reales permanecen fuera de Git.
+Se añadieron el procesador `scripts/agents/creative_media.py`, sus pruebas y el informe actual. Se ajustaron `scripts/agents/operations.py` y `scripts/agents/supervisor.py`, el escáner e inventario, las rutas privadas de Creative Studio y los controles multimedia. Las miniaturas creativas quedan aisladas de las miniaturas preexistentes del DAM; las exportaciones DAM se copian sin sustitución y se limitan al espacio privado. Los perfiles y artefactos reales permanecen fuera de Git.
 
 ## Pruebas ejecutadas
 
-- 24 pruebas unitarias de escáner, gestión multimedia, revelado, aislamiento de derivados fotográficos, color de vídeo, guard de recursos y expiración segura de pausas: aprobadas sin avisos de recursos.
+- 25 pruebas unitarias de escáner, gestión multimedia, revelado, aislamiento y copia no sobrescritora de derivados fotográficos, color de vídeo, guard de recursos y expiración segura de pausas: aprobadas sin avisos de recursos.
 - `py_compile`: aprobado.
 - `node --check scripts/creative/center.mjs`: aprobado.
 - `git diff --check`: aprobado.
 - Prueba real de cinco vídeos con FFprobe y decodificación completa de másteres: aprobada.
-- Dos revelados RAW reales con RawTherapee: ambas cadenas completas verificaron TIFF de 16 bits, salida comparativa Darktable, WebP editado, web derivative y miniatura privada. Una tercera ejecución está en curso desde el supervisor persistente.
+- Ocho revelados RAW reales con RawTherapee: las ocho cadenas verificaron TIFF de 16 bits, salida comparativa Darktable, WebP editado, web derivative y miniatura privada. La novena ejecución está en curso desde el supervisor persistente.
 
 ## Integridad y seguridad
 
@@ -73,7 +73,7 @@ Los derivados se escriben solo en almacenamiento privado, con manifiestos y esta
 
 ## Pendientes
 
-1. Completar el inventario RAW: 2 de 25 terminados, uno en curso y 22 por iniciar a la hora de corte. La cola de systemd continúa el trabajo por SHA, una tarea pesada a la vez.
+1. Completar el inventario RAW: 8 de 25 terminados, uno en curso y 16 por iniciar a la hora de corte. La cola de systemd continúa el trabajo por SHA, una tarea pesada a la vez.
 2. Revisar visualmente perfiles de color, audio y artefactos de los 5 másteres de vídeo.
 3. Revisar a mano exposición, balance, color, nitidez, ruido, composición y resultados artísticos.
 4. Desarrollar y aprobar Cheo Smoke Signature Look.

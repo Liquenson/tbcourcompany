@@ -73,6 +73,36 @@ def hash_file(path):
     return digest.hexdigest()
 
 
+def copy_private_derivative(source,target,expected_sha):
+    """Install a missing private DAM candidate without replacing any existing file."""
+    private_file(source)
+    require(hash_file(source)==expected_sha,'private derivative source hash mismatch')
+    try:
+        fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    except FileExistsError:
+        private_file(target)
+        return hash_file(target)==expected_sha
+    identity=None
+    try:
+        with source.open('rb') as incoming,os.fdopen(fd,'wb') as outgoing:
+            identity=os.fstat(outgoing.fileno())
+            shutil.copyfileobj(incoming,outgoing,1024*1024)
+            outgoing.flush();os.fsync(outgoing.fileno())
+        private_file(target)
+        require(hash_file(target)==expected_sha,'private derivative copy mismatch')
+        return True
+    except BaseException:
+        if identity:
+            try:
+                current=target.lstat()
+                if (stat.S_ISREG(current.st_mode) and current.st_dev==identity.st_dev
+                        and current.st_ino==identity.st_ino and current.st_uid==os.getuid()):
+                    target.unlink()
+            except OSError:
+                pass
+        raise
+
+
 def atomic_json(path, value):
     temporary = path.with_name(path.name + '.' + str(os.getpid()) + '.tmp')
     require(not temporary.exists() and not temporary.is_symlink())
@@ -234,6 +264,8 @@ def process_one(db,row,manifest,rootfd):
             and hash_file(camera)==existing.get('cameraReferenceSha256')
             and hash_file(web)==existing.get('webSha256')
             and hash_file(thumb)==existing.get('thumbSha256')):
+        copy_private_derivative(web,w.BASE/f'{sha}.photo.webp',existing['webSha256'])
+        copy_private_derivative(thumb,w.BASE/f'{sha}.thumb.webp',existing['thumbSha256'])
         return False
     with tempfile.TemporaryDirectory(prefix='raw-',dir=STUDIO/'Working') as folder:
         work=Path(folder);source=work/'source.ARW';rawmaster=work/'master.tif';rawedit=work/'edited.webp'
@@ -301,6 +333,8 @@ def process_one(db,row,manifest,rootfd):
             replace_private(camera_tmp,camera,sha,'camera-reference')
         replace_private(rawweb,web,sha,'web-derivative')
         replace_private(rawthumb,thumb,sha,'thumbnail')
+        copy_private_derivative(web,w.BASE/f'{sha}.photo.webp',hash_file(web))
+        copy_private_derivative(thumb,w.BASE/f'{sha}.thumb.webp',hash_file(thumb))
         record=dict(sourceSha256=sha,sourceBytes=size,sourceRelativeName=name,
             engine='RawTherapee 5.12',profile='Natural Professional',
             profileSource=profile_source_name,
@@ -339,7 +373,11 @@ def process_raw(db):
         for row in rows[:1]:
             try:
                 if process_one(db,row,manifest,rootfd):made+=1
-                else:checked+=1
+                else:
+                    checked+=1
+                    with db:
+                        db.execute("UPDATE jobs SET status='done' WHERE sha=? AND profile=720",
+                                   (row['sha'],))
             except (OSError,ValueError,TypeError,KeyError,AttributeError,RuntimeError,subprocess.SubprocessError) as error:
                 blocked+=1
                 diagnostic('RAW',row['sha'],error)

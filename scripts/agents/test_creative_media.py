@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 from PIL import Image
 
-from creative_media import (bits_per_sample, color_pipeline, photo_derivative_paths,
-                            profile_for_iso, qc, render_command)
+from creative_media import (bits_per_sample, color_pipeline, copy_private_derivative,
+                            photo_derivative_paths, profile_for_iso, qc, render_command)
 
 
 class CreativeMediaTests(unittest.TestCase):
@@ -35,6 +35,21 @@ class CreativeMediaTests(unittest.TestCase):
         self.assertIn('TBC_CREATIVE_STUDIO',str(thumbnail))
         self.assertNotIn('.tbc-media',str(web))
         self.assertNotIn('.tbc-media',str(thumbnail))
+
+    def test_dam_candidate_copy_is_private_and_never_overwrites_existing_asset(self):
+        import hashlib, os, stat
+        with tempfile.TemporaryDirectory() as folder:
+            source=Path(folder)/'studio.webp';target=Path(folder)/'dam.webp'
+            source.write_bytes(b'creative candidate');os.chmod(source,0o600)
+            source_hash=hashlib.sha256(source.read_bytes()).hexdigest()
+            self.assertTrue(copy_private_derivative(source,target,source_hash))
+            self.assertEqual(target.read_bytes(),source.read_bytes())
+            self.assertEqual(stat.S_IMODE(target.stat().st_mode),0o600)
+            source.write_bytes(b'new creative candidate')
+            os.chmod(source,0o600)
+            changed_hash=hashlib.sha256(source.read_bytes()).hexdigest()
+            self.assertFalse(copy_private_derivative(source,target,changed_hash))
+            self.assertEqual(target.read_bytes(),b'creative candidate')
 
     def test_sdr_bt709_gets_only_a_small_grade(self):
         graph,description,target=color_pipeline(dict(color_transfer='bt709',color_primaries='bt709',
