@@ -7,7 +7,7 @@ import { launchBrowser } from '../scripts/compat/browser.mjs';
 import axe from 'axe-core';
 
 const id = process.argv[2];
-if (id && !/^(?:[0-9a-f]{8}|agentes-tbcweb)$/.test(id)) throw Error('Preview desconocida');
+if (id && !/^(?:[0-9a-f]{8}|tbc-plug-and-publish)$/.test(id)) throw Error('Preview desconocida');
 const site = id ? null : await preview({ server:{ host:'127.0.0.1', port:0 }, logLevel:'error' });
 const baseURL = id ? 'https://' + id + '.tbcourcompany.pages.dev' : 'http://127.0.0.1:' + site.port;
 const media = JSON.parse(readFileSync('dist/media/catalog.json','utf8'));
@@ -43,17 +43,17 @@ try {
         videos:resources.filter(r=>r.initiatorType==='video').length };
     });
     console.log(baseURL, path, metrics);
-    assert.equal(metrics.videos,0);
+    assert.ok(metrics.videos <= media.items.filter(item => item.type === 'video').length);
     assert.equal(await page.locator(path==='/' ? '.photo-slide, .video-card' : '[data-item]').count(), expected);
-    assert.ok(await page.locator(path==='/' ? '.editorial-empty' : '#empty').isVisible());
+    assert.equal(await page.locator(path==='/' ? '.editorial-empty' : '#empty.is-visible').count(), 0);
     await page.addScriptTag({ content:axe.source });
     assert.deepEqual(await page.evaluate(async ()=>(await axe.run(document)).violations.map(v=>v.id)),[]);
   }
   assert.equal(await page.locator('[data-group]').count(),4);
-  assert.equal(await page.locator('[data-item]').count(),0);
+  assert.equal(await page.locator('[data-item]').count(),expected);
   assert.equal(await page.locator('#viewer[open]').count(),0);
   assert.deepEqual(errors,[]);
-  console.log('Cuatro secciones vacías, catálogo estático sin piezas pendientes y cero medios heredados',expected);
+  console.log('Cuatro secciones, catálogo aprobado y cero medios heredados',expected);
 } finally {
   await browser?.close();
   await site?.stop();

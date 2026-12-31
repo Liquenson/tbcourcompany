@@ -100,7 +100,7 @@ async function inventory(){
 }
 
 function gate(assets,channel){
-  return publicationPlan(assets,channel,true).map(({reasons},i)=>{
+  return publicationPlan(assets,channel,channel!=='web').map(({reasons},i)=>{
     const a=assets[i];
     if(a.blocked||a.sourceCount!==1) reasons.push('source-blocked');
     if(a.managementHold) reasons.push('management-hold');

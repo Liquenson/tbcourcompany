@@ -1,12 +1,28 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
+import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { lstat, mkdir, readFile, realpath, rename, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const project = fileURLToPath(new URL('../../', import.meta.url));
-export const source = '/mnt/d/TBC_MEDIA';
 export const state = join(project, '.tbc-media');
+const sourceConfig = join(state, 'plug/config.json');
+function configuredSource() {
+  try {
+    const info = lstatSync(sourceConfig);
+    if (!info.isFile() || info.isSymbolicLink() || (info.mode & 0o077))
+      throw Error('La configuración privada de medios no tiene permisos seguros');
+    const value = JSON.parse(readFileSync(sourceConfig, 'utf8')).source;
+    if (typeof value !== 'string' || !isAbsolute(value) || realpathSync(value) !== resolve(value))
+      throw Error('La ruta privada de medios no es válida');
+    return value;
+  } catch (error) {
+    if (error.code === 'ENOENT') return '/mnt/d/TBC_MEDIA';
+    throw error;
+  }
+}
+export const source = configuredSource();
 export const gallery = join(project, 'public/galeria');
 
 async function checkDirectory(path) {

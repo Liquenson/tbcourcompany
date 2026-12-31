@@ -7,7 +7,7 @@ import { check, checkMedia, keys, maxBytes, validateCatalog } from './pages-chec
 import { verifyPrepared } from './derive.mjs';
 import { refreshCatalog, requireWebRights } from '../dam/inventory.mjs';
 
-export const branch = 'agentes-tbcweb';
+export const branch = 'tbc-plug-and-publish';
 export const origin = 'https://github.com/Liquenson/tbcourcompany.git';
 export const day = 24 * 60 * 60 * 1000;
 const settle = 30 * 60 * 1000;
@@ -79,8 +79,11 @@ export async function schedule(root, now = Date.now()) {
 export async function projectBatch(root, dir, report, queue) {
   const prepared = await json(join(root, 'prepared.json'));
   const { list, digest } = await decisions(root);
-  const catalog = approved(prepared, list, report);
-  requireWebRights(await refreshCatalog(root, report), list);
+  const authorized = new Set(list.map(item=>item.id));
+  const publicationReport = { ...report, originals:report.originals.map(file=>
+    file.skip === 'raw' && authorized.has(file.id) ? { ...file, skip:undefined } : file) };
+  const catalog = approved(prepared, list, publicationReport);
+  requireWebRights(await refreshCatalog(root, publicationReport, list), list);
   const transaction = await json(join(root,'reports','pages-transaction.json'), null);
   const resume = queue?.status === 'ready' && transaction?.base === queue.grant.base &&
     transaction.digest === digest && !transaction.commit;
@@ -92,7 +95,7 @@ export async function projectBatch(root, dir, report, queue) {
   const legacy = new Set(report.published.map(item => item.id));
   const sources = new Set(report.originals.map(item => item.id));
   for (const [i, item] of catalog.items.entries()) {
-    const original = report.originals.find(f => f.id === list[i].id && !f.skip && !f.duplicate);
+    const original = publicationReport.originals.find(f => f.id === list[i].id && !f.skip && !f.duplicate);
     await verifyPrepared(root, prepared.items.find(p => p.id === original.id), original);
     check(!legacy.has(item.id), 'DUPLICATE_LEGACY');
     check(!sources.has(item.id) && !sources.has(item.thumb.slice(8,72)), 'ORIGINAL_NOT_ALLOWED');

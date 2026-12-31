@@ -26,7 +26,7 @@ def resources():
     total=values['SwapTotal']
     used=total-values['SwapFree']
     reasons=[label for condition,label in [(mem<1500,'RAM'),(total and used>total*.9,'swap'),
-             (free<6144,'disco'),(temp and temp>=90,'temperatura')] if condition]
+             (free<6144,'disco'),(temp and temp>=85,'temperatura')] if condition]
     return dict(ram=mem,swap=used,total=total,disk=free,temp=temp),', '.join(reasons)
 
 

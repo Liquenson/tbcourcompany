@@ -72,7 +72,7 @@ def complete(db,task,data,metrics,problem=None):
 
 
 def dispatch(db,pressure):
-    """Reserve dispatch before claiming work. A busy operator never consumes a retry."""
+    """Serialize every local media operation before claiming persistent work."""
     fd=os.open(BASE/'dispatch.lock',os.O_CREAT|os.O_NOFOLLOW|os.O_RDWR|os.O_NONBLOCK,0o600)
     try:
         info=os.fstat(fd)
@@ -83,10 +83,19 @@ def dispatch(db,pressure):
             fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError:
             return False
-        task=claim(db,pressure)
-        if task:
-            execute(db,task,fd)
-        return bool(task)
+        project=BASE.parents[1]
+        project_fd=os.open(project,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+        try:
+            try:
+                fcntl.flock(project_fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            except BlockingIOError:
+                return False
+            task=claim(db,pressure)
+            if task:
+                execute(db,task,fd)
+            return bool(task)
+        finally:
+            os.close(project_fd)
     finally:
         os.close(fd)
 

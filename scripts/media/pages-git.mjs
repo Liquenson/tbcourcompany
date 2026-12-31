@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { link, readFile, rename, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { directory, hash, json, save, source } from './files.mjs';
-import { check, checkBuild, checkLegacy, checkMedia, maxBytes } from './pages-check.mjs';
+import { check, checkBuild, checkLegacy, checkMedia, maxBytes, validateCatalog } from './pages-check.mjs';
 import { authorize, branch, checkQuota, checksum, day, decisions, encode, origin } from './pages.mjs';
 import { reviewItem } from './review.mjs';
 
@@ -56,7 +56,7 @@ function remoteRefs(git, targetBranch=branch) {
 }
 
 // Un envío de código tampoco debe transportar medios en commits intermedios.
-export function softwarePreflight(cwd, git) {
+export function softwarePreflight(cwd, git, approvedCatalogDigest=process.env.TBC_PAGES_APPROVED_CATALOG_SHA256) {
   const currentBranch=repository(git);
   check(!git('status','--porcelain','--untracked-files=all'), 'DIRTY_WORKTREE');
   const releaseBase=currentBranch==='tbc-plug-and-publish'?'main':branch;
@@ -66,22 +66,45 @@ export function softwarePreflight(cwd, git) {
   check(git('merge-base',base,'HEAD') === base, 'REMOTE_MOVED');
   const media = ['avif','gif','webp','jpg','jpeg','png','tif','tiff','arw','mp4','m4v','mov','webm','ogv'];
   const protectedWrites=git('log','--format=%H','--full-history','--diff-filter=ACMRT',range,
-    '--','public/media','public/galeria','.tbc-media',
+    '--','public/galeria','.tbc-media',
     ':(icase)public/*.json',':(icase).env',':(icase).env.*',':(icase)*/.env',':(icase)*/.env.*',
-    ':(exclude).env.example',':(exclude)public/media/catalog.json',':(exclude)public/_routes.json',
-    ...media.map(ext=>':(icase)*.'+ext)).trim();
+    ':(exclude).env.example',':(exclude)public/media/catalog.json',':(exclude)public/_routes.json').trim();
   const privateHistory=git('log','--format=%H','--full-history',range,'--','.tbc-media',
     ':(icase).env',':(icase).env.*',':(icase)*/.env',':(icase)*/.env.*',':(exclude).env.example').trim();
   check(!protectedWrites&&!privateHistory,'MEDIA_IN_SOFTWARE_PUSH');
   const safeJson=(path,validate)=>{
     const commits=git('log','--format=%H','--full-history',range,'--',path).split('\n').filter(Boolean);
     for(const commit of commits){
-      try{check(validate(JSON.parse(git('show',commit+':'+path))),'MEDIA_IN_SOFTWARE_PUSH');}
+      try{
+        const body=execFileSync('git',['show',commit+':'+path],{cwd,encoding:'buffer'});
+        check(validate(JSON.parse(body.toString('utf8')),body),'MEDIA_IN_SOFTWARE_PUSH');
+      }
       catch(error){if(error.code==='MEDIA_IN_SOFTWARE_PUSH')throw error;check(false,'MEDIA_IN_SOFTWARE_PUSH');}
     }
   };
-  safeJson('public/media/catalog.json',catalog=>catalog.version===1&&Array.isArray(catalog.items)&&
-    catalog.items.length===0&&Object.keys(catalog).sort().join(',')==='items,version');
+  safeJson('public/media/catalog.json',(catalog,body)=>{
+    try { validateCatalog(catalog); } catch { return false; }
+    return catalog.items.length===0 ||
+      (/^[a-f0-9]{64}$/.test(approvedCatalogDigest??'') && checksum(body)===approvedCatalogDigest);
+  });
+  const mediaPaths=git('diff','--name-only',base,'HEAD').split('\n').filter(path=>path.startsWith('public/media/'));
+  if(mediaPaths.length){
+    const catalog=JSON.parse(git('show','HEAD:public/media/catalog.json'));
+    const expected=new Set(catalog.items.flatMap(item=>['public/media/'+item.src,'public/media/'+item.thumb]));
+    check(catalog.items.length>0&&mediaPaths.every(path=>path==='public/media/catalog.json'||expected.has(path)),
+      'MEDIA_IN_SOFTWARE_PUSH');
+    const objectPaths=mediaPaths.filter(path=>path.startsWith('public/media/objects/'));
+    if(objectPaths.length){
+      const commits=git('log','--format=%H','--full-history','--diff-filter=ACMRT',range,'--','public/media/objects')
+        .split('\n').filter(Boolean);
+      check(commits.length===1,'MEDIA_IN_SOFTWARE_PUSH');
+    }
+  }
+  const writtenMedia=git('log','--format=','--name-only','-z','--full-history','--diff-filter=ACMRT',range,
+    '--',...media.map(ext=>':(icase)*.'+ext)).split('\0').filter(Boolean);
+  const currentCatalog=JSON.parse(git('show','HEAD:public/media/catalog.json'));
+  const publicObjects=new Set(currentCatalog.items.flatMap(item=>['public/media/'+item.src,'public/media/'+item.thumb]));
+  check(writtenMedia.every(path=>publicObjects.has(path)),'MEDIA_IN_SOFTWARE_PUSH');
   safeJson('public/_routes.json',routes=>routes.version===1&&Object.keys(routes).sort().join(',')==='exclude,include,version'&&Array.isArray(routes.include)&&
     routes.include.length===2&&routes.include.includes('/galeria')&&routes.include.includes('/galeria/*')&&
     Array.isArray(routes.exclude)&&routes.exclude.length===0);
@@ -165,7 +188,8 @@ export async function deliver(cwd, root, report, batch, queue, run = exec, origi
       if (!batch.additions.includes(item.src)) continue;
       const source = prepared.items.find(x => x.src === item.src && x.thumb === item.thumb);
       check(source, 'STALE_DERIVATIVE');
-      await reviewItem(root, source, report.originals.find(f => f.id === source.id && !f.skip && !f.duplicate));
+      await reviewItem(root, source, report.originals.find(f => f.id === source.id &&
+        (!f.skip || f.skip==='raw') && !f.duplicate));
     }
     checkQuota((await guard()).quota,Date.now());
     check(readHead() === head && clean(), 'DIRTY_WORKTREE');

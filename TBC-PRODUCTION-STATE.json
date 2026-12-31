@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-30T23:31:00Z",
+  "updatedAt": "2026-12-31T17:07:51Z",
   "repository": "Liquenson/tbcourcompany",
   "workingBranch": "tbc-plug-and-publish",
   "production": {
-    "mainSha": "2a9981a45a842c78ff141145918515510760c70a",
-    "pagesDeploymentId": "484de8a2-9e68-4b12-acec-b2e15e507422",
-    "pagesSourceSha": "2a9981a",
-    "mainCiRun": "52862269435",
-    "mainCiStatus": "success",
+    "mainSha": "824c7b740404493b5d4ab30aa86516860135b718",
+    "pagesDeploymentId": "3544df5f-e91a-44e4-b637-f9374371e3ca",
+    "pagesSourceSha": "824c7b7",
+    "mainCiRun": null,
+    "mainCiStatus": "unchanged from prior verified checkpoint; no production promotion in this phase",
     "pr20CiRun": "52862079812",
     "pr20Checks": {
       "github": "success",
@@ -17,8 +17,9 @@
     },
     "rootUrl": "https://tbcourcompany.com/",
     "alternateUrl": "https://www.tbcourcompany.com/",
-    "deploymentUrl": "https://484de8a2.tbcourcompany.pages.dev",
-    "websiteStatus": "new site live; catalog empty pending per-work approval"
+    "deploymentUrl": null,
+    "websiteStatus": "existing production remains reachable; local 25-item media candidate has not been pushed or deployed",
+    "deploymentUrlStatus": "prior deployment metadata only; current media candidate has not reached production"
   },
   "legacyExposure": {
     "previouslyExposedDeployments": 107,
@@ -34,11 +35,13 @@
   "pagesSettings": {
     "productionBranch": "main",
     "previewSetting": "custom",
-    "allowedPreviewBranches": ["tbc-plug-and-publish"],
+    "allowedPreviewBranches": [
+      "tbc-plug-and-publish"
+    ],
     "failOpenPreview": false,
     "failOpenProduction": false
   },
-  "phase": "production-live-verified",
+  "phase": "cloudflare-authenticated-awaiting-current-quota-reading",
   "completed": [
     "PR #17 through PR #20 merged to main without force pushes; historical commit 3616951 retained",
     "PR #20 GitHub, Pages and Workers checks passed; main CI for 2a9981a passed",
@@ -52,27 +55,101 @@
     "Restricted future Pages preview builds to tbc-plug-and-publish while preserving main production deployments",
     "Local final orchestration passed five phases, 67 tests, browser suite, Astro check and safe static build",
     "Original media integrity previously verified 25/25 hashes, 3201216764 bytes; no operation modified originals",
-    "Control Center, agent supervisor and timer are active/enabled; Tailscale Serve tailnet-only; Funnel disabled"
+    "Control Center, agent supervisor and timer are active/enabled; Tailscale Serve tailnet-only; Funnel disabled",
+    "2026-12-31: private sync found 25 originals, prepared 24, reused 1; review verified 24 derivatives, detected 1 RAW preview, and reported 0 similar items and 0 failures",
+    "2026-12-31: rehashed the 25 original files against the private SHA-256 manifest; 25/25 matched, 3,201,216,764 bytes, 0 duplicates; no originals changed",
+    "2026-12-31: 68/68 unit tests, browser suite, static build with 0 new public media, Astro check with 0 diagnostics, 0 production dependency vulnerabilities, and 3/3 queue tests passed",
+    "Local validated checkpoint commit: 365bc4a9295405e67ec84896981b52a894f843b6",
+    "2026-12-31: owner web authorization and editorial approval confirmed per each of 25 source SHA-256; declaration remains distinct from external title proof and commercial rights",
+    "2026-12-31: full source rehash matched 25/25 and 3,201,216,764 bytes; originals unchanged",
+    "2026-12-31: 25 approved pieces reviewed, zero duplicates, 50 privately generated/validated watermarked derivatives and thumbnails totaling 96,446,773 bytes",
+    "2026-12-31: approved 25-item local public catalog staged after hash validation; build 36 routes, 105 files, 97,157,958 bytes, largest object 23,131,089 bytes",
+    "2026-12-31: 75/75 unit/integration tests, Astro check 0/0/0, Chromium static/dynamic/fallback suite passed; exact remote CI and production are still pending",
+    "2026-12-31: local candidate commit 9f85eeae82bfcd94b3e0a2da24351455499b2981; pages:prepush passed at 839,569,869 bytes, 60,430,131 bytes below the internal 900,000,000-byte limit",
+    "2026-12-31: existing global Wrangler authenticated successfully through private OAuth state; account and zone verified without exposing token",
+    "2026-12-31: npm run cloudflare:check passed for active tbcourcompany zone and Pages project",
+    "2026-12-31: original hashes rechecked 25/25; catalog contains 25 works and 50 derivative hashes verified, 96,446,773 bytes; no RAW/original extensions in public object set",
+    "2026-12-31: pages:prepush passed again at 839,607,475 bytes with 60,392,525 bytes remaining under local history limit"
   ],
   "limits": [
-    "No physical iPhone/Safari device was available; mobile emulation and Ubuntu browser checks passed",
-    "No per-work rights/editorial approvals exist; the public catalogue must remain empty",
-    "Social credentials and payment approvals are absent; no real posts or charges",
-    "32 agent records include 23 verified local capabilities and 9 partial/external-blocked capabilities; see TBC-AGENT-CENTER-REPORT.md",
-    "Old media blobs remain in historic Git commits; history was not rewritten. Current Pages deployments and legacy URLs are blocked/removed."
+    "Push and all remote Pages/Workers builds remain blocked pending actual current-month Cloudflare quota use; no quota was bypassed.",
+    "Workers Builds limits endpoint returned HTTP 403 with the existing Wrangler OAuth session; the session has no Workers CI Read permission.",
+    "Cloudflare Pages API documents project/deployment listing but no account current-month Pages build-use field; actual Pages build count requires the dashboard reading.",
+    "TBC-CREATIVE-STUDIO-V3.md and samsungred.md are absent from requested locations and Downloads; V3-specific phases remain unexecuted.",
+    "A physical iPhone/Safari device is unavailable; local Chromium responsive checks passed.",
+    "Social APIs require external credentials and payments remain disabled; no posts or charges were made."
   ],
   "tests": {
-    "orchestrate": {"status": "passed", "phases": 5, "failures": 0, "historyBytes": 742144466, "historyLimitBytes": 900000000},
-    "unit": {"status": "passed", "passed": 67, "failed": 0},
-    "astroCheck": {"status": "passed", "errors": 0, "warnings": 0, "hints": 0},
-    "build": {"status": "passed", "files": 30, "bytes": 506524, "addedMedia": 0},
-    "npmAuditOmitDev": {"status": "passed", "vulnerabilities": 0},
-    "workerDryRunAndUnit": {"status": "passed", "statusCode": 410, "cacheControl": "no-store, max-age=0"},
-    "publicRoutes": {"status": "passed", "hosts": 3, "routesPerHost": 12},
-    "legacyDeploymentURLs": {"status": "passed", "checked": 107, "http404": 107},
-    "legacyAssetPaths": {"status": "passed", "checked": 78, "http410": 78},
-    "originalIntegrity": {"status": "passed in prior phase", "checked": 25, "bytes": 3201216764},
-    "physicalIPhoneSafari": {"status": "unavailable"}
+    "orchestrate": {
+      "status": "passed",
+      "phases": 5,
+      "failures": 0,
+      "historyBytes": 742144466,
+      "historyLimitBytes": 900000000
+    },
+    "unit": {
+      "status": "passed",
+      "passed": 75,
+      "failed": 0
+    },
+    "astroCheck": {
+      "status": "passed",
+      "files": 76,
+      "errors": 0,
+      "warnings": 0,
+      "hints": 0
+    },
+    "build": {
+      "status": "passed",
+      "routes": 36,
+      "files": 105,
+      "bytes": 97157958,
+      "largestObjectBytes": 23131089,
+      "addedMedia": 25
+    },
+    "npmAuditOmitDev": {
+      "status": "passed",
+      "vulnerabilities": 0
+    },
+    "workerDryRunAndUnit": {
+      "status": "passed",
+      "statusCode": 410,
+      "cacheControl": "no-store, max-age=0"
+    },
+    "publicRoutes": {
+      "status": "passed",
+      "hosts": 3,
+      "routesPerHost": 12
+    },
+    "legacyDeploymentURLs": {
+      "status": "passed",
+      "checked": 107,
+      "http404": 107
+    },
+    "legacyAssetPaths": {
+      "status": "passed",
+      "checked": 78,
+      "http410": 78
+    },
+    "originalIntegrity": {
+      "status": "passed this phase",
+      "checked": 25,
+      "bytes": 3201216764
+    },
+    "physicalIPhoneSafari": {
+      "status": "unavailable"
+    },
+    "privateMediaReview": {
+      "status": "passed",
+      "prepared": 25,
+      "verified": 25,
+      "rawPreviewDetected": 1,
+      "similar": 0,
+      "failed": 0,
+      "duplicates": 0,
+      "derivativeObjects": 50,
+      "derivativeBytes": 96446773
+    }
   },
   "agents": {
     "registered": 32,
@@ -99,5 +176,149 @@
     "privateDeploymentAudit": ".tbc-media/production-backups/pages-legacy-deployments-20261230.json (0600)",
     "publicRollbackGuide": "TBC-ROLLBACK-GUIDE.md"
   },
-  "nextAction": "No deployment action pending. Continue only on a validated PR; retain media approvals and physical-device verification as explicit blockers."
+  "nextAction": "Obtain a current-month Cloudflare dashboard reading for Pages builds used and Workers Builds minutes used (or a user-scoped API token with Workers CI Read plus the numeric minutes reading). Do not push until both quota gates pass. Afterward push the two preserved commits, verify the exact CI/Preview candidate, then merge/deploy and check all 25 assets. Locate both Creative Studio V3 documents before implementing those phases.",
+  "currentAttempt": {
+    "branch": "tbc-plug-and-publish",
+    "baseHead": "a78039eee053a711896445edeb6ec1cc2a53553e",
+    "workingTree": "candidate commit created locally; no push, merge, or deployment",
+    "catalog": {
+      "rows": 25,
+      "private": 25,
+      "rightsPending": 25,
+      "editorialPending": 25,
+      "duplicates": 0,
+      "databaseIntegrity": "ok"
+    },
+    "privatePreparation": {
+      "originals": 25,
+      "prepared": 25,
+      "rawPreviewDetected": 1,
+      "verifiedDerivatives": 25,
+      "similar": 0,
+      "failures": 0,
+      "duplicates": 0,
+      "objectFiles": 50,
+      "objectBytes": 96446773
+    },
+    "publicChecks": {
+      "localCatalogItems": 25,
+      "derivativeObjects": 50,
+      "localBuildRoutes": 36,
+      "localBuildFiles": 105,
+      "localBuildBytes": 97157958,
+      "largestObjectBytes": 23131089,
+      "remoteMediaPush": false,
+      "productionDeployment": false,
+      "pagesPrepush": "passed",
+      "gitHistoryBytes": 839607475,
+      "historyLimitBytes": 900000000,
+      "historyRemainingBytes": 60392525,
+      "catalogDigestSecret": "configured in GitHub; value not recorded",
+      "cloudflareCheck": "passed via existing Wrangler OAuth session",
+      "workersBuildLimitEndpoint": "HTTP 403; Workers CI Read missing",
+      "currentCloudflareQuota": "not verified; push blocked"
+    },
+    "services": {
+      "tbcControlCenter": "active/enabled",
+      "tbcAgents": "active/enabled",
+      "tbcPlugTimer": "active/enabled"
+    },
+    "rightsGate": "approved for web by owner declaration recorded per source SHA-256; no external title evidence inferred; commercial licensing remains separate",
+    "costEuros": 0,
+    "candidateCommit": "9f85eeae82bfcd94b3e0a2da24351455499b2981"
+  },
+  "publicationAuthorization": {
+    "date": "2026-12-31",
+    "inventoryItems": 25,
+    "editorialApproval": "owner declaration recorded individually per source SHA-256",
+    "webPublication": "authorized for the current inventory",
+    "externalTitleEvidence": "not supplied or inferred",
+    "commercialRights": "kept separate from web publication",
+    "publicCatalog": "25 approved works staged and committed locally as derivatives; not pushed or deployed"
+  },
+  "latestActivity": {
+    "branch": "tbc-plug-and-publish",
+    "head": "36b350449bfb71ab448c2d0278cb51898b92f0b4",
+    "unitTests": "75 passed, 0 failed",
+    "astroCheck": "0 errors, 0 warnings, 0 hints",
+    "browser": "Chromium local catalog, invalid catalog, dynamic additions and offline fallback passed; 25 items and 18 thumbnails checked",
+    "originalIntegrity": "25/25 hashes verified against private catalog; 3,201,216,764 bytes, unchanged",
+    "services": "tbc-agents.service, tbc-control-center.service and tbc-plug.timer active",
+    "resourceBlock": "No resource policy bypass; single media task at a time; no active heavy queue task during publication checks",
+    "production": "local media candidate only; no push, Preview, merge, or deployment; public production catalog remains empty",
+    "pullRequest": {
+      "number": 22,
+      "url": "https://github.com/Liquenson/tbcourcompany/pull/22",
+      "state": "open",
+      "head": "2ff63fb1ae6b8756de21f19f54f91cf4a79b7ab5",
+      "CI": "passed",
+      "Cloudflare Preview": "passed",
+      "mediaVerification": "25 works; 50 derivatives SHA-256 verified"
+    },
+    "candidateChecks": {
+      "localPagesPrepush": "passed, 839694775/900000000 bytes",
+      "remoteGitHubActions": "passed, run 53008841340",
+      "cloudflarePagesPreview": "passed, deployment 15bc02cc-2d76-4aa6-bf74-7f33d06b309f, 37/37 routes HTTP 200",
+      "workersBuilds": "passed, build 4a9fe587-b5b7-4822-a38d-95f944deeade"
+    },
+    "previewDeployment": {
+      "id": "fe9e890b-634f-4210-af5c-9a4b13f1b8b7",
+      "url": "https://fe9e890b.tbcourcompany.pages.dev",
+      "sourceSha": "631fa42",
+      "routes": "/ and /proyectos/ HTTP 200; catalog HTTP 200 with 0 items"
+    },
+    "productionDeployment": {
+      "id": "3544df5f-e91a-44e4-b637-f9374371e3ca",
+      "sourceSha": "824c7b7",
+      "catalogItems": 0
+    },
+    "promotion": "eligible for integration after the report checkpoint; production still pending",
+    "githubActions": {
+      "actionsCheckout": "v7.0.1",
+      "actionsSetupNode": "v7.2.0"
+    },
+    "cloudflare": "Wrangler OAuth session active; cloudflare:check passed; Workers Builds usage endpoint 403 due to missing Workers CI Read",
+    "branchRemote": "synchronized by fast-forward; three preserved commits pushed",
+    "previewMedia": {
+      "catalogItems": 25,
+      "derivatives": 50,
+      "sha256Verified": 50,
+      "bytesFetched": 96446773,
+      "webp": 43,
+      "mp4": 7,
+      "originalsExposed": false
+    }
+  },
+  "cloudflareQuotaAudit": {
+    "wrangler": "already installed globally; no new install",
+    "oauthSession": "authenticated; file permissions 0600; token not exposed",
+    "cloudflareCheck": "passed; active zone and Pages project verified",
+    "accountId": "verified but not stored in public checkpoint",
+    "zoneId": "verified but not stored in public checkpoint",
+    "documentedFreeLimits": {
+      "pagesBuildsPerMonth": 500,
+      "workersBuildMinutesPerMonth": 3000
+    },
+    "currentUsage": {
+      "pagesDeploymentRecordsRetainedInDecember": 73,
+      "pagesStages": {
+        "success": 39,
+        "failure": 13,
+        "skipped": 21
+      },
+      "workersBuildLimitReached": false,
+      "workersExactBuildMinutesConsumed": "not exposed by documented API"
+    },
+    "workersBuildAvailabilityEndpoint": "403; existing OAuth lacks Workers CI Read",
+    "pagesCurrentUsageApi": "not found in official documented Pages API; dashboard reading needed",
+    "pushAllowed": false,
+    "buildApprovalVariable": {
+      "name": "TBC_PAGES_APPROVED_CATALOG_SHA256",
+      "pagesPreview": "verified",
+      "pagesProduction": "verified",
+      "workersBuildTrigger": "verified",
+      "value": "public catalog SHA-256; intentionally omitted"
+    },
+    "settingsBackup": "private .tbc-media/production-backups, mode 0600"
+  }
 }

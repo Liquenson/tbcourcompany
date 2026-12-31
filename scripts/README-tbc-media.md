@@ -1,10 +1,10 @@
 # Operación del archivo TBC con GitHub y Cloudflare Pages
 
-Astro incorpora la selección durante la compilación. Pages sirve HTML, fichas, mapas, fotos y vídeos incluso con el equipo de ingesta apagado. Para incorporar cambios hay que volver a compilar. El repositorio y las vistas previas son públicos. La rama permitida es `agentes-tbcweb`. El coste adicional previsto es 0 €/mes, sin R2, medios de pago, facturación, Git LFS ni servicios nuevos. Las antiguas instrucciones de R2 quedan sin efecto. Las pruebas heredadas de S3 usan dobles o un servidor de bucle local.
+Astro incorpora la selección durante la compilación. Pages sirve HTML, fichas, mapas, fotos y vídeos incluso con el equipo de ingesta apagado. Para incorporar cambios hay que volver a compilar. El repositorio y las vistas previas son públicos. La rama permitida es `tbc-plug-and-publish`. El coste adicional previsto es 0 €/mes, sin R2, medios de pago, facturación, Git LFS ni servicios nuevos. Las antiguas instrucciones de R2 quedan sin efecto. Las pruebas heredadas de S3 usan dobles o un servidor de bucle local.
 
 ## Preparación
 
-Desde Ubuntu en WSL2, usa la rama `agentes-tbcweb`, Node 24 actualizado o la versión 26 probada, npm, FFmpeg con libx264 y libwebp, FFprobe y flock. Instala el árbol bloqueado con `npm ci` en un checkout nuevo. El flujo requiere los nombres de carpeta exactos de [scan.mjs](media/scan.mjs). No coloques el proyecto ni su caché en D. El programa solo lee los originales de `D:\TBC_MEDIA`.
+Desde Ubuntu en WSL2, usa la rama `tbc-plug-and-publish`, Node 24 actualizado o la versión 26 probada, npm, FFmpeg con libx264 y libwebp, FFprobe y flock. Instala el árbol bloqueado con `npm ci` en un checkout nuevo. El flujo requiere los nombres de carpeta exactos de [scan.mjs](media/scan.mjs). No coloques el proyecto ni su caché en D. El programa solo lee los originales de `D:\TBC_MEDIA`.
 
 | Operación | Resultado local |
 | --- | --- |
@@ -64,13 +64,13 @@ El esquema solo admite los campos del ejemplo. Las decisiones negativas, revocac
 
 La autorización para enviar código no permite publicar obras. El coordinador necesita autorización expresa para cada SHA, título, uso de imagen y sonido, sustitución y difusión en GitHub público y Preview. Conserva la evidencia fuera de Git. Los archivos de control locales se confían al operador de la cuenta y no constituyen una firma digital.
 
-1. Comprueba `git status -sb`, la rama, las URL de lectura y escritura de origin y el SHA de `git ls-remote origin refs/heads/agentes-tbcweb`. Debe coincidir con `git rev-parse HEAD`. Revisa la proyección privada de `reports/pages-candidate.json` y la capacidad con `npm run pages:history`.
+1. Comprueba `git status -sb`, la rama, las URL de lectura y escritura de origin y el SHA de `git ls-remote origin refs/heads/tbc-plug-and-publish`. Debe coincidir con `git rev-parse HEAD`. Revisa la proyección privada de `reports/pages-candidate.json` y la capacidad con `npm run pages:history`.
 2. Solo con permiso de envío, registra en `.tbc-media/pages-release.json` el canal, la rama, el commit completo de partida, el resultado de `sha256sum .tbc-media/approved.json` y la caducidad ISO en UTC. Registra también el consumo agregado de la cuenta que muestra Cloudflare para el mes en curso. Usa números enteros en `pagesBuilds` y `workersMinutes`, redondeando los minutos hacia arriba e incluyendo las compilaciones ya comprometidas. La hora `checkedAt` debe estar dentro de las últimas 24 horas y del mismo mes UTC. Las fechas admiten segundos y, opcionalmente, tres dígitos de milisegundos. Nunca copies secretos ni datos de pago. El ejemplo es deliberadamente inválido.
 
 ```json
 {
   "channel": "github-pages-preview",
-  "branch": "agentes-tbcweb",
+  "branch": "tbc-plug-and-publish",
   "base": "<40 caracteres hexadecimales>",
   "approvedSha256": "<64 caracteres hexadecimales>",
   "expiresAt": "<fecha y hora ISO terminada en Z>",
@@ -84,11 +84,11 @@ La autorización para enviar código no permite publicar obras. El coordinador n
 
 3. Mantén Windows en `plan`. Cada cuarto de hora detecta diferencias y comprueba la caché. El modo `auto` requiere una decisión operativa independiente para programarlo. Si se autoriza el cambio, `bash scripts/windows-schedule.sh auto` guarda una copia XML privada y comprueba la tarea antes de cambiar la acción. El modo `plan` del mismo script permite volver a la simulación. Comprueba después `status` y el último informe. La ejecución manual de `npm run media:auto` también puede enviar un lote autorizado.
 4. La primera detección de una autorización inicia 30 minutos de espera. Cambiar la lista o la base reinicia la espera. El envío exige otra ejecución al vencer el plazo, SHA recalculados, autorización vigente y 24 horas desde el último envío automático confirmado. Los intentos sin cambios no generan commits. Los pushes manuales de software son independientes. El límite se aplica a una única instalación con reloj correcto e historial privado conservado.
-5. El coordinador comprueba en el SHA exacto los controles de Actions, Pages y Workers Builds. Compara la URL única con la [Preview de rama](https://agentes-tbcweb.tbcourcompany.pages.dev/). Tras compilar, `node tests/static-site.mjs` prueba la salida normal con Chromium local. Añadir como argumento el identificador de ocho caracteres de Pages ejecuta ese recorrido contra la Preview. No se admiten dominios de producción. El diagnóstico opcional `npm run cloudflare:check` hace GET de la zona y del proyecto en Default account con Pages Read y Zone Read, usando solo los nombres de [.env.example](../.env.example). La falta de permiso deja pendiente la comprobación administrativa.
+5. El coordinador comprueba en el SHA exacto los controles de Actions, Pages y Workers Builds. Compara la URL única con la [Preview de rama](https://tbc-plug-and-publish.tbcourcompany.pages.dev/). Tras compilar, `node tests/static-site.mjs` prueba la salida normal con Chromium local. Añadir como argumento el identificador de ocho caracteres de Pages ejecuta ese recorrido contra la Preview. No se admiten dominios de producción. El diagnóstico opcional `npm run cloudflare:check` hace GET de la zona y del proyecto en Default account con Pages Read y Zone Read, usando solo los nombres de [.env.example](../.env.example). La falta de permiso deja pendiente la comprobación administrativa.
 
 ## Controles antes del envío
 
-Para un cambio de código, ejecuta `npm run orchestrate`, crea los commits revisados y ejecuta `npm run pages:prepush` con el árbol limpio antes de enviar exclusivamente `agentes-tbcweb`. El comando comprueba el historial de todos los commits salientes, incluidas incorporaciones de medios que desaparezcan en el último commit. Rechaza cambios en las galerías, formatos de ingesta, variables de entorno privadas, informes JSON públicos y blobs nuevos mayores de 25 MiB. Vuelve a verificar la salida estática. Esta comprobación es local y no intercepta un push manual que omita el comando. Las piezas solo se tramitan mediante el flujo de autorización.
+Para un cambio de código, ejecuta `npm run orchestrate`, crea los commits revisados y ejecuta `npm run pages:prepush` con el árbol limpio antes de enviar exclusivamente `tbc-plug-and-publish`. El comando comprueba el historial de todos los commits salientes, incluidas incorporaciones de medios que desaparezcan en el último commit. Rechaza cambios en las galerías, formatos de ingesta, variables de entorno privadas, informes JSON públicos y blobs nuevos mayores de 25 MiB. Vuelve a verificar la salida estática. Esta comprobación es local y no intercepta un push manual que omita el comando. Las piezas solo se tramitan mediante el flujo de autorización.
 
 El envío automático exige capacidad para una compilación de Pages y hasta 20 minutos de Workers Builds. Sin la lectura de cuota, si caduca o falta margen, la preparación sigue siendo privada. El control usa los valores declarados en la autorización y no reserva capacidad en Cloudflare. Antes del push se vuelven a verificar los originales aprobados, el permiso, el destino y el historial, incluso tras una interrupción. Los límites agregados pueden cambiar por otras actividades de la cuenta.
 

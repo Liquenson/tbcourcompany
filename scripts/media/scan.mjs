@@ -16,11 +16,11 @@ export const groups = [
   ['04 — VIDEOGRAFÍA/Vídeo horizontal', 'videos/horizontal'],
 ];
 
-async function* walk(root, sub) {
-  const dir = join(root, sub);
+async function* walk(root, sub = '') {
+  const dir = sub ? join(root, sub) : root;
   if (await realpath(dir) !== dir) throw Error('Enlace de directorio rechazado');
   for (const name of (await readdir(dir)).sort()) {
-    const path = join(sub, name);
+    const path = sub ? join(sub, name) : name;
     const stat = await lstat(join(root, path));
     if (stat.isDirectory()) yield* walk(root, path);
     else if (stat.isFile()) yield { path, size: stat.size, mtimeMs: stat.mtimeMs };
@@ -62,29 +62,39 @@ export async function inventory(root, published, previous = []) {
   const known = new Map(previous.map(f => [f.path, f]));
   const files = [];
   const seen = new Set();
-  for (const [original, section] of groups) {
-    const type = section.startsWith('videos') ? 'video' : 'photo';
-    for await (const file of walk(root, published ? section : original)) {
+  if (published) {
+    try { if (!(await lstat(root)).isDirectory()) throw Error('Catálogo heredado no válido'); }
+    catch (error) { if (error.code === 'ENOENT') return []; throw error; }
+  }
+  const sources = published ? groups.map(([, section]) => section) : [''];
+  for (const sourceSection of sources) {
+    for await (const file of walk(root, sourceSection)) {
+      const videoExt = /\.(mp4|mov|webm|m4v)$/i.test(file.path);
+      const photoExt = /\.(avif|heic|heif|png|jpe?g|webp|tiff?|arw)$/i.test(file.path);
+      if (!published && !videoExt && !photoExt) continue;
+      const type = published ? (sourceSection.startsWith('videos') ? 'video' : 'photo') : videoExt ? 'video' : 'photo';
+      const section = published ? sourceSection : undefined;
       const absolute = join(root, file.path);
       const old = known.get(file.path);
       let record;
       if (old && old.size === file.size && old.mtimeMs === file.mtimeMs) {
-        if (!/^[a-f0-9]{64}$/.test(old.id) || old.type !== type || old.section !== section)
+        if (!/^[a-f0-9]{64}$/.test(old.id) || old.type !== type || (section && old.section !== section))
           throw Error('Inventario no válido, recalcular con --full');
         record = { ...old };
       } else {
         const id = await retry(() => hash(absolute));
-        record = { ...file, id, type, section };
-        const allowed = type === 'photo' ? /\.(avif|png|jpe?g|webp|tiff?|arw)$/i : /\.(mp4|mov|webm|m4v)$/i;
+        record = { ...file, id, type, section: section ?? 'pending' };
+        const allowed = type === 'photo' ? /\.(avif|heic|heif|png|jpe?g|webp|tiff?|arw)$/i : /\.(mp4|mov|webm|m4v)$/i;
         if (!allowed.test(file.path)) record.skip = 'unsupported';
         else {
           const meta = await retry(() => probe(absolute, type));
           const orientation = meta.width > meta.height ? 'horizontal' : 'vertical';
+          record.section = section ?? `${type === 'video' ? 'videos' : 'fotografias'}/${orientation}`;
           Object.assign(record, meta, { orientation });
           if (!meta.width || !meta.height) throw Error('Dimensiones ausentes');
           if (meta.format === 'arw') record.skip = 'raw';
           else if (type === 'photo' && !['heif','png','jpeg','webp','tiff'].includes(meta.format)) record.skip = 'unsupported';
-          else if (meta.pages > 1 || meta.width === meta.height || !section.endsWith(orientation)) record.skip = 'review';
+          else if (meta.pages > 1 || meta.width === meta.height || (section && !section.endsWith(orientation))) record.skip = 'review';
         }
         const end = await lstat(absolute);
         if (end.size !== file.size || end.mtimeMs !== file.mtimeMs) throw Error('Original en escritura, reintentar');
