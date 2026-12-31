@@ -1,12 +1,12 @@
 # TBC Creative Studio — informe de edición previa a publicación
 
-Fecha de corte: 2026-12-31 21:28 UTC
+Fecha de corte: 2026-12-31 22:13 UTC
 Rama local: `tbc-plug-and-publish`
 Coste adicional: 0 €
 
 ## Estado ejecutivo
 
-La fase multimedia está implementada y ejecutándose en la cola persistente local. **El procesamiento del inventario nuevo todavía no está completo y ninguna de esas obras se ha publicado.** La automatización actual mantiene el trabajo privado y exige revisión editorial y de derechos antes de cualquier publicación.
+El lote actual terminó el revelado automatizado de **25/25 RAW** y el tratamiento de **5/5 vídeos reproducibles**. Se conservaron las fuentes y no se publicó ninguna obra nueva. Las 30 piezas nuevas siguen con derechos y aprobación editorial pendientes; la preparación técnica no equivale a aprobación artística ni autoriza su publicación.
 
 ## Inventario real
 
@@ -18,15 +18,15 @@ Los 25 originales que ya figuraban en el catálogo público permanecen intactos.
 
 El agente 9 produce máster TIFF de 16 bits directamente desde el mosaico RAW de RawTherapee. El JPEG de cámara se conserva solo como referencia comparativa. Darktable genera una segunda interpretación privada independiente. Cada obra dispone de un perfil PP3 individual editable. El perfil Natural Professional usa las curvas Auto-Matched de RawTherapee: Low hasta ISO 400, Medium entre ISO 401 y 1599, High desde ISO 1600; el perfil High activa reducción de ruido más intensa. Se respaldó el perfil privado anterior antes de cambiar la base.
 
-Se corrigieron los errores iniciales del flujo: ExifTool devuelve la profundidad por canal como `16 16 16`, y la salida Darktable debe validarse en la carpeta de exportación especificada. La prueba real encontró además una miniatura preexistente del DAM; el agente la conserva y no la sobrescribe. La salida creativa se guarda en `TBC_CREATIVE_STUDIO/Exports/Web` y `TBC_CREATIVE_STUDIO/Previews/Photos`. Se corrigió también la idempotencia: manifiestos completos se validan y marcan terminados; una copia privada `.photo.webp` se instala con creación exclusiva solo si falta, y los candidatos existentes no se reemplazan. A las 21:28 UTC, **ocho revelados RAW completos** pasaron RawTherapee TIFF 16 bits, Darktable, derivados, QC técnico y cotejo SHA antes/después; el noveno estaba en ejecución y quedaban 16 por iniciar. Las ocho obras siguen con `rights=pending`, `editorial=pending` y `publishable=false`.
+Se corrigieron los errores iniciales del flujo: ExifTool devuelve la profundidad por canal como `16 16 16`, y la salida Darktable debe validarse en la carpeta de exportación especificada. La prueba real encontró además miniaturas DAM preexistentes; se conservaron y no se sobrescribieron. La salida creativa queda en `TBC_CREATIVE_STUDIO/Exports/Web` y `TBC_CREATIVE_STUDIO/Previews/Photos`, con candidatos DAM privados copiados únicamente cuando faltaban. Se corrigió también la idempotencia para que manifiestos completos se validen, se marquen terminados y no se reencolen. **Los 25 RAW** tienen máster TIFF 16 bits por canal, perfil PP3, interpretación Darktable alternativa, WebP editado, web derivative y miniatura. Los 25 cotejaron su fuente antes/después. El tiempo real por flujo fue de 79 a 196 s, promedio 113 s; RSS máximo 2.644.592 KiB (~2,52 GiB). Todas las piezas continúan con `rights=pending`, `editorial=pending` y `publishable=false`.
 
-La curva y los indicadores automáticos no certifican una decisión artística. Balance de blancos, encuadre, retoque local, selección de color y aprobación final necesitan inspección humana. El estilo Cheo Smoke Signature Look sigue pendiente de desarrollo y revisión.
+Natural Professional usa perfiles Auto-Matched Low/Medium/High según ISO; el perfil High activa reducción de ruido más intensa. Es un revelado real desde el mosaico ARW, no una exportación del JPEG incrustado. La automatización aplica una base uniforme y señales técnicas; no realizó retoque local ni una corrección artística manual individual de balance de blancos, exposición o color. Los 25 deben pasar inspección humana antes de llamarse versiones artísticamente aprobadas. El estilo Cheo Smoke Signature Look sigue pendiente de desarrollo y revisión.
 
 ## Vídeo
 
 FFprobe determina códec, duración, rotación y etiquetas de color. La conversión a Rec.709 se aplica solo si los metadatos acreditan un perfil HDR BT.2020 compatible; ante perfiles ausentes o ambiguos se omite la conversión. Para SDR Rec.709 se aplica un ajuste tonal leve. No se hizo estabilización ni reducción de ruido automática sin evidencia visual.
 
-A la fecha de corte, **los 5 vídeos reproducibles** tienen máster H.264 privado, versión web de hasta 720p, miniatura y fotogramas de comparación. Se decodificó cada máster completo antes de registrarlo. El MP4 sin `moov` sigue en revisión. Las cinco obras procesadas mantienen derechos y estado editorial `pending`, con `publishable=false`.
+A la fecha de corte, **los 5 vídeos reproducibles** tienen máster H.264 privado, versión web de hasta 720p, miniatura y fotogramas de comparación. Se decodificó cada máster completo antes de registrarlo. El sexto MP4 no contiene un átomo `moov` utilizable y permanece aislado, sin reparación. Los cinco vídeos mantienen derechos y estado editorial `pending`, con `publishable=false`.
 
 ## Calidad, comparaciones y biblioteca privada
 
@@ -34,9 +34,9 @@ El agente registra percentiles de luminancia, altas luces y sombras recortadas, 
 
 La interfaz `/creative/media` es de solo lectura y reutiliza autenticación existente. Se verificaron respuestas 401 sin autenticación, 200 con sesión, y 404 para recursos no inscritos en el manifiesto. La prueba Playwright actual abrió los cinco reproductores sin errores de página en Ubuntu desktop, iPhone emulado en vertical y horizontal; las tres medidas quedaron sin desborde horizontal. No se hizo una prueba física desde un iPhone.
 
-La prueba live de hoy se ejecutó por HTTP loopback y HTTPS privado Tailscale: autenticación de biblioteca y Creative Studio, reproductores para los cinco vídeos del manifiesto y respuesta 206 a un rango de 64 bytes de cada derivado editado. La página no incluye nombres de cámara ni rutas del sistema.
+La prueba live de hoy se ejecutó por HTTP loopback y HTTPS privado Tailscale: biblioteca autenticada, cinco reproductores y respuesta 206 a rangos de 64 bytes. Se comprobaron 51 rutas de foto por cada transporte (25 referencias de cámara, 25 versiones editadas y una alternativa Darktable): todas devolvieron tipo y contenido de imagen correctos. Playwright abrió 30 tarjetas, cinco vídeos y una comparación Darktable en escritorio Ubuntu y en emulación iPhone 13 vertical/horizontal sobre Tailscale; no detectó errores JavaScript ni desborde horizontal. No hubo prueba en un iPhone físico ni en Safari físico. La página no incluye rutas de origen.
 
-La marca de agua final de las obras nuevas aún no está verificada y no se ha aplicado como una señal de autorización. Crédito artístico, titularidad legal y autorización comercial siguen separados.
+No se aplicaron marcas de agua a este lote: las órdenes privadas existentes corresponden a otros SHA y no se extendieron a obras nuevas. El crédito artístico, la titularidad legal y la autorización comercial permanecen separados. El crédito y la marca de agua de distribución requieren revisión individual antes de exportar una copia marcada.
 
 ## Automatización y recursos
 
@@ -49,8 +49,8 @@ La marca de agua final de las obras nuevas aún no está verificada y no se ha a
 - Cancelaciones por memoria o temperatura dejan las tareas persistentes y recuperables.
 - Si un proceso acumula 180 segundos de pausas de seguridad sin 45 segundos estables de reanudación, el supervisor lo termina y reencola sin consumir un intento adicional. La cola conserva la tarea para recuperarla al normalizarse los recursos. Se añadieron y aprobaron pruebas de los dos umbrales.
 - El guard de swap ahora diferencia ocupación histórica de intercambio activo y usa memoria disponible, PSI y tasas de swap. La temperatura usa tanto zonas térmicas como sensores hwmon para incluir CPU package/core.
-- En las muestras observadas, RAM disponible osciló aproximadamente entre 1,9 y 4,8 GiB, swap usada entre 3,8 y 4,0 GiB, PSI de memoria `full` entre 0 y 23,0 y sensores térmicos hasta 92 °C. A las 21:00 UTC, durante un reintento RAW, la muestra marcó ~2,2 GiB disponibles, 4,0 GiB de swap usada, PSI `full` global ~3,9 % y PSI `full` del cgroup del supervisor ~8,4 %; la tarea se pausó. El proceso RawTherapee llegó a ~2,6 GiB de RSS y el cgroup a ~2,7 GB. `memory.events high` había alcanzado 46.402, sin `max`, `oom` ni `oom_kill`. Como el cgroup estaba reclamando memoria antes de completar la foto, se hizo una copia privada del servicio y se elevó reversiblemente `MemoryHigh` de 2,5 GiB a 2.850 MiB; `MemoryMax=3 GiB`, PSI, swap, temperatura, `CPUQuota=180%` y demás guardas se conservaron. Después, dos revelados completos terminaron sin OOM ni reinicio del servicio. En la última medición disponible durante el tercer flujo, MemAvailable era ~3,5 GiB y PSI `full` de 10 s era 0 %. La memoria sigue siendo estrecha y el supervisor continúa aplicando sus umbrales.
-- A la hora de corte, el manifiesto contiene cinco vídeos y ocho fotos, con 76 archivos derivados únicos que ocupan 1.618.022.322 bytes. Los perfiles, los 16-bit TIFF, las comparaciones y demás resultados permanecen fuera del repositorio. El volumen local conservaba más de 282 GB libres en la última medición.
+- En las muestras observadas, RAM disponible osciló entre ~1,9 y 4,8 GiB, swap usada entre ~3,8 y 4,0 GiB, PSI `full` entre 0 y ~23 % y la CPU llegó a 92 °C. El umbral suave se elevó reversiblemente de 2,5 GiB a 2.850 MiB tras 46.402 eventos `memory.high`; `MemoryMax=3 GiB`, `CPUQuota=180%`, PSI, swap y temperatura siguen activos. La cota máxima observada del cgroup fue 2.988.908.544 bytes, sin eventos `max`, `oom` ni `oom_kill`. La última lectura: RAM disponible 4.905 MiB, PSI `full` avg10 0 %, CPU 61 °C, swap ocupada 4.088 MiB, supervisor con cero reinicios.
+- El manifiesto de cinco vídeos y 25 fotos contiene 195 archivos privados únicos que ocupan 4.739.203.748 bytes. El volumen Creative Studio conservaba 291.111.047.168 bytes libres. Los perfiles, TIFF de 16 bits, comparaciones y derivados siguen fuera del repositorio.
 
 ## Cambios de código
 
@@ -63,28 +63,28 @@ Se añadieron el procesador `scripts/agents/creative_media.py`, sus pruebas y el
 - `node --check scripts/creative/center.mjs`: aprobado.
 - `git diff --check`: aprobado.
 - Prueba real de cinco vídeos con FFprobe y decodificación completa de másteres: aprobada.
-- Ocho revelados RAW reales con RawTherapee: las ocho cadenas verificaron TIFF de 16 bits, salida comparativa Darktable, WebP editado, web derivative y miniatura privada. La novena ejecución está en curso desde el supervisor persistente.
+- 25 revelados RAW reales con RawTherapee y 25 comparaciones Darktable: todos los TIFF reportaron 16/16/16 bits por canal. Las 25 versiones WebP, las miniaturas y los candidatos web privados se validaron.
+- Creative Studio live: autenticación 401 sin credenciales; 51/51 rutas de fotografía correctas por HTTP loopback y 51/51 por HTTPS Tailscale; 5/5 vídeos devuelven rangos HTTP 206.
+- Playwright: 30 tarjetas y cinco reproductores visibles en escritorio y dos orientaciones iPhone emuladas; sin errores JS ni overflow.
+- Cierre de agentes: Security (29), Backup (30) y Supervisor (32) terminaron en estado `done`; el respaldo cotejó dos copias SQLite (823.296 bytes). La auditoría semanal encontró ocho tareas fallidas históricas de esta sesión de procesamiento/corrección. Las últimas ejecuciones de los 32 agentes están en `done`; las capacidades externas o sujetas a revisión humana siguen expresamente bloqueadas según sus resultados.
 
 ## Integridad y seguridad
 
-Los 31 archivos reales se identificaron y su SHA-256 se registró antes del procesamiento. El agente de integridad cotejó los 31 hashes con el catálogo tras los cinco flujos de vídeo y volvió a cotejarlos en la verificación final de esta sesión: 31/31 coincidieron. La verificación adicional sucedió mientras la cola RAW estaba recuperable y pausada; los procesadores vuelven a comprobar la fuente antes y después de cada operación. Se repetirá el cotejo al terminar los 25 flujos RAW. No se modificaron nombres, ubicaciones ni bytes originales intencionalmente.
+Los 31 archivos reales se identificaron y su SHA-256 se registró antes del procesamiento. Tras completar los 25 RAW, el agente 31 cotejó de nuevo los **31/31 hashes** con el catálogo; coincidieron. Cada procesador verificó la fuente antes/después. No se modificaron nombres, ubicaciones ni bytes originales.
 
 Los derivados se escriben solo en almacenamiento privado, con manifiestos y estados de derechos pendientes. Los originales RAW y MP4 no se sirven desde el panel. Las rutas del panel se limitan a recursos inscritos, verifican permisos, no siguen enlaces simbólicos y no permiten traversal. No se usaron credenciales externas ni se publicaron obras nuevas.
 
 ## Pendientes
 
-1. Completar el inventario RAW: 8 de 25 terminados, uno en curso y 16 por iniciar a la hora de corte. La cola de systemd continúa el trabajo por SHA, una tarea pesada a la vez.
-2. Revisar visualmente perfiles de color, audio y artefactos de los 5 másteres de vídeo.
-3. Revisar a mano exposición, balance, color, nitidez, ruido, composición y resultados artísticos.
-4. Desarrollar y aprobar Cheo Smoke Signature Look.
-5. Aplicar y verificar marcas de agua en derivados aprobados.
-6. Repetir el cotejo integral SHA-256 de originales al terminar el procesamiento.
-7. Validar visualmente la biblioteca con una persona en Ubuntu y en un iPhone físico.
-8. Obtener aprobación editorial y de derechos individual antes de cualquier publicación.
-9. Ejecutar nuevamente la suite ampliada después de terminar el trabajo pesado; la suite dirigida actual ya pasó sin avisos de recursos.
+1. Revisión humana de las 25 fotos RAW y cinco vídeos: composición, exposición, balance, color, detalle, audio y decisión artística.
+2. Desarrollar y aprobar Cheo Smoke Signature Look; 21 fotos tienen una señal `ruido_iso_alto_revision` por ISO alto, no un diagnóstico artístico.
+3. Aplicar marcas de agua únicamente a copias con encargo privado de SHA individual; las órdenes existentes no cubren estos 25 SHA.
+4. Completar la prueba física en iPhone/Safari; la verificación disponible fue emulación iPhone en Chrome y acceso HTTPS privado.
+5. Mantener el sexto MP4 en cuarentena técnica hasta obtener un archivo válido; no se intentó repararlo.
+6. Derechos y aprobación editorial de las 30 obras nuevas permanecen pendientes; no pueden publicarse.
 
 ## Recuperación
 
 El supervisor continúa independiente de Codex y la terminal. Para observar su estado: `systemctl --user status tbc-agents.service`; para la cola, revisar `.tbc-media/agents/queue.db` con `scripts/agents/center.mjs`. No ejecutar RawTherapee, Darktable ni FFmpeg en paralelo con la cola. Si se detiene el servicio, el supervisor recupera las tareas `running` como reintentables al arrancar. Las fuentes permanecen en solo lectura y los temporales incompletos están confinados en `TBC_CREATIVE_STUDIO/Working`.
 
-No se hizo push, merge, despliegue público ni publicación de obras nuevas en este checkpoint.
+Commit local de implementación: `8b5376b` (con `3db35a9` y commits previos). La actualización de este informe se cerrará en un commit local separado. No hubo push, merge, despliegue público ni publicación de obras nuevas. Coste adicional: 0 €.
