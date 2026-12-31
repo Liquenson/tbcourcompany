@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-31T18:16:00Z",
+  "updatedAt": "2026-12-31T18:18:00Z",
   "repository": "Liquenson/tbcourcompany",
   "workingBranch": "tbc-plug-and-publish",
   "production": {
@@ -197,10 +197,10 @@
     "privateDeploymentAudit": ".tbc-media/production-backups/pages-legacy-deployments-20261230.json (0600)",
     "publicRollbackGuide": "TBC-ROLLBACK-GUIDE.md"
   },
-  "nextAction": "Do not send SIGCONT or interrupt the scanner. Wait for the resource guard to clear. Once the worker completes, run one integrity check under the existing lock, then resume staged Creative Studio phases.",
+  "nextAction": "Continue phase work only when resource pressure clears. Keep task 425 under supervisor control. Before any further push run git status, local unit/integration checks and pages:prepush with the public catalog digest. Update checkpoint after each verified action.",
   "currentAttempt": {
     "branch": "tbc-plug-and-publish",
-    "head": "5c8b3d8b8c1d3b39c0fa49792dbcc5a9f6c668b9",
+    "head": "3cba46d15ab54f64e78f8fef93d08529738a62cf",
     "localChanges": [],
     "creativeCenter": [
       "node syntax passed",
@@ -232,8 +232,8 @@
       "scannerTask": "task 425; worker PID 670168 is SIGSTOP by supervisor; event logged for swap pressure",
       "manualResume": "not issued"
     },
-    "workingTree": "PR #24 merged; local tbc-plug-and-publish is ready to fast-forward to origin/main",
-    "branchRemote": "last remote tbc-plug-and-publish candidate cba711978f02efef30b7fd8681b6ba9229a092dc; PR #24 merge main 5c8b3d8",
+    "workingTree": "release and resource reports committed locally; no pending software edits at checkpoint",
+    "branchRemote": "origin/main=5c8b3d8; origin/tbc-plug-and-publish=cba7119; local branch includes main merge and local release checkpoint",
     "productionDeployment": "4bc0cd78-b17d-45fc-af19-0a17862e6b50",
     "mainCI": "53014840732 success",
     "previewChecks": {
@@ -241,7 +241,8 @@
       "pages": "5713cf1f-de89-4511-b665-bd81c6ea070f pass",
       "workers": "192467c0-e27e-4cf2-a88f-ea125a8f94db pass"
     },
-    "productionRoutes": "deployment host, apex, www; catalog 25 on each; 25/25 detail pages per host"
+    "productionRoutes": "deployment host, apex, www; catalog 25 on each; 25/25 detail pages per host",
+    "localCheckpointCommit": "3cba46d15ab54f64e78f8fef93d08529738a62cf"
   },
   "publicationAuthorization": {
     "date": "2026-12-31",
@@ -255,7 +256,7 @@
   "latestActivity": {
     "branch": "tbc-plug-and-publish",
     "head": "55c22ee3e07c2a30cd5a88329fb5ebf604f272c2",
-    "branchRemote": "PR #24 merged; branch fast-forward to main is next and no force push will be used",
+    "branchRemote": "PR #24 merge integrated locally; release verification docs are committed locally and not yet pushed",
     "production": {
       "pr22Merge": "d82d553a7dc782b773210037c0dd041c8869f0c1",
       "pr23Merge": "55c22ee3e07c2a30cd5a88329fb5ebf604f272c2",
@@ -283,13 +284,14 @@
       "resourcePressure": "swap; 3713/4095 MiB used",
       "heavyWork": "deferred"
     },
-    "branchHead": "5c8b3d8b8c1d3b39c0fa49792dbcc5a9f6c668b9",
+    "branchHead": "3cba46d15ab54f64e78f8fef93d08529738a62cf",
     "pr24Checks": {
       "github": "53014584179 success",
       "pages": "pass",
       "workers": "pass",
       "mainCI": "53014840732 success"
-    }
+    },
+    "resourcePressure": "agent 1 worker SIGSTOP by supervisor; 3697/4095 MiB swap at last sample; no manual resume"
   },
   "cloudflareQuotaAudit": {
     "wrangler": "already installed globally; no new install",
