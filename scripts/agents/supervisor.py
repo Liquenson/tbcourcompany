@@ -6,6 +6,16 @@ from registry import BASE, SPECS, audit, claim, connect, enqueue, initialize, re
 from operations import resources, permissions
 
 stopping=False
+MAX_SUSPENDED_SECONDS=180
+STABLE_RESUME_SECONDS=45
+
+
+def suspension_expired(since,now,limit=MAX_SUSPENDED_SECONDS):
+    return since is not None and now-since>=limit
+
+
+def stable_resume_expired(clear_since,now,limit=STABLE_RESUME_SECONDS):
+    return clear_since is not None and now-clear_since>=limit
 
 
 def halt(*_):
@@ -62,6 +72,12 @@ def complete(db,task,data,metrics,problem=None):
         if status!='running':
             return
         if problem:
+            if problem=='Pausa de seguridad prolongada':
+                db.execute("""UPDATE tasks SET state='queued',attempts=max(0,attempts-1),
+                    ready=unixepoch()+60,summary=?,ended=unixepoch() WHERE id=?""",
+                    (problem,task['id']))
+                audit(db,'reprogramación por recursos',i,problem)
+                return
             retry(db,task,problem)
             return
         db.execute("""UPDATE tasks SET state='done',summary=?,blocked=?,ended=unixepoch() WHERE id=?""",
@@ -115,6 +131,9 @@ def execute(db,task,dispatch_fd):
                               start_new_session=True,env=env,pass_fds=(dispatch_fd,))
         last=started
         suspended=False
+        suspended_since=None
+        clear_since=None
+        termination_sent=False
         while True:
             pid,status,usage=os.wait4(proc.pid,os.WNOHANG)
             if pid:
@@ -125,16 +144,27 @@ def execute(db,task,dispatch_fd):
                 pressure=heartbeat(db)
                 if i in (1,3,6,7,8,9,11,13,31) and suspended!=bool(pressure):
                     suspended=bool(pressure)
+                    if suspended:
+                        if suspended_since is None:suspended_since=now
+                        clear_since=None
+                    else:
+                        clear_since=now
                     try:
                         os.killpg(proc.pid,signal.SIGSTOP if suspended else signal.SIGCONT)
                     except ProcessLookupError:
                         pass
                     with db:
                         audit(db,'suspensión' if suspended else 'continuación',i,pressure)
+                if not suspended and stable_resume_expired(clear_since,now):
+                    suspended_since=None
+                    clear_since=None
                 last=now
             cancelled=db.execute('SELECT state FROM tasks WHERE id=?',(task['id'],)).fetchone()[0]!='running'
-            if stopping or cancelled or now-started>timeout:
-                problem='Interrumpida' if stopping or cancelled else 'Límite de tiempo'
+            pressure_timeout=suspended and suspension_expired(suspended_since,now)
+            if (stopping or cancelled or now-started>timeout or pressure_timeout) and not termination_sent:
+                if pressure_timeout:problem='Pausa de seguridad prolongada'
+                else:problem='Interrumpida' if stopping or cancelled else 'Límite de tiempo'
+                termination_sent=True
                 try:
                     os.killpg(proc.pid,signal.SIGTERM)
                     time.sleep(.4)

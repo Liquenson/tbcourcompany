@@ -1,6 +1,6 @@
 # TBC Creative Studio — informe de edición previa a publicación
 
-Fecha de corte: 2026-12-31 20:30 UTC
+Fecha de corte: 2026-12-31 20:49 UTC
 Rama local: `tbc-plug-and-publish`
 Coste adicional: 0 €
 
@@ -26,13 +26,15 @@ La curva y los indicadores automáticos no certifican una decisión artística. 
 
 FFprobe determina códec, duración, rotación y etiquetas de color. La conversión a Rec.709 se aplica solo si los metadatos acreditan un perfil HDR BT.2020 compatible; ante perfiles ausentes o ambiguos se omite la conversión. Para SDR Rec.709 se aplica un ajuste tonal leve. No se hizo estabilización ni reducción de ruido automática sin evidencia visual.
 
-A la fecha de corte, **3 de los 5 vídeos reproducibles** tienen máster H.264 privado, versión web de hasta 720p, miniatura y fotogramas de comparación. Se decodificó cada máster completo antes de registrarlo. Los dos MP4 reproducibles restantes están pendientes en la cola. El MP4 sin `moov` sigue en revisión. Las tres obras procesadas mantienen derechos y estado editorial `pending`, con `publishable=false`.
+A la fecha de corte, **los 5 vídeos reproducibles** tienen máster H.264 privado, versión web de hasta 720p, miniatura y fotogramas de comparación. Se decodificó cada máster completo antes de registrarlo. El MP4 sin `moov` sigue en revisión. Las cinco obras procesadas mantienen derechos y estado editorial `pending`, con `publishable=false`.
 
 ## Calidad, comparaciones y biblioteca privada
 
 El agente registra percentiles de luminancia, altas luces y sombras recortadas, saturación media, medida de bordes e ISO para señalar posibles problemas técnicos. Estas señales solo solicitan revisión; no determinan calidad artística. Las fotos y vídeos se muestran en Creative Studio con sus referencias y derivados privados, además del estado de proceso. Los archivos se guardan fuera del directorio servido y bajo permisos de usuario privado.
 
-La interfaz `/creative/media` es de solo lectura y reutiliza autenticación existente. Se verificaron respuestas 401 sin autenticación, 200 con sesión, y 404 para recursos no inscritos en el manifiesto. Se ejecutaron comprobaciones responsive de navegador de escritorio y emulación iPhone; no se hizo una nueva prueba física desde un iPhone en esta fase.
+La interfaz `/creative/media` es de solo lectura y reutiliza autenticación existente. Se verificaron respuestas 401 sin autenticación, 200 con sesión, y 404 para recursos no inscritos en el manifiesto. La prueba Playwright actual abrió los cinco reproductores sin errores de página en Ubuntu desktop, iPhone emulado en vertical y horizontal; las tres medidas quedaron sin desborde horizontal. No se hizo una prueba física desde un iPhone.
+
+La prueba live de hoy se ejecutó por HTTP loopback y HTTPS privado Tailscale: autenticación de biblioteca y Creative Studio, reproductores para los cinco vídeos del manifiesto y respuesta 206 a un rango de 64 bytes de cada derivado editado. La página no incluye nombres de cámara ni rutas del sistema.
 
 La marca de agua final de las obras nuevas aún no está verificada y no se ha aplicado como una señal de autorización. Crédito artístico, titularidad legal y autorización comercial siguen separados.
 
@@ -42,11 +44,13 @@ La marca de agua final de las obras nuevas aún no está verificada y no se ha a
 - `tbc-control-center.service`: activo en loopback.
 - `tbc-plug.timer`: activo.
 - Exclusión mutua: la cola ejecuta una tarea multimedia pesada como máximo.
+- Las rutinas del procesador RAW usan un hilo OpenMP; el máster conserva resolución completa y 16 bits. El primer proceso con este límite llegó a aproximadamente 2,6 GiB RSS, similar al proceso anterior; no se ha demostrado una reducción de memoria y sigue bajo control de PSI.
 - Escaneos recurrentes: cada 15 minutos; las huellas SHA se reutilizan solo cuando el fingerprint seguro del archivo no cambia.
 - Cancelaciones por memoria o temperatura dejan las tareas persistentes y recuperables.
+- Si un proceso acumula 180 segundos de pausas de seguridad sin 45 segundos estables de reanudación, el supervisor lo termina y reencola sin consumir un intento adicional. La cola conserva la tarea para recuperarla al normalizarse los recursos. Se añadieron y aprobaron pruebas de los dos umbrales.
 - El guard de swap ahora diferencia ocupación histórica de intercambio activo y usa memoria disponible, PSI y tasas de swap. La temperatura usa tanto zonas térmicas como sensores hwmon para incluir CPU package/core.
-- En las muestras observadas, RAM disponible osciló aproximadamente entre 1,9 y 4,8 GiB, swap usada entre 3,8 y 4,0 GiB, PSI de memoria `full` entre 0 y 7,8 y sensores térmicos hasta 92 °C. El supervisor pausó la tarea al cruzar el umbral térmico o de PSI y permitió continuar al bajar de los umbrales de reanudación. Una tarea RawTherapee llegó a unos 2,6 GiB de RSS/PSS reportado por el proceso.
-- El área privada manifestada para los tres vídeos terminados ocupa 93.987.335 bytes, contando máster, copia editada, versión web, miniaturas y comparaciones. El volumen local conserva más de 282 GB libres en la última medición.
+- En las muestras observadas, RAM disponible osciló aproximadamente entre 1,9 y 4,8 GiB, swap usada entre 3,8 y 4,0 GiB, PSI de memoria `full` entre 0 y 23,0 y sensores térmicos hasta 92 °C. El supervisor pausó la tarea al cruzar el umbral térmico o de PSI y permitió continuar al bajar de los umbrales de reanudación. Una tarea RawTherapee llegó a unos 2,6 GiB de RSS/PSS reportado por el proceso.
+- El área privada manifestada para los cinco vídeos terminados ocupa 184.374.261 bytes, contando máster, copia editada, versión web, miniaturas y comparaciones. El volumen local conserva más de 282 GB libres en la última medición.
 
 ## Cambios de código
 
@@ -54,13 +58,12 @@ Se añadieron el procesador `scripts/agents/creative_media.py`, sus pruebas y el
 
 ## Pruebas ejecutadas
 
-- 19 pruebas unitarias de escáner, gestión multimedia, revelado, color de vídeo y guard de recursos: aprobadas.
+- 23 pruebas unitarias de escáner, gestión multimedia, revelado, color de vídeo, guard de recursos y expiración segura de pausas: aprobadas sin avisos de recursos.
 - `py_compile`: aprobado.
 - `node --check scripts/creative/center.mjs`: aprobado.
 - `git diff --check`: aprobado.
-- Prueba real de tres vídeos con FFprobe y decodificación completa de másteres: aprobada.
+- Prueba real de cinco vídeos con FFprobe y decodificación completa de másteres: aprobada.
 - Revelado RAW real con RawTherapee: se verificó la generación de un TIFF de 16 bits en una ejecución privada; la cadena completa de comparación Darktable y derivados fotográficos continúa pendiente tras corregir su destino de exportación.
-- Las pruebas unitarias de gestión emiten `ResourceWarning` por conexiones SQLite no cerradas en fixtures de prueba; no fallan, pero queda pendiente limpiarlas.
 
 ## Integridad y seguridad
 
@@ -71,7 +74,7 @@ Los derivados se escriben solo en almacenamiento privado, con manifiestos y esta
 ## Pendientes
 
 1. Completar los 25 revelados RAW con Darktable comparativo, derivados y control técnico.
-2. Completar los 2 MP4 reproducibles restantes y revisar visualmente perfiles de color, audio y artefactos.
+2. Revisar visualmente perfiles de color, audio y artefactos de los 5 másteres de vídeo.
 3. Revisar a mano exposición, balance, color, nitidez, ruido, composición y resultados artísticos.
 4. Desarrollar y aprobar Cheo Smoke Signature Look.
 5. Aplicar y verificar marcas de agua en derivados aprobados.

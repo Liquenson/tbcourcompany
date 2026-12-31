@@ -27,9 +27,12 @@ class Management(unittest.TestCase):
         os.chmod(self.base/'config.json',0o600)
         (self.agents/'dispatch.lock').touch(mode=0o600)
         queue=self.agents/'queue.db'
-        with sqlite3.connect(queue) as q:
+        q=sqlite3.connect(queue)
+        try:
             q.executescript('CREATE TABLE agents(id INTEGER PRIMARY KEY,mode TEXT); CREATE TABLE tasks(agent INTEGER,reason TEXT,UNIQUE(agent,reason));')
             q.executemany("INSERT INTO agents VALUES(?,'activo')",[(i,) for i in range(2,29)])
+        finally:
+            q.close()
         os.chmod(queue,0o600)
         oldbase=w.BASE
         w.BASE=self.base

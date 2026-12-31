@@ -120,7 +120,7 @@ def load_manifest():
 
 
 def command(args, timeout=1800):
-    env={**os.environ,'OMP_NUM_THREADS':'2','OPENBLAS_NUM_THREADS':'1',
+    env={**os.environ,'OMP_NUM_THREADS':'1','OPENBLAS_NUM_THREADS':'1',
          'MAGICK_THREAD_LIMIT':'2','MAGICK_DISK_LIMIT':'2GiB',
          'MAGICK_TEMPORARY_PATH':str(STUDIO/'Working')}
     cp=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,

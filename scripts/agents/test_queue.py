@@ -3,10 +3,18 @@ from contextlib import closing
 import sqlite3, tempfile, unittest
 from pathlib import Path
 import registry as r
-from supervisor import complete
+from supervisor import complete, stable_resume_expired, suspension_expired
 
 
 class Queue(unittest.TestCase):
+    def test_sustained_safety_pause_is_bounded(self):
+        self.assertFalse(suspension_expired(None,500))
+        self.assertFalse(suspension_expired(100,279))
+        self.assertTrue(suspension_expired(100,280))
+        self.assertFalse(stable_resume_expired(None,500))
+        self.assertFalse(stable_resume_expired(100,144))
+        self.assertTrue(stable_resume_expired(100,145))
+
     def setUp(self):
         temp=tempfile.TemporaryDirectory(dir=r.BASE)
         self.addCleanup(temp.cleanup)

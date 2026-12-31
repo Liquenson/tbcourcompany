@@ -62,19 +62,20 @@ function render(rows,health,available,role,nonce){
 }
 
 async function mediaItems(){
-  const result=[];
-  for(const [kind,file] of [['photo','raw-edit-manifest.json'],['video','video-edit-manifest.json']]){
+  const result=new Map();
+  for(const [defaultKind,file] of [['photo','raw-edit-manifest.json'],['video','video-edit-manifest.json']]){
     const path=join(studio,'Reports',file);
     try{
       await safe(path);
       const data=JSON.parse(await readFile(path,'utf8'));
       for(const [sha,item] of Object.entries(data.items||{})){
         if(!/^[a-f0-9]{64}$/.test(sha)||item.sourceSha256!==sha)continue;
-        result.push({kind,sha,item});
+        const kind=file==='video-edit-manifest.json'||item.videoCodec?'video':defaultKind;
+        result.set(sha,{kind,sha,item});
       }
     }catch(error){if(error.code!=='ENOENT')throw error;}
   }
-  return result;
+  return [...result.values()];
 }
 
 async function pendingMedia(items){
