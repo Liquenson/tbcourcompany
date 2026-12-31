@@ -153,7 +153,8 @@ async function review() {
   const results = [];
   const summary = { verified:0, rawPreviews:0, similarRAW:0, similar:0, aligned:0, failed:0 };
   const usable = inv.originals.filter(f => !f.skip && !f.duplicate);
-  check(usable.length > 0 && usable.length === items.length, 'STALE_CATALOG');
+  const processedRaw = inv.originals.filter(f=>f.skip==='raw'&&!f.duplicate&&items.some(i=>i.id===f.id));
+  check(usable.length > 0 && usable.length + processedRaw.length === items.length, 'STALE_CATALOG');
   for (const f of inv.originals) {
     if (f.duplicate || (f.skip && f.skip !== 'raw')) continue;
     const result = { id:f.id };
@@ -165,6 +166,8 @@ async function review() {
         result.raw = await reviewRaw(path,f,inv.published,rawRefs);
         if (result.raw.available) summary.rawPreviews++;
         if (result.raw.similar) summary.similarRAW++;
+        const item = items.find(i=>i.id===f.id);
+        if (item) { result.verified=await reviewItem(state,item,f); summary.verified++; }
         continue;
       }
       const item = items.find(i => i.id === f.id);

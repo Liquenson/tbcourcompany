@@ -21,6 +21,8 @@ jobs:
   validate:
     name: Validate Astro project
     if: github.event.repository.private == false
+    env:
+      TBC_PAGES_APPROVED_CATALOG_SHA256: ${{ secrets.TBC_PAGES_APPROVED_CATALOG_SHA256 }}
     timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
@@ -37,6 +39,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           node --input-type=module -e '
+            import { createHash } from "node:crypto";
             import { execFileSync } from "node:child_process";
             const base = process.env.BASE_SHA;
             const head = process.env.HEAD_SHA;
@@ -50,25 +53,46 @@ jobs:
             for (let i = 0; i + 1 < fields.length; i += 2) changes.push({ status: fields[i], path: fields[i + 1] });
             const mediaFile = /\.(?:avif|gif|jpe?g|png|webp|heic|heif|tiff?|bmp|svg|mp4|mov|m4v|webm|mkv|avi|mp3|m4a|aac|wav|ogg|flac|arw|cr2|cr3|nef|dng|raf|rw2|orf)$/i;
             const legacyDelete = change => change.status === "D" && /^public\/galeria\//.test(change.path);
-            const protectedChange = change =>
-              (/^public\/galeria(?:\/|$)/.test(change.path) && !legacyDelete(change)) ||
-              /^public\/media\/objects(?:\/|$)/.test(change.path);
             const catalogPath = "public/media/catalog.json";
-            let emptyCatalog = true;
-            if (changes.some(change => change.path === catalogPath)) {
-              try {
-                const catalog = JSON.parse(execFileSync("git", ["show", `${head}:${catalogPath}`], { encoding: "utf8" }));
-                emptyCatalog = Array.isArray(catalog.items) && catalog.items.length === 0;
-              } catch {
-                emptyCatalog = false;
-              }
-            }
-            if (changes.some(change => (mediaFile.test(change.path) && !legacyDelete(change)) || protectedChange(change)) || !emptyCatalog) {
-              console.error("Bloqueado: la PR modifica medios o datos de catálogo públicos.");
-              console.error("Los medios requieren una revisión privada de derechos y autorización por SHA-256.");
+            let catalog;
+            let catalogText;
+            try {
+              catalogText = execFileSync("git", ["show", `${head}:${catalogPath}`], { encoding: "utf8" });
+              catalog = JSON.parse(catalogText);
+            } catch {
+              console.error("Bloqueado: catálogo público ausente o inválido.");
               process.exit(1);
             }
-            console.log(`Guard de contenido superado: ${changes.length} rutas; sin altas o modificaciones multimedia, solo bajas heredadas permitidas.`);
+            const emptyCatalog = Array.isArray(catalog.items) && catalog.items.length === 0 &&
+              catalog.version === 1 && Object.keys(catalog).sort().join(",") === "items,version";
+            const itemKeys = "height,id,orientation,src,thumb,title,type,width";
+            const expected = new Set();
+            const validItems = Array.isArray(catalog.items) && catalog.items.length === 25 && catalog.items.every(item => {
+              if (!item || Object.keys(item).sort().join(",") !== itemKeys ||
+                  !/^[a-f0-9]{64}$/.test(item.id || "") ||
+                  !["photo","video"].includes(item.type) || !["vertical","horizontal"].includes(item.orientation) ||
+                  !Number.isSafeInteger(item.width) || !Number.isSafeInteger(item.height) ||
+                  !(item.width > 0 && item.height > 0) || !item.title?.trim() || item.title.length > 256 ||
+                  item.src !== `objects/${item.id}.${item.type === "photo" ? "webp" : "mp4"}` ||
+                  !/^objects\/[a-f0-9]{64}\.webp$/.test(item.thumb)) return false;
+              expected.add(`public/media/${item.src}`);
+              expected.add(`public/media/${item.thumb}`);
+              return true;
+            });
+            const catalogDigest = createHash("sha256").update(catalogText).digest("hex");
+            const attested = validItems && /^[a-f0-9]{64}$/.test(process.env.TBC_PAGES_APPROVED_CATALOG_SHA256 || "") &&
+              catalogDigest === process.env.TBC_PAGES_APPROVED_CATALOG_SHA256;
+            const mediaChanges = changes.filter(change => !legacyDelete(change) &&
+              (mediaFile.test(change.path) || /^public\/media\/objects(?:\/|$)/.test(change.path)));
+            const unexpectedMedia = mediaChanges.some(change => !/^public\/media\/objects\/[a-f0-9]{64}\.(?:webp|mp4)$/.test(change.path) ||
+              !expected.has(change.path));
+            const legacyWrite = changes.some(change => /^public\/galeria(?:\/|$)/.test(change.path) && !legacyDelete(change));
+            if (legacyWrite || unexpectedMedia || (!emptyCatalog && !attested)) {
+              console.error("Bloqueado: la PR modifica medios o datos de catálogo públicos.");
+              console.error("Los medios requieren una autorización individual registrada y el SHA-256 exacto del catálogo aprobado.");
+              process.exit(1);
+            }
+            console.log(`Guard de contenido superado: ${changes.length} rutas; catálogo ${emptyCatalog ? "vacío" : "aprobado por SHA-256 exacto"}; sin medios fuera de su lista.`);
           '
 
       - name: Set up Node.js

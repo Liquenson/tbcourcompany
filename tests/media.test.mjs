@@ -6,7 +6,7 @@ import { guardInventory, plan } from '../scripts/media/plan.mjs';
 import { r2, probeBucket } from '../scripts/media/r2.mjs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { copyFile, mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, stat, symlink, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { init, hash, save, json } from '../scripts/media/files.mjs';
 import { groups, run, scan } from '../scripts/media/scan.mjs';
@@ -64,6 +64,25 @@ test('inventario plano privado clasifica por tipo y orientación sin galería he
   assert.equal(report.published.length,0);
   assert.deepEqual(report.originals.map(x => x.section).sort(),['fotografias/horizontal','fotografias/vertical']);
   assert.equal(report.originals.every(x => !x.skip),true);
+});
+
+test('preserves a prepared RAW preview without exposing or reprocessing the original', async () => {
+  const dir=await mkdtemp(join(tmpdir(),'tbc-raw-cache-'));
+  const source=join(dir,'source'), root=join(dir,'private');
+  await mkdir(source); await init(root);
+  const raw=join(source,'fixture.arw');
+  await writeFile(raw,Buffer.from('private raw fixture'));
+  const id=await hash(raw), fileStat=await stat(raw);
+  const srcBytes=await sharp({create:{width:80,height:40,channels:3,background:'#987654'}}).webp().toBuffer();
+  const thumbBytes=await sharp({create:{width:40,height:20,channels:3,background:'#876543'}}).webp().toBuffer();
+  const srcKey='objects/'+createHash('sha256').update(srcBytes).digest('hex')+'.webp';
+  const thumbKey='objects/'+createHash('sha256').update(thumbBytes).digest('hex')+'.webp';
+  await writeFile(join(root,srcKey),srcBytes); await writeFile(join(root,thumbKey),thumbBytes);
+  await save(join(root,'prepared.json'),{version:1,items:[{id,type:'photo',orientation:'horizontal',src:srcKey,thumb:thumbKey,width:80,height:40}]});
+  const result=await sync(source,root,{originals:[{id,path:'fixture.arw',size:fileStat.size,mtimeMs:fileStat.mtimeMs,
+    type:'photo',orientation:'horizontal',width:100,height:50,skip:'raw'}]},()=>{});
+  assert.deepEqual(result,{prepared:1,reused:1});
+  assert.equal((await hash(raw)),id);
 });
 
 test('vídeo, duración, miniatura y fuente intacta', async () => {

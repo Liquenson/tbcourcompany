@@ -118,7 +118,7 @@ const steps = [
                 {item.type === 'photo'
                   ? <img class="adaptive-media" src={item.src} alt={item.title} loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />
                   : <video class="adaptive-media" src={item.src} poster={item.thumb} muted playsinline controls preload="none" aria-label={item.title} />}
-                <div class="slide-caption"><span>{String(index + 1).padStart(2, '0')} / {item.type === 'photo' ? 'FOTOGRAFÍA' : 'VIDEOGRAFÍA'}</span><h3>{item.title}</h3><a href="/proyectos/">Explorar Visual Archive ↗</a></div>
+                <div class="slide-caption"><span>{String(index + 1).padStart(2, '0')} / {item.type === 'photo' ? 'FOTOGRAFÍA' : 'VIDEOGRAFÍA'}</span><h3>{item.title}</h3><a class="media-credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a><a href="/proyectos/">Explorar Visual Archive ↗</a></div>
               </article>)}
             </div>
             {reelItems.length > 1 && <div class="showreel-controls">
@@ -143,7 +143,7 @@ const steps = [
             {verticalPhotographs.map((photo, index) => (
               <figure data-src={photo.src} class:list={['photo-slide', index === 0 && 'is-active']}>
                 <img src={photo.src} alt={photo.title} loading="lazy" decoding="async" />
-                <figcaption>{photo.label}</figcaption>
+                <figcaption><span>{photo.label}</span><a class="media-credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a></figcaption>
               </figure>
             ))}
             {!verticalPhotographs.length && <div class="gallery-empty"><span>ARCHIVO EN PREPARACIÓN</span><p>Fotografías verticales autorizadas aparecerán aquí.</p></div>}
@@ -164,7 +164,7 @@ const steps = [
             {horizontalPhotographs.map((photo, index) => (
               <figure data-src={photo.src} class:list={['photo-slide', index === 0 && 'is-active']}>
                 <img src={photo.src} alt={photo.title} loading="lazy" decoding="async" />
-                <figcaption>{photo.label}</figcaption>
+                <figcaption><span>{photo.label}</span><a class="media-credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a></figcaption>
               </figure>
             ))}
             {!horizontalPhotographs.length && <div class="gallery-empty"><span>ARCHIVO EN PREPARACIÓN</span><p>Fotografías horizontales autorizadas aparecerán aquí.</p></div>}
@@ -196,7 +196,7 @@ const steps = [
                   <source src={video.src} type="video/mp4" />
                   Tu navegador no puede reproducir este vídeo.
                 </video>
-                <h3>{video.title}</h3>
+                <h3>{video.title}</h3><a class="media-credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a>
               </article>
             ))}
             {!verticalVideos.length && <div class="gallery-empty"><span>ARCHIVO EN PREPARACIÓN</span><p>Vídeos verticales autorizados aparecerán aquí.</p></div>}
@@ -214,7 +214,7 @@ const steps = [
                     Tu navegador no puede reproducir este vídeo.
                   </video>
                 </div>
-                <h3>{video.title}</h3>
+                <h3>{video.title}</h3><a class="media-credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a>
               </article>
             ))}
             {!horizontalVideos.length && <div class="gallery-empty"><span>ARCHIVO EN PREPARACIÓN</span><p>Vídeos horizontales autorizados aparecerán aquí.</p></div>}
@@ -296,13 +296,14 @@ const steps = [
     <template id="new-photo">
       <figure class="photo-slide">
         <img alt="" loading="lazy" decoding="async" />
-        <figcaption></figcaption>
+        <figcaption><span></span><a class="media-credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a></figcaption>
       </figure>
     </template>
     <template id="new-video">
       <article class="video-card">
         <div><video muted loop playsinline controls preload="none"></video></div>
         <h3></h3>
+        <a class="media-credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a>
       </article>
     </template>
     <script>
@@ -491,7 +492,7 @@ const steps = [
               image.addEventListener('error', () => { image.src = fallback; }, { once: true });
             } else {
               const index = track.getElementsByClassName('photo-slide').length + 1;
-              card.querySelector('figcaption')!.textContent = String(index).padStart(2, '0') + ' — ' + item.orientation.toUpperCase();
+              card.querySelector('figcaption span')!.textContent = String(index).padStart(2, '0') + ' — ' + item.orientation.toUpperCase();
               track.querySelector('.gallery-empty')?.remove();
               const controls = track.querySelector('.slideshow-controls');
               if (controls) controls.before(card); else track.append(card);
@@ -713,6 +714,8 @@ const steps = [
   .video-card{flex:0 0 clamp(280px,54vw,760px);min-width:0;scroll-snap-align:start;background:#0d131d;border:1px solid rgba(93,111,137,.28);padding:10px}
   .video-card video{display:block;width:100%;height:auto;max-height:72svh;object-fit:contain;background:#090b10}
   .video-card h3{overflow-wrap:anywhere;margin:14px 4px 5px;color:var(--ivory);font-size:10px;font-weight:500;letter-spacing:.16em}
+  .media-credit{display:inline-flex;align-items:center;min-height:32px;margin:0 4px;color:#c9aa8b;font-size:10px;letter-spacing:.025em;text-decoration:none}
+  .media-credit:hover,.media-credit:focus-visible{color:#eee9e1;text-decoration:underline;text-underline-offset:3px}
   @media(max-width:620px){
     .photo-gallery{gap:12px}
     .photo-gallery .gallery-card{flex-basis:82vw}

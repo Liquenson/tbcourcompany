@@ -11,7 +11,10 @@ export function approved(prepared, decisions, report) {
       throw Error('Campos de aprobación no admitidos');
     const { id, title, src, thumb, replaces } = decision;
     const item = prepared.items.find(i => i.id === id);
-    const original = report.originals.find(f => f.id === id && !f.skip && !f.duplicate);
+    // RAW no se publica desde el original. Solo admite su derivado privado ya
+    // preparado y revisado, manteniendo el SHA del original como referencia DAM.
+    const original = report.originals.find(f => f.id === id &&
+      (!f.skip || f.skip === 'raw') && !f.duplicate);
     if (!original || !item || !/^[a-f0-9]{64}$/.test(id) || ids.has(id) ||
         item.type !== original.type || item.orientation !== original.orientation || item.src !== src || item.thumb !== thumb ||
         !/^objects\/[a-f0-9]{64}\.webp$/.test(thumb) ||

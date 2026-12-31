@@ -73,3 +73,15 @@ Se configuró el lector local para usar la ruta autorizada de Ubuntu desde el ar
 - **Producción:** no se hizo push ni despliegue en esta fase. La web pública sigue disponible; el catálogo permanece sin obras mientras falten derechos y decisiones editoriales comprobables por SHA-256.
 
 Para continuar, adjuntar evidencia de derechos/release para cada obra pertinente y convertir solo las piezas verificadas en decisiones individuales de derechos y publicación. Después se debe formar un candidato, ejecutar CI, revisar el contenido público y desplegarlo. Las futuras incorporaciones no heredan esta autorización.
+
+## Reanudación tras autorización individual · 31 de diciembre de 2026
+
+El usuario confirmó la aprobación editorial y los permisos necesarios para cada una de las 25 obras actuales, incluido material de terceros cuando corresponda, y autorizó su publicación web. La declaración quedó vinculada en SQLite por SHA-256 a los 25 registros (`rights=approved`, `editorial=approved`); se conserva `visibility=private` hasta publicar derivados seguros. La declaración del usuario no se registra como prueba externa de titularidad. Los derechos para la web se mantienen separados de licencias comerciales. Las futuras incorporaciones no heredan esta autorización.
+
+- Se cotejaron 25/25 SHA-256 originales con el catálogo privado después de la declaración; 25 obras, 18 fotos y 7 vídeos; tamaño original agregado 3.201.216.764 bytes. No se modificaron los originales.
+- El caché privado tiene preparados 25 registros, incluido RAW, y 50 objetos privados (153.437.135 bytes); ninguno se ha copiado a `public/media`. El agente 13 verificó 4 marcas históricas, pero el lote requerido de 25 sigue sin derivado marcado verificado.
+- El supervisor y Control Center permanecen activos. La tarea de watermark del lote está en cola: la lectura del host fue 3.980/4.095 MiB de swap usada (97%), superior al umbral existente del 90% que suspende trabajo pesado. No se anuló el límite ni se forzó procesamiento.
+- Validación de esta fase: `npm test` 72/72; `npm run check` 0 errores, 0 avisos y 0 hints; browser suite Chromium superada; `check_center.mjs` superado en escritorio y emulación iPhone 13 (vertical y apaisado). Build estático local correcto: 11 rutas, 30 archivos y aproximadamente 0,51 MB, sin nuevo contenido multimedia.
+- Producción existente: apex, `www`, `/proyectos/` y `/media/catalog.json` devolvieron HTTP 200; el catálogo de producción sigue vacío. No se hizo push, merge ni despliegue durante esta fase.
+
+**Estado actual:** la autorización por SHA está registrada y verificada. La publicación efectiva de las 25 obras queda pendiente de liberar el bloqueo de recursos, generar y revisar marcas de agua y miniaturas, confirmar que el lote cabe en el presupuesto interno de Pages, y completar CI, integración, despliegue y verificación individual. Coste adicional observado: 0 €.

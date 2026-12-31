@@ -32,3 +32,11 @@
 - Las obras continúan sin autorización individual editorial/legal y no se publican. Las integraciones sociales, monetización real y funciones que dependen de credenciales externas permanecen bloqueadas de forma segura.
 - Las ramas antiguas siguen en GitHub para conservar su trabajo, pero sus deployments Pages que exponían copias fueron retirados. Un preview futuro solo se permite desde la rama de validación actual.
 - Los 32 agentes tienen 23 capacidades locales verificadas y 9 parcial/bloqueadas por servicios/credenciales/modelos externos; ver [TBC-AGENT-CENTER-REPORT.md](TBC-AGENT-CENTER-REPORT.md). No se afirma que todas las integraciones externas estén activas.
+
+## Revalidación de publicación multimedia · 31 de diciembre de 2026
+
+El usuario autorizó explícitamente por separado las 25 obras actuales y su revisión editorial; la declaración está vinculada en el catálogo privado por SHA-256. No se infiere evidencia externa de titularidad y las licencias comerciales siguen separadas. Integridad original: 25/25 hashes cotejados después de la autorización. Aun así, la web de producción consultada en esta fase sirve un catálogo vacío: no se generó un lote público porque los derivados marcados de las 25 piezas todavía no están listos.
+
+La tarea del agente Watermark (13) sigue en cola. El supervisor registra 3.980/4.095 MiB de swap ocupada (97%) y mantiene suspendidos trabajos pesados por encima de su umbral del 90%. No se alteró ese control. Las pruebas de código fueron 72/72, Astro 0 errores/avisos, Chromium superado y Agent Center verificado; la emulación iPhone 13 no sustituye una prueba física con Safari. Control Center y supervisor siguieron activos.
+
+La publicación, el PR/CI de este catálogo, el merge a main y un nuevo deployment quedan **pendientes**. Próxima acción: continuar cuando el indicador del supervisor vuelva a presión normal; verificar las 25 marcas y derivados, medir cuota de Pages y luego ejecutar candidato, CI, despliegue autorizado y comprobaciones HTTP/hash por obra. No declarar el lanzamiento completo hasta ese momento.

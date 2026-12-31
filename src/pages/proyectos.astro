@@ -90,6 +90,8 @@ const groups = [
     .caption{padding:14px 15px 15px;flex-wrap:wrap;display:flex;justify-content:space-between;gap:12px;align-items:center}
     .caption strong{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;overflow-wrap:anywhere}
     .caption span{font-size:8px;color:#c79b7b;letter-spacing:.1em;white-space:nowrap}
+    .artist-credit{flex:1 0 100%;width:100%;font-size:9px;letter-spacing:.025em;color:#aeb8c4;text-decoration:none}
+    .artist-credit:hover,.artist-credit:focus-visible{color:#c9aa8b;text-decoration:underline;text-underline-offset:3px}
     .detail-link{display:inline-flex;align-items:center;min-height:24px;font-size:9px;color:#c79b7b;letter-spacing:.1em;white-space:nowrap}
     .detail-link:hover{text-decoration:underline;text-underline-offset:4px}
     .empty{display:none;padding:70px 20px;text-align:center;color:#aeb8c4;border:1px dashed #ffffff30}
@@ -173,7 +175,7 @@ const groups = [
                   <span class="type-tag">{item.type === 'photo' ? 'Fotografía' : 'Vídeo'}</span>
                   <a class="open-item" href={item.src} aria-label={'Abrir ' + item.title} data-open-item></a>
                 </div>
-                <div class="caption"><strong>{item.title}</strong><a class="detail-link" aria-label={'Ver pieza ' + item.title} href={'/proyectos/' + item.slug + '/'}>VER PIEZA ↗</a><span>{item.orientation === 'vertical' ? 'VERTICAL' : 'HORIZONTAL'}</span></div>
+                <div class="caption"><strong>{item.title}</strong><a class="detail-link" aria-label={'Ver pieza ' + item.title} href={'/proyectos/' + item.slug + '/'}>VER PIEZA ↗</a><span>{item.orientation === 'vertical' ? 'VERTICAL' : 'HORIZONTAL'}</span><a class="artist-credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a></div>
               </article>
             ))}
           </div>
@@ -199,7 +201,7 @@ const groups = [
         <span class="type-tag"></span>
         <a class="open-item" data-open-item></a>
       </div>
-      <div class="caption"><strong></strong><a class="detail-link">VER PIEZA ↗</a><span></span></div>
+      <div class="caption"><strong></strong><a class="detail-link">VER PIEZA ↗</a><span></span><a class="artist-credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a></div>
     </article>
   </template>
   <script>

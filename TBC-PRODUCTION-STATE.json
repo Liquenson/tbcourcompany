@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-31T01:32:26Z",
+  "updatedAt": "2026-12-31T10:05:00Z",
   "repository": "Liquenson/tbcourcompany",
   "workingBranch": "tbc-plug-and-publish",
   "production": {
@@ -41,7 +41,7 @@
     "failOpenPreview": false,
     "failOpenProduction": false
   },
-  "phase": "private-media-preparation-complete-publication-blocked-on-per-work-rights",
+  "phase": "owner-authorization-recorded-watermark-processing-blocked-by-resource-pressure",
   "completed": [
     "PR #17 through PR #20 merged to main without force pushes; historical commit 3616951 retained",
     "PR #20 GitHub, Pages and Workers checks passed; main CI for 2a9981a passed",
@@ -62,11 +62,10 @@
     "Local validated checkpoint commit: 365bc4a9295405e67ec84896981b52a894f843b6"
   ],
   "limits": [
-    "No physical iPhone/Safari device was available; mobile emulation and Ubuntu browser checks passed",
-    "Social credentials and payment approvals are absent; no real posts or charges",
-    "32 agent records include 23 verified local capabilities and 9 partial/external-blocked capabilities; see TBC-AGENT-CENTER-REPORT.md",
-    "Old media blobs remain in historic Git commits; history was not rewritten. Current Pages deployments and legacy URLs are blocked/removed.",
-    "The owner gave general publication intent conditional on having the necessary rights; all 25 remain private and pending because individual rights evidence and editorial decisions by SHA-256 are absent. No public media deployment was made in this phase."
+    "Watermark generation for the full 25-item batch remains queued because the existing supervisor resource policy suspends heavy jobs while swap exceeds 90%; current reading 3980/4095 MiB (97%).",
+    "Only four previously marked private derivatives are verified; no public 25-item catalog has been generated or deployed.",
+    "Production publication, per-item public availability, CI candidate, merge, and a new Cloudflare deployment remain pending.",
+    "No physical iPhone was available; responsive browser emulation passed. Social/API credentials and payment approval remain absent; no external posts or charges."
   ],
   "tests": {
     "orchestrate": {
@@ -198,5 +197,25 @@
     "rightsGate": "blocked: general publication intent does not establish per-work rights evidence and editorial decisions by SHA-256",
     "costEuros": 0,
     "candidateCommit": "365bc4a9295405e67ec84896981b52a894f843b6"
+  },
+  "publicationAuthorization": {
+    "date": "2026-12-31",
+    "inventoryItems": 25,
+    "editorialApproval": "owner declaration recorded individually per source SHA-256",
+    "webPublication": "authorized for the current inventory",
+    "externalTitleEvidence": "not supplied or inferred",
+    "commercialRights": "kept separate from web publication",
+    "publicCatalog": "not generated; assets remain private pending marked derivative verification"
+  },
+  "latestActivity": {
+    "branch": "tbc-plug-and-publish",
+    "head": "e37715a98b029162a78abfe5fa1f1f73b4c91032",
+    "unitTests": "72 passed",
+    "astroCheck": "0 errors, 0 warnings, 0 hints",
+    "browser": "Chromium suite passed; desktop and iPhone 13 emulation passed",
+    "originalIntegrity": "25/25 hashes verified against private catalog",
+    "services": "tbc-agents.service and tbc-control-center.service active",
+    "resourceBlock": "agent 13 watermark task queued; global swap at 3980/4095 MiB (97%); heavy work remains suspended by existing resource policy",
+    "production": "no new push, merge, or deployment; last deployment remains previous checkpoint"
   }
 }

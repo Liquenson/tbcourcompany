@@ -75,12 +75,14 @@ test('Pages exige derechos DAM por hash además de la selección aprobada',async
   const {root,media,report}=await fixture();
   const path=join(root,'dam-catalog.json');
   const [a,b]=await json(path);
-  for(const rights of [null, {...a.rights,sha256:b.sha256}, {...a.rights,commercial:false},
+  for(const rights of [null, {...a.rights,sha256:b.sha256},
     {...a.rights,decision:'revoked'}, {...a.rights,channels:['instagram']}]) {
     await save(path,[{...a,rights},b]);
     await assert.rejects(projectBatch(root,media,report), /DAM rights blocked/);
     assert.equal((await checkMedia(media)).items.length,0);
   }
+  await save(path,[{...a,rights:{...a.rights,commercial:false}},b]);
+  assert.equal((await projectBatch(root,media,report)).catalog.items.length,2);
 });
 
 test('la cola agrupa autorizaciones, se reinicia al cambiar el lote y aplica 24 horas', async () => {
@@ -319,6 +321,24 @@ test('antes de enviar código se miden referencias y se rechazan medios en commi
   git('add','public/media/catalog.json');
   git('commit','-m','catálogo original');
   assert.throws(()=>softwarePreflight(cwd,local),{code:'MEDIA_IN_SOFTWARE_PUSH'});
+});
+
+test('el preflight admite un catálogo no vacío solo con su SHA de autorización exacto',async()=>{
+  const {cwd,git,grant,media}=await fixture();
+  const local=(...args)=>args[0]==='ls-remote'?grant.base+'\trefs/heads/'+branch:git(...args);
+  const bytes=Buffer.from('approved fixture');
+  const id=checksum(bytes);
+  await mkdir(join(media,'objects'));
+  await writeFile(join(media,'objects',id+'.webp'),bytes);
+  await save(join(media,'catalog.json'),{version:1,items:[{id,type:'photo',orientation:'vertical',width:2,height:4,
+    title:'Fotografía vertical',src:'objects/'+id+'.webp',thumb:'objects/'+id+'.webp'}]});
+  const body=await readFile(join(media,'catalog.json'));
+  const digest=checksum(body);
+  git('add','public/media/catalog.json','public/media/objects/'+id+'.webp');
+  git('commit','-m','registered authorized catalog');
+  await assert.rejects(async()=>softwarePreflight(cwd,local),{code:'MEDIA_IN_SOFTWARE_PUSH'});
+  assert.doesNotThrow(()=>softwarePreflight(cwd,local,digest));
+  assert.throws(()=>softwarePreflight(cwd,local,'b'.repeat(64)),{code:'MEDIA_IN_SOFTWARE_PUSH'});
 });
 
 test('el preflight permite retirar copias heredadas sin permitir altas multimedia',async()=>{

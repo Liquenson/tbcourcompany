@@ -126,12 +126,21 @@ async function convert(source, root, file, optimized) {
 export async function sync(source, root, report, log = console.log) {
   const previous = await json(join(root,'prepared.json'), { items: [] });
   if (report.originals.some(f => !/^[a-f0-9]{64}$/.test(f.id))) throw Error('Identificador no válido');
-  const current = new Set(report.originals.filter(f => !f.skip && !f.duplicate).map(f => f.id));
+  const previousById = new Map(previous.items.map(item => [item.id,item]));
+  const current = new Set(report.originals.filter(f => (!f.skip || (f.skip === 'raw' && previousById.has(f.id))) && !f.duplicate).map(f => f.id));
   if (previous.items.some(item => !current.has(item.id)))
     throw Object.assign(Error(), { code: 'PREPARED_REMOVAL_BLOCKED' });
   const items = [];
   let reused = 0;
   for (const file of report.originals) {
+    if (file.skip === 'raw' && previousById.has(file.id) && !file.duplicate) {
+      const item = previousById.get(file.id);
+      await checkedInput(source,file);
+      await verifyPrepared(root,item,file);
+      items.push(item);
+      reused++;
+      continue;
+    }
     if (file.skip || file.duplicate) continue;
     await checkedInput(source, file);
     // Los índices web-v1 se mantienen como respaldo de los MP4 anteriores.
