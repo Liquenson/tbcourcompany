@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-31T18:09:00Z",
+  "updatedAt": "2026-12-31T18:12:00Z",
   "repository": "Liquenson/tbcourcompany",
   "workingBranch": "tbc-plug-and-publish",
   "production": {
@@ -41,7 +41,7 @@
     "failOpenPreview": false,
     "failOpenProduction": false
   },
-  "phase": "production-media-live; creative-studio-v3-foundation-local-uncommitted",
+  "phase": "production-media-live; creative-studio-v3-foundation-committed-local",
   "completed": [
     "PR #17 through PR #20 merged to main without force pushes; historical commit 3616951 retained",
     "PR #20 GitHub, Pages and Workers checks passed; main CI for 2a9981a passed",
@@ -195,17 +195,11 @@
     "privateDeploymentAudit": ".tbc-media/production-backups/pages-legacy-deployments-20261230.json (0600)",
     "publicRollbackGuide": "TBC-ROLLBACK-GUIDE.md"
   },
-  "nextAction": "Do not interrupt running scanner or start heavy jobs while swap pressure persists. Stage only project-owned code and public report changes, review staged diff, commit locally, then use remote CI/preview as available. Continue remaining V3 phases only after a fresh resource/lock check.",
+  "nextAction": "Run pages:prepush for the clean committed candidate; if clean, push only tbc-plug-and-publish, wait for GitHub Actions/Pages Preview/Workers checks, verify preview then continue staged V3 work.",
   "currentAttempt": {
     "branch": "tbc-plug-and-publish",
-    "head": "0176580628cf2da2b3954ba98965be4fc1b2e0ba",
-    "localChanges": [
-      "scripts/creative/center.mjs",
-      "scripts/social/control-center.mjs",
-      "TBC-MEDIA-MANAGEMENT-REPORT.md",
-      "TBC-PRODUCTION-READINESS.md",
-      "TBC-PRODUCTION-STATE.json"
-    ],
+    "head": "9b0d48faab0aef8fc95854f5d90e0ac153cbf64d",
+    "localChanges": [],
     "creativeCenter": [
       "node syntax passed",
       "npm test 75/75 passed",
@@ -234,7 +228,8 @@
       "pressure": "swap",
       "runningTasks": 1,
       "scannerTask": "left running; lock is held"
-    }
+    },
+    "workingTree": "Creative Center and production checkpoint committed locally; no push of this candidate yet"
   },
   "publicationAuthorization": {
     "date": "2026-12-31",
@@ -248,7 +243,7 @@
   "latestActivity": {
     "branch": "tbc-plug-and-publish",
     "head": "55c22ee3e07c2a30cd5a88329fb5ebf604f272c2",
-    "branchRemote": "fast-forwarded to origin/main after PR #23; Creative Studio local changes not yet committed",
+    "branchRemote": "local candidate committed; origin/tbc-plug-and-publish still at prior published commit; no push yet",
     "production": {
       "pr22Merge": "d82d553a7dc782b773210037c0dd041c8869f0c1",
       "pr23Merge": "55c22ee3e07c2a30cd5a88329fb5ebf604f272c2",
@@ -274,7 +269,8 @@
       "task": "Media Scanner left running",
       "resourcePressure": "swap; 3713/4095 MiB used",
       "heavyWork": "deferred"
-    }
+    },
+    "branchHead": "9b0d48faab0aef8fc95854f5d90e0ac153cbf64d"
   },
   "cloudflareQuotaAudit": {
     "wrangler": "already installed globally; no new install",
