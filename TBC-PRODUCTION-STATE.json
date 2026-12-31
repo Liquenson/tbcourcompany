@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-31T18:12:00Z",
+  "updatedAt": "2026-12-31T18:16:00Z",
   "repository": "Liquenson/tbcourcompany",
   "workingBranch": "tbc-plug-and-publish",
   "production": {
-    "mainSha": "55c22ee3e07c2a30cd5a88329fb5ebf604f272c2",
-    "pagesDeploymentId": "7e7b4db9-dd80-48e5-8ca7-cd9c004dd9a8",
-    "pagesSourceSha": "55c22ee",
-    "mainCiRun": "53011855098",
+    "mainSha": "5c8b3d8b8c1d3b39c0fa49792dbcc5a9f6c668b9",
+    "pagesDeploymentId": "4bc0cd78-b17d-45fc-af19-0a17862e6b50",
+    "pagesSourceSha": "5c8b3d8",
+    "mainCiRun": "53014840732",
     "mainCiStatus": "success",
     "pr20CiRun": "52862079812",
     "pr20Checks": {
@@ -17,9 +17,9 @@
     },
     "rootUrl": "https://tbcourcompany.com/",
     "alternateUrl": "https://www.tbcourcompany.com/",
-    "deploymentUrl": "https://7e7b4db9.tbcourcompany.pages.dev",
-    "websiteStatus": "verified; 25 catalog items and all 25 detail routes live on apex and www",
-    "deploymentUrlStatus": "production deployment verified; 25 detail pages include linked credit and the appropriate media element"
+    "deploymentUrl": "https://4bc0cd78.tbcourcompany.pages.dev",
+    "websiteStatus": "verified; catalog 25 items and 25 detail pages checked on deployment host, apex and www",
+    "deploymentUrlStatus": "active deployment; all detail pages include linked credit and correct image/video element"
   },
   "legacyExposure": {
     "previouslyExposedDeployments": 107,
@@ -73,11 +73,13 @@
     "PR #22 merged as d82d553; main CI 53009854129 and Pages production deployment 3654f9bf verified with all 25 works",
     "PR #23 artist credit on individual detail pages passed CI/Preview/Workers, merged as 55c22ee; main CI 53011855098 and production deployment 7e7b4db9 verified",
     "Production apex and www: 25 catalog entries; all 25 detail pages HTTP 200 with linked official credit and appropriate image/video element; 50 derivatives were previously verified by MIME and SHA-256",
-    "TBC Creative Studio V3 master documents read; authenticated read-only /creative route locally verified with live supervisor resources and 32 SQLite agent rows"
+    "TBC Creative Studio V3 master documents read; authenticated read-only /creative route locally verified with live supervisor resources and 32 SQLite agent rows",
+    "PR #24 Creative Center foundation passed CI/Preview/Workers and merged as 5c8b3d8; main CI 53014840732 passed; production deployment 4bc0cd78 active",
+    "Current Pages deployment host, apex and www each return catalog 25 and 25/25 detail pages with the expected credit and media element"
   ],
   "limits": [
     "Cloudflare provides published Free-tier caps, but no documented API field for exact monthly Pages build count or exact Workers Build minutes consumed. Workers availability endpoint currently reports has_reached_build_minutes_limit=false; retained deployment records are not treated as quota accounting.",
-    "Current supervisor health reports swap pressure and one running Media Scanner task; do not interrupt it or start another heavy job until the lock and guard clear.",
+    "The supervisor currently records task 425 for Media Scanner as running, but has sent SIGSTOP because swap is above 90%; this automatic safety suspension remains in force.",
     "The existing local Ollama model is a coder, not a visual model. No model was downloaded and semantic visual AI remains unavailable.",
     "Physical iPhone/Safari hardware was not available. The private page was checked over Ubuntu loopback and HTTPS tailnet; responsive CSS has not been certified on a physical iPhone.",
     "External social credentials are unavailable and social agents remain draft-only. No external posts, real payments, or billing activation occurred.",
@@ -195,10 +197,10 @@
     "privateDeploymentAudit": ".tbc-media/production-backups/pages-legacy-deployments-20261230.json (0600)",
     "publicRollbackGuide": "TBC-ROLLBACK-GUIDE.md"
   },
-  "nextAction": "Run pages:prepush for the clean committed candidate; if clean, push only tbc-plug-and-publish, wait for GitHub Actions/Pages Preview/Workers checks, verify preview then continue staged V3 work.",
+  "nextAction": "Do not send SIGCONT or interrupt the scanner. Wait for the resource guard to clear. Once the worker completes, run one integrity check under the existing lock, then resume staged Creative Studio phases.",
   "currentAttempt": {
     "branch": "tbc-plug-and-publish",
-    "head": "9b0d48faab0aef8fc95854f5d90e0ac153cbf64d",
+    "head": "5c8b3d8b8c1d3b39c0fa49792dbcc5a9f6c668b9",
     "localChanges": [],
     "creativeCenter": [
       "node syntax passed",
@@ -223,13 +225,23 @@
     },
     "resources": {
       "ramAvailableMiB": 5156,
-      "swapUsedMiB": 3713,
+      "swapUsedMiB": 3697,
       "swapTotalMiB": 4095,
       "pressure": "swap",
       "runningTasks": 1,
-      "scannerTask": "left running; lock is held"
+      "scannerTask": "task 425; worker PID 670168 is SIGSTOP by supervisor; event logged for swap pressure",
+      "manualResume": "not issued"
     },
-    "workingTree": "Creative Center and production checkpoint committed locally; no push of this candidate yet"
+    "workingTree": "PR #24 merged; local tbc-plug-and-publish is ready to fast-forward to origin/main",
+    "branchRemote": "last remote tbc-plug-and-publish candidate cba711978f02efef30b7fd8681b6ba9229a092dc; PR #24 merge main 5c8b3d8",
+    "productionDeployment": "4bc0cd78-b17d-45fc-af19-0a17862e6b50",
+    "mainCI": "53014840732 success",
+    "previewChecks": {
+      "github": "53014584179 success",
+      "pages": "5713cf1f-de89-4511-b665-bd81c6ea070f pass",
+      "workers": "192467c0-e27e-4cf2-a88f-ea125a8f94db pass"
+    },
+    "productionRoutes": "deployment host, apex, www; catalog 25 on each; 25/25 detail pages per host"
   },
   "publicationAuthorization": {
     "date": "2026-12-31",
@@ -243,13 +255,14 @@
   "latestActivity": {
     "branch": "tbc-plug-and-publish",
     "head": "55c22ee3e07c2a30cd5a88329fb5ebf604f272c2",
-    "branchRemote": "local candidate committed; origin/tbc-plug-and-publish still at prior published commit; no push yet",
+    "branchRemote": "PR #24 merged; branch fast-forward to main is next and no force push will be used",
     "production": {
       "pr22Merge": "d82d553a7dc782b773210037c0dd041c8869f0c1",
       "pr23Merge": "55c22ee3e07c2a30cd5a88329fb5ebf604f272c2",
-      "deployment": "7e7b4db9-dd80-48e5-8ca7-cd9c004dd9a8",
+      "pr24Merge": "5c8b3d8b8c1d3b39c0fa49792dbcc5a9f6c668b9",
+      "deployment": "4bc0cd78-b17d-45fc-af19-0a17862e6b50",
       "catalogItems": 25,
-      "details": "25/25 HTTP 200 on apex and www; linked official credit and proper media element"
+      "detailVerification": "25/25 on deployment hostname, apex and www; linked credit and correct media"
     },
     "derivatives": {
       "count": 50,
@@ -270,7 +283,13 @@
       "resourcePressure": "swap; 3713/4095 MiB used",
       "heavyWork": "deferred"
     },
-    "branchHead": "9b0d48faab0aef8fc95854f5d90e0ac153cbf64d"
+    "branchHead": "5c8b3d8b8c1d3b39c0fa49792dbcc5a9f6c668b9",
+    "pr24Checks": {
+      "github": "53014584179 success",
+      "pages": "pass",
+      "workers": "pass",
+      "mainCI": "53014840732 success"
+    }
   },
   "cloudflareQuotaAudit": {
     "wrangler": "already installed globally; no new install",
