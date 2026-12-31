@@ -87,4 +87,4 @@ Los derivados se escriben solo en almacenamiento privado, con manifiestos y esta
 
 El supervisor continúa independiente de Codex y la terminal. Para observar su estado: `systemctl --user status tbc-agents.service`; para la cola, revisar `.tbc-media/agents/queue.db` con `scripts/agents/center.mjs`. No ejecutar RawTherapee, Darktable ni FFmpeg en paralelo con la cola. Si se detiene el servicio, el supervisor recupera las tareas `running` como reintentables al arrancar. Las fuentes permanecen en solo lectura y los temporales incompletos están confinados en `TBC_CREATIVE_STUDIO/Working`.
 
-Commit local de implementación: `8b5376b` (con `3db35a9` y commits previos). La actualización de este informe se cerrará en un commit local separado. No hubo push, merge, despliegue público ni publicación de obras nuevas. Coste adicional: 0 €.
+Commits locales de implementación y documentación: `8b5376b` y `963aa16` (con `3db35a9` y commits previos). No hubo push, merge, despliegue público ni publicación de obras nuevas. Coste adicional: 0 €.
