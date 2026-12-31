@@ -196,7 +196,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   process.umask(0o077);
   try {
     const git = (...args) => execFileSync('git', args, { cwd:project, encoding:'utf8' }).trim();
-    check(git('branch','--show-current') === 'agentes-tbcweb' &&
+    check(['agentes-tbcweb','tbc-plug-and-publish'].includes(git('branch','--show-current')) &&
       git('remote','get-url','origin') === 'https://github.com/Liquenson/tbcourcompany.git', 'WRONG_REPOSITORY');
     await init();
     await review();

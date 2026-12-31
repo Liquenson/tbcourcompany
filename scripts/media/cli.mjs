@@ -5,14 +5,14 @@ import { gallery, init, json, project, save, source, state } from './files.mjs';
 import { scan } from './scan.mjs';
 import { guardInventory, plan } from './plan.mjs';
 import { sync } from './derive.mjs';
-import { branch, origin, projectBatch, schedule } from './pages.mjs';
+import { origin, projectBatch, schedule } from './pages.mjs';
 
 process.umask(0o077);
 const [mode, flag, ...rest] = process.argv.slice(2);
 const git = (...args) => execFileSync('git', args, { cwd: project, encoding: 'utf8' }).trim();
-if (git('branch','--show-current') !== branch ||
+if (!['agentes-tbcweb','tbc-plug-and-publish'].includes(git('branch','--show-current')) ||
     git('remote','get-url','origin') !== origin)
-  throw Error('Se requiere agentes-tbcweb de Liquenson/tbcourcompany');
+  throw Error('Se requiere una rama autorizada de Liquenson/tbcourcompany');
 if (!['plan','scan','sync','compare','publish','auto'].includes(mode) || rest.length || (flag && flag !== '--full'))
   throw Error('Modo o parámetro desconocido');
 await init();

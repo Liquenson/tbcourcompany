@@ -51,6 +51,21 @@ test('EXIF, duplicados, coincidencia visual, caché y reparación', async () => 
   assert.equal(await hash(join(root,item.src)),item.src.slice(8,72));
 });
 
+test('inventario plano privado clasifica por tipo y orientación sin galería heredada', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'tbc-flat-'));
+  const source = join(dir,'source');
+  await mkdir(source);
+  await sharp({ create: { width: 48, height: 96, channels: 3, background: '#674433' } })
+    .png().toFile(join(source,'portrait.png'));
+  await sharp({ create: { width: 96, height: 48, channels: 3, background: '#335577' } })
+    .png().toFile(join(source,'landscape.png'));
+  const report = await scan(source,join(dir,'no-legacy-gallery'));
+  assert.equal(report.originals.length,2);
+  assert.equal(report.published.length,0);
+  assert.deepEqual(report.originals.map(x => x.section).sort(),['fotografias/horizontal','fotografias/vertical']);
+  assert.equal(report.originals.every(x => !x.skip),true);
+});
+
 test('vídeo, duración, miniatura y fuente intacta', async () => {
   const { root,source,gallery } = await fixture();
   const file = join(source,groups[3][0],'fixture.mov');

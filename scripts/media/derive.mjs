@@ -6,7 +6,8 @@ import { directory, hash, json, retry, save } from './files.mjs';
 import { probe, run, videoInput } from './scan.mjs';
 
 const fit = size => ({ width: size, height: size, fit: 'inside', withoutEnlargement: true });
-const ffmpeg = args => run('ffmpeg', ['-nostdin','-v','error','-xerror','-n',...videoInput,...args], { timeout: 3600000 });
+const ffmpeg = args => run('ffmpeg', ['-nostdin','-v','error','-xerror','-n','-threads','2',
+  '-filter_threads','2','-filter_complex_threads','2',...videoInput,...args], { timeout: 3600000 });
 export const pagesLimit = 25 * 1024 * 1024;
 const target = 24 * 1024 * 1024;
 const audioRate = 128000;
@@ -35,7 +36,7 @@ async function encode(input, output, file, optimized) {
   const edge = budget?.edge ?? 1920;
   const args = ['-i',input,'-map','0:v:0','-map_metadata','-1','-map_chapters','-1',
     '-vf',`scale=w='min(iw,${edge})':h='min(ih,${edge})':force_original_aspect_ratio=decrease:force_divisible_by=2`,
-    '-c:v','libx264','-threads','6','-pix_fmt','yuv420p'];
+    '-c:v','libx264','-threads','2','-pix_fmt','yuv420p'];
   if (budget) {
     args.push('-preset','fast','-b:v',String(budget.bits),'-passlogfile',output + '.pass');
     await ffmpeg([...args,'-pass','1','-an','-f','null','-']);

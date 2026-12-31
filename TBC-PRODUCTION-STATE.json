@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-30T23:31:00Z",
+  "updatedAt": "2026-12-31T01:32:26Z",
   "repository": "Liquenson/tbcourcompany",
   "workingBranch": "tbc-plug-and-publish",
   "production": {
-    "mainSha": "2a9981a45a842c78ff141145918515510760c70a",
-    "pagesDeploymentId": "484de8a2-9e68-4b12-acec-b2e15e507422",
-    "pagesSourceSha": "2a9981a",
-    "mainCiRun": "52862269435",
-    "mainCiStatus": "success",
+    "mainSha": "824c7b740404493b5d4ab30aa86516860135b718",
+    "pagesDeploymentId": "3544df5f-e91a-44e4-b637-f9374371e3ca",
+    "pagesSourceSha": "824c7b7",
+    "mainCiRun": null,
+    "mainCiStatus": "not reverified in this local processing phase",
     "pr20CiRun": "52862079812",
     "pr20Checks": {
       "github": "success",
@@ -17,8 +17,9 @@
     },
     "rootUrl": "https://tbcourcompany.com/",
     "alternateUrl": "https://www.tbcourcompany.com/",
-    "deploymentUrl": "https://484de8a2.tbcourcompany.pages.dev",
-    "websiteStatus": "new site live; catalog empty pending per-work approval"
+    "deploymentUrl": null,
+    "websiteStatus": "existing production remains reachable; this phase made no push or deployment; public catalog remains empty pending per-work rights/editorial approval",
+    "deploymentUrlStatus": "deployment ID retained from prior verified checkpoint; hostname not independently verified in this phase"
   },
   "legacyExposure": {
     "previouslyExposedDeployments": 107,
@@ -34,11 +35,13 @@
   "pagesSettings": {
     "productionBranch": "main",
     "previewSetting": "custom",
-    "allowedPreviewBranches": ["tbc-plug-and-publish"],
+    "allowedPreviewBranches": [
+      "tbc-plug-and-publish"
+    ],
     "failOpenPreview": false,
     "failOpenProduction": false
   },
-  "phase": "production-live-verified",
+  "phase": "private-media-preparation-complete-publication-blocked-on-per-work-rights",
   "completed": [
     "PR #17 through PR #20 merged to main without force pushes; historical commit 3616951 retained",
     "PR #20 GitHub, Pages and Workers checks passed; main CI for 2a9981a passed",
@@ -52,27 +55,84 @@
     "Restricted future Pages preview builds to tbc-plug-and-publish while preserving main production deployments",
     "Local final orchestration passed five phases, 67 tests, browser suite, Astro check and safe static build",
     "Original media integrity previously verified 25/25 hashes, 3201216764 bytes; no operation modified originals",
-    "Control Center, agent supervisor and timer are active/enabled; Tailscale Serve tailnet-only; Funnel disabled"
+    "Control Center, agent supervisor and timer are active/enabled; Tailscale Serve tailnet-only; Funnel disabled",
+    "2026-12-31: private sync found 25 originals, prepared 24, reused 1; review verified 24 derivatives, detected 1 RAW preview, and reported 0 similar items and 0 failures",
+    "2026-12-31: rehashed the 25 original files against the private SHA-256 manifest; 25/25 matched, 3,201,216,764 bytes, 0 duplicates; no originals changed",
+    "2026-12-31: 68/68 unit tests, browser suite, static build with 0 new public media, Astro check with 0 diagnostics, 0 production dependency vulnerabilities, and 3/3 queue tests passed"
   ],
   "limits": [
     "No physical iPhone/Safari device was available; mobile emulation and Ubuntu browser checks passed",
-    "No per-work rights/editorial approvals exist; the public catalogue must remain empty",
     "Social credentials and payment approvals are absent; no real posts or charges",
     "32 agent records include 23 verified local capabilities and 9 partial/external-blocked capabilities; see TBC-AGENT-CENTER-REPORT.md",
-    "Old media blobs remain in historic Git commits; history was not rewritten. Current Pages deployments and legacy URLs are blocked/removed."
+    "Old media blobs remain in historic Git commits; history was not rewritten. Current Pages deployments and legacy URLs are blocked/removed.",
+    "The owner gave general publication intent conditional on having the necessary rights; all 25 remain private and pending because individual rights evidence and editorial decisions by SHA-256 are absent. No public media deployment was made in this phase."
   ],
   "tests": {
-    "orchestrate": {"status": "passed", "phases": 5, "failures": 0, "historyBytes": 742144466, "historyLimitBytes": 900000000},
-    "unit": {"status": "passed", "passed": 67, "failed": 0},
-    "astroCheck": {"status": "passed", "errors": 0, "warnings": 0, "hints": 0},
-    "build": {"status": "passed", "files": 30, "bytes": 506524, "addedMedia": 0},
-    "npmAuditOmitDev": {"status": "passed", "vulnerabilities": 0},
-    "workerDryRunAndUnit": {"status": "passed", "statusCode": 410, "cacheControl": "no-store, max-age=0"},
-    "publicRoutes": {"status": "passed", "hosts": 3, "routesPerHost": 12},
-    "legacyDeploymentURLs": {"status": "passed", "checked": 107, "http404": 107},
-    "legacyAssetPaths": {"status": "passed", "checked": 78, "http410": 78},
-    "originalIntegrity": {"status": "passed in prior phase", "checked": 25, "bytes": 3201216764},
-    "physicalIPhoneSafari": {"status": "unavailable"}
+    "orchestrate": {
+      "status": "passed",
+      "phases": 5,
+      "failures": 0,
+      "historyBytes": 742144466,
+      "historyLimitBytes": 900000000
+    },
+    "unit": {
+      "status": "passed",
+      "passed": 68,
+      "failed": 0
+    },
+    "astroCheck": {
+      "status": "passed",
+      "files": 73,
+      "errors": 0,
+      "warnings": 0,
+      "hints": 0
+    },
+    "build": {
+      "status": "passed",
+      "files": 30,
+      "bytes": 506524,
+      "addedMedia": 0
+    },
+    "npmAuditOmitDev": {
+      "status": "passed",
+      "vulnerabilities": 0
+    },
+    "workerDryRunAndUnit": {
+      "status": "passed",
+      "statusCode": 410,
+      "cacheControl": "no-store, max-age=0"
+    },
+    "publicRoutes": {
+      "status": "passed",
+      "hosts": 3,
+      "routesPerHost": 12
+    },
+    "legacyDeploymentURLs": {
+      "status": "passed",
+      "checked": 107,
+      "http404": 107
+    },
+    "legacyAssetPaths": {
+      "status": "passed",
+      "checked": 78,
+      "http410": 78
+    },
+    "originalIntegrity": {
+      "status": "passed this phase",
+      "checked": 25,
+      "bytes": 3201216764
+    },
+    "physicalIPhoneSafari": {
+      "status": "unavailable"
+    },
+    "privateMediaReview": {
+      "status": "passed",
+      "prepared": 24,
+      "verified": 24,
+      "rawPreviewDetected": 1,
+      "similar": 0,
+      "failed": 0
+    }
   },
   "agents": {
     "registered": 32,
@@ -99,5 +159,42 @@
     "privateDeploymentAudit": ".tbc-media/production-backups/pages-legacy-deployments-20261230.json (0600)",
     "publicRollbackGuide": "TBC-ROLLBACK-GUIDE.md"
   },
-  "nextAction": "No deployment action pending. Continue only on a validated PR; retain media approvals and physical-device verification as explicit blockers."
+  "nextAction": "Obtain and record rights evidence and editorial decision per SHA-256 for each eligible work. Keep public catalog empty until approvals are real and individually verifiable; then validate a candidate before any media deployment.",
+  "currentAttempt": {
+    "branch": "tbc-plug-and-publish",
+    "baseHead": "a78039eee053a711896445edeb6ec1cc2a53553e",
+    "workingTree": "local changes; no commit, push, merge, or deployment in this phase",
+    "catalog": {
+      "rows": 25,
+      "private": 25,
+      "rightsPending": 25,
+      "editorialPending": 25,
+      "duplicates": 0,
+      "databaseIntegrity": "ok"
+    },
+    "privatePreparation": {
+      "originals": 25,
+      "prepared": 24,
+      "rawPreviewDetected": 1,
+      "verifiedDerivatives": 24,
+      "similar": 0,
+      "failures": 0,
+      "objectFiles": 48,
+      "objectBytes": 153233513
+    },
+    "publicChecks": {
+      "apexRootHttp": 200,
+      "apexCatalogHttp": 200,
+      "visualArchivePath": "/proyectos/",
+      "wwwRootHttp": 200,
+      "publicMediaAdded": 0
+    },
+    "services": {
+      "tbcControlCenter": "active/enabled",
+      "tbcAgents": "active/enabled",
+      "tbcPlugTimer": "active/enabled"
+    },
+    "rightsGate": "blocked: general publication intent does not establish per-work rights evidence and editorial decisions by SHA-256",
+    "costEuros": 0
+  }
 }
