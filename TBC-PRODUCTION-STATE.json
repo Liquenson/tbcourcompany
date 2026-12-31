@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-31T18:18:00Z",
+  "updatedAt": "2026-12-31T18:20:00Z",
   "repository": "Liquenson/tbcourcompany",
   "workingBranch": "tbc-plug-and-publish",
   "production": {
@@ -197,10 +197,10 @@
     "privateDeploymentAudit": ".tbc-media/production-backups/pages-legacy-deployments-20261230.json (0600)",
     "publicRollbackGuide": "TBC-ROLLBACK-GUIDE.md"
   },
-  "nextAction": "Continue phase work only when resource pressure clears. Keep task 425 under supervisor control. Before any further push run git status, local unit/integration checks and pages:prepush with the public catalog digest. Update checkpoint after each verified action.",
+  "nextAction": "Resume V3 only after a read-only status check shows the scanner worker continued or completed and resource pressure cleared. Do not manually resume. Then verify source SHA under the standard lock before any optional installation or rendering.",
   "currentAttempt": {
     "branch": "tbc-plug-and-publish",
-    "head": "3cba46d15ab54f64e78f8fef93d08529738a62cf",
+    "head": "c13c58a1bc77a27726f62636ce26d853f3b2369d",
     "localChanges": [],
     "creativeCenter": [
       "node syntax passed",
@@ -217,7 +217,7 @@
     ],
     "serviceChange": "tbc-control-center.service restarted after private backups; tbc-agents.service and tbc-plug.timer remained active; supervisor PID unchanged",
     "privateBackups": "Creative Studio Backups/pre-creative-center-*; units and SQLite snapshots mode 0600; both SQLite integrity_check ok",
-    "resourceGuard": "swap pressure remains above supervisor threshold; heavy processing and installs deferred",
+    "resourceGuard": "agent 1 worker SIGSTOP by supervisor; 3697/4095 MiB swap at 18:15; no manual resume; normal lock still held",
     "deployments": {
       "pr22": "d82d553a7dc782b773210037c0dd041c8869f0c1",
       "pr23": "55c22ee3e07c2a30cd5a88329fb5ebf604f272c2",
@@ -232,8 +232,8 @@
       "scannerTask": "task 425; worker PID 670168 is SIGSTOP by supervisor; event logged for swap pressure",
       "manualResume": "not issued"
     },
-    "workingTree": "release and resource reports committed locally; no pending software edits at checkpoint",
-    "branchRemote": "origin/main=5c8b3d8; origin/tbc-plug-and-publish=cba7119; local branch includes main merge and local release checkpoint",
+    "workingTree": "clean at checkpoint; commits remain local beyond PR #24 merge; no later push",
+    "branchRemote": "origin/main=5c8b3d8; origin/tbc-plug-and-publish=cba7119; local branch contains three local commits after cba7119",
     "productionDeployment": "4bc0cd78-b17d-45fc-af19-0a17862e6b50",
     "mainCI": "53014840732 success",
     "previewChecks": {
@@ -242,7 +242,7 @@
       "workers": "192467c0-e27e-4cf2-a88f-ea125a8f94db pass"
     },
     "productionRoutes": "deployment host, apex, www; catalog 25 on each; 25/25 detail pages per host",
-    "localCheckpointCommit": "3cba46d15ab54f64e78f8fef93d08529738a62cf"
+    "localCheckpointCommit": "c13c58a1bc77a27726f62636ce26d853f3b2369d"
   },
   "publicationAuthorization": {
     "date": "2026-12-31",
@@ -256,7 +256,7 @@
   "latestActivity": {
     "branch": "tbc-plug-and-publish",
     "head": "55c22ee3e07c2a30cd5a88329fb5ebf604f272c2",
-    "branchRemote": "PR #24 merge integrated locally; release verification docs are committed locally and not yet pushed",
+    "branchRemote": "PR #24 merge 5c8b3d8 is in main; three later commits are local only and not pushed",
     "production": {
       "pr22Merge": "d82d553a7dc782b773210037c0dd041c8869f0c1",
       "pr23Merge": "55c22ee3e07c2a30cd5a88329fb5ebf604f272c2",
@@ -284,14 +284,14 @@
       "resourcePressure": "swap; 3713/4095 MiB used",
       "heavyWork": "deferred"
     },
-    "branchHead": "3cba46d15ab54f64e78f8fef93d08529738a62cf",
+    "branchHead": "c13c58a1bc77a27726f62636ce26d853f3b2369d",
     "pr24Checks": {
       "github": "53014584179 success",
       "pages": "pass",
       "workers": "pass",
       "mainCI": "53014840732 success"
     },
-    "resourcePressure": "agent 1 worker SIGSTOP by supervisor; 3697/4095 MiB swap at last sample; no manual resume"
+    "resourcePressure": "agent 1 worker SIGSTOP by supervisor; latest sampled swap 3697/4095 MiB; task remains persisted"
   },
   "cloudflareQuotaAudit": {
     "wrangler": "already installed globally; no new install",
