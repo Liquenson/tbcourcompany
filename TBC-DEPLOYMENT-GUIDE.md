@@ -6,10 +6,10 @@
 
 - Repositorio `Liquenson/tbcourcompany`; branch de producción Cloudflare `main`.
 - Pages project `tbcourcompany`; `npm run build`, salida `dist`.
-- Commit verificado por CI: `d6b52f6f4c70a95ffa41027a0081b6efecc75903`, run [52860020743](https://github.com/Liquenson/tbcourcompany/actions/runs/52860020743) **success**. PR #19 `52859651059` también pasó GitHub CI, Cloudflare Pages y Workers Builds.
-- Deployment Pages `fb007ccf-7009-47f8-9834-7cf3c9924fe1`, estado production, fuente `d6b52f6`. Dominios `tbcourcompany.com`, `www.tbcourcompany.com` y `tbcourcompany.pages.dev`.
+- Commit verificado por CI: `2a9981a45a842c78ff141145918515510760c70a`, run [52862269435](https://github.com/Liquenson/tbcourcompany/actions/runs/52862269435) **success**. PR #20 `52862079812` también pasó GitHub CI, Cloudflare Pages y Workers Builds.
+- Deployment Pages `484de8a2-9e68-4b12-acec-b2e15e507422`, estado production, fuente `2a9981a`. Dominios `tbcourcompany.com`, `www.tbcourcompany.com` y `tbcourcompany.pages.dev`.
 - Worker de contención heredada `tbc-legacy-gallery-block`, version `182a5bee-1c1a-48a3-babb-b3d67f06930b`. La fuente está en `workers/legacy-gallery-block/`.
-- GitHub PR #17, #18 y #19 quedaron integradas. La siguiente mejora debe partir de `tbc-plug-and-publish`, abrir PR a `main`, esperar CI y comprobar la URL de deployment que muestre Cloudflare.
+- GitHub PR #17, #18, #19 y #20 quedaron integradas. La siguiente mejora debe partir de `tbc-plug-and-publish`, abrir PR a `main`, esperar CI y comprobar la URL de deployment que muestre Cloudflare.
 - `public/media/catalog.json` se conserva vacío mientras no existan autorizaciones individuales. No añadir copias multimedia por nombre ni por crédito artístico.
 
 ## Validar un candidato

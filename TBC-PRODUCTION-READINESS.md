@@ -1,13 +1,14 @@
 # TBC Our Company · estado de producción
 
-**Actualizado:** 2026-12-30 23:17 UTC. **Estado:** web pública y protección de rutas heredadas desplegadas y verificadas. No se verificó un iPhone físico.
+**Actualizado:** 2026-12-30 23:31 UTC. **Estado:** web pública, sistema de diseño compartido y protección de rutas heredadas desplegados y verificados. No se verificó un iPhone físico.
 
 ## Despliegue público verificado
 
 - Repositorio `Liquenson/tbcourcompany`; rama de trabajo `tbc-plug-and-publish`.
-- `main` está en `d6b52f6f4c70a95ffa41027a0081b6efecc75903`, integrado mediante PR #19. CI de producción `52860020743`: **success**. PR #19 CI `52859651059`: **success**; Pages y Workers Builds también **success**.
-- Cloudflare Pages deployment `fb007ccf-7009-47f8-9834-7cf3c9924fe1`, origen `d6b52f6`, publicado como producción. Proyecto `tbcourcompany`, rama `main`, `npm run build` → `dist`.
+- `main` está en `2a9981a45a842c78ff141145918515510760c70a`, integrado mediante PR #20. CI de producción `52862269435`: **success**. PR #20 CI `52862079812`: **success**; Pages y Workers Builds también **success**.
+- Cloudflare Pages deployment `484de8a2-9e68-4b12-acec-b2e15e507422`, origen `2a9981a`, publicado como producción. Proyecto `tbcourcompany`, rama `main`, `npm run build` → `dist`.
 - Apex, `www` y el hostname único del deployment responden 200 en doce rutas públicas revisadas (inicio, perfil, catálogo, colecciones, proyectos, copyright, licencias, contacto, colaboraciones, sitemap y robots). Todos muestran el nuevo título; catálogo vacío por falta de aprobaciones por SHA.
+- `public/tbc-design-system.css` centraliza tokens, foco y tipografías locales. Se carga en inicio, archivo, perfil, páginas editoriales, proyectos y 404; Chromium confirmó los colores, DM Sans y Cormorant Garamond. No se solicitaron fuentes externas.
 - Worker de borde `tbc-legacy-gallery-block`, versión `182a5bee-1c1a-48a3-babb-b3d67f06930b`. `/galeria`, `/galeria/` y rutas de archivo heredadas en apex y `www` responden 410 con `no-store`. La copia concreta que antes respondía 200 ya responde 410.
 - Auditoría de historial Pages: 107 despliegues que exponían rutas heredadas fueron identificados con respaldo privado. Se eliminaron 86 despliegues no activos y se retiraron con `force=true` los aliases de 21 previews activos. Prueba HEAD de las 107 URLs: **107/107 HTTP 404**. Prueba HEAD de los 39 paths legacy versionados en ambos custom hosts: **78/78 HTTP 410**. Las ramas fuente no se borraron.
 - Pages quedó configurado para crear previews únicamente desde `tbc-plug-and-publish`; `main` sigue como rama de producción. Esta restricción evita crear nuevos previews desde las ramas antiguas.
@@ -18,7 +19,8 @@
 - PR #17 (`52337e7…`), CI `52852922136`: success; merge a `main` `66295df…`.
 - PR #18, CI `52857742411`: success; merge `1f4fb872…`.
 - PR #19, CI `52859651059`: success; merge `d6b52f6…`; Pages deployment de producción `fb007ccf-7009-47f8-9834-7cf3c9924fe1` y CI main `52860020743`: success.
-- Validación final local: `npm run orchestrate` pasó cinco fases, **67 tests**, 0 fallos; `npm run pages:prepush` aprobó el historial con límite de 900 MB. Build estático de 30 archivos/487.728 bytes, sin medios nuevos y catálogo vacío.
+- PR #20, CI `52862079812`: success; merge `2a9981a…`; Pages deployment de producción `484de8a2…` y CI main `52862269435`: success.
+- Validación final local tras centralizar diseño: `npm run orchestrate` pasó cinco fases, **67 tests**, 0 fallos; `npm run pages:prepush` aprobó el historial con límite de 900 MB. Build estático de 30 archivos/506.524 bytes, sin medios nuevos y catálogo vacío.
 - Worker: `wrangler deploy --dry-run` pasó; prueba de runtime devolvió 410/no-store; producción comprobada sobre apex y `www` para colección, raíz y archivo exacto.
 - Integridad multimedia previa: 25/25 hashes y tamaños iguales (**3.201.216.764 bytes**). Ninguna operación de publicación modificó originales.
 - `tbc-control-center.service`, `tbc-agents.service` y `tbc-plug.timer` están activos y habilitados; linger activo. Tailscale Serve continúa tailnet-only; Funnel apagado. No se reiniciaron servicios durante este despliegue.
