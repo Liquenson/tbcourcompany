@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-31T18:20:00Z",
+  "updatedAt": "2026-12-31T18:44:00Z",
   "repository": "Liquenson/tbcourcompany",
   "workingBranch": "tbc-plug-and-publish",
   "production": {
@@ -79,8 +79,8 @@
   ],
   "limits": [
     "Cloudflare provides published Free-tier caps, but no documented API field for exact monthly Pages build count or exact Workers Build minutes consumed. Workers availability endpoint currently reports has_reached_build_minutes_limit=false; retained deployment records are not treated as quota accounting.",
-    "The supervisor currently records task 425 for Media Scanner as running, but has sent SIGSTOP because swap is above 90%; this automatic safety suspension remains in force.",
-    "The existing local Ollama model is a coder, not a visual model. No model was downloaded and semantic visual AI remains unavailable.",
+    "No privileged sudo session is available for package installation; RawTherapee dependency plan was simulated only. No package or zram configuration was changed.",
+    "Exact process swap attribution is incomplete without elevated read access: 174 process smaps files exposed 1,720 MiB SwapPss, 61 access-denied and 161 transient/other errors; global swap was 3.7 GiB.",
     "Physical iPhone/Safari hardware was not available. The private page was checked over Ubuntu loopback and HTTPS tailnet; responsive CSS has not been certified on a physical iPhone.",
     "External social credentials are unavailable and social agents remain draft-only. No external posts, real payments, or billing activation occurred.",
     "Some V3 creative workflows remain unimplemented: interactive photo retouch/layers, video timeline editing, DAW, grading workflow, and compositing. Their installed command-line tools do not establish those capabilities."
@@ -197,10 +197,10 @@
     "privateDeploymentAudit": ".tbc-media/production-backups/pages-legacy-deployments-20261230.json (0600)",
     "publicRollbackGuide": "TBC-ROLLBACK-GUIDE.md"
   },
-  "nextAction": "Resume V3 only after a read-only status check shows the scanner worker continued or completed and resource pressure cleared. Do not manually resume. Then verify source SHA under the standard lock before any optional installation or rendering.",
+  "nextAction": "Await temporary local sudo authentication for the first free tool install. Continue without root using read-only diagnostics and ordinary unit tests; never use swapoff or force resume.",
   "currentAttempt": {
     "branch": "tbc-plug-and-publish",
-    "head": "c13c58a1bc77a27726f62636ce26d853f3b2369d",
+    "head": "a3078203ba579841c0df93a0b1352b90cba1681c",
     "localChanges": [],
     "creativeCenter": [
       "node syntax passed",
@@ -217,7 +217,7 @@
     ],
     "serviceChange": "tbc-control-center.service restarted after private backups; tbc-agents.service and tbc-plug.timer remained active; supervisor PID unchanged",
     "privateBackups": "Creative Studio Backups/pre-creative-center-*; units and SQLite snapshots mode 0600; both SQLite integrity_check ok",
-    "resourceGuard": "agent 1 worker SIGSTOP by supervisor; 3697/4095 MiB swap at 18:15; no manual resume; normal lock still held",
+    "resourceGuard": "corrected in working tree; health pressure empty; scanner 434 done without pause",
     "deployments": {
       "pr22": "d82d553a7dc782b773210037c0dd041c8869f0c1",
       "pr23": "55c22ee3e07c2a30cd5a88329fb5ebf604f272c2",
@@ -242,7 +242,17 @@
       "workers": "192467c0-e27e-4cf2-a88f-ea125a8f94db pass"
     },
     "productionRoutes": "deployment host, apex, www; catalog 25 on each; 25/25 detail pages per host",
-    "localCheckpointCommit": "c13c58a1bc77a27726f62636ce26d853f3b2369d"
+    "localCheckpointCommit": "c13c58a1bc77a27726f62636ce26d853f3b2369d",
+    "resourceTests": "81/81 passed; actual host showed 5,044 MiB MemAvailable, memory PSI 0%, swap 3,625/4,095 MiB, 0/0 MiB/s swap during scanner",
+    "privilegedInstall": "blocked: sudo -n true returned 1; no package installed",
+    "noDeployment": "true",
+    "tests": "81/81 unit tests; Python compile passed; check_live HTTP/Tailscale passed",
+    "installation": "not installed; sudo requires interactive authentication",
+    "latestHostSample": "swap 3625/4095 MiB; MemAvailable 5044 MiB; memory PSI some/full 0; swap in/out 0/0 during scan; max observed temp 68 C",
+    "deployment": "none per request",
+    "queueAfterFinalGuard": "task425 done; task434 scanner done; tasks435-437 security done; no running/queued tasks",
+    "guardLive": "final code loaded by supervisor; health pressure empty; swap activity sample 0/0 MiB/s",
+    "publicDeployment": "none"
   },
   "publicationAuthorization": {
     "date": "2026-12-31",
@@ -321,5 +331,55 @@
     },
     "settingsBackup": "private .tbc-media/production-backups, mode 0600",
     "cost": "0 EUR additional; no billing enabled"
+  },
+  "ubuntuOptimization": {
+    "phase": "Supervisor memory guard corrected locally; scan task recovered and validated",
+    "before": {
+      "swapUsedMiB": 3692,
+      "swapTotalMiB": 4095,
+      "swapPercent": 90.2,
+      "memAvailableMiB": 4971,
+      "psiMemorySomeAvg10": 0,
+      "psiMemoryFullAvg10": 0,
+      "supervisorReason": "swap"
+    },
+    "after": {
+      "swapUsedMiB": 3625,
+      "swapTotalMiB": 4095,
+      "swapPercent": 88.5,
+      "memAvailableMiB": 5044,
+      "psiMemorySomeAvg10": 0,
+      "psiMemoryFullAvg10": 0,
+      "swapInOutDuringTaskMiBs": "0/0",
+      "scannerTask425": "done 25 hashes; zero changes; 55.22min wall / 13.928 CPU sec",
+      "scannerTask434": "done 25 hashes; zero changes; 12.691sec wall / 11.435 CPU sec; no suspension",
+      "pressure": ""
+    },
+    "guard": "RAM+memory PSI+swap I/O+temperature+disk; release hysteresis by signal; high swap alone does not pause",
+    "tests": "npm test 81/81; Python syntax; host scan 434",
+    "service": "tbc-agents.service restarted once with no running/queued tasks; active, WatchdogSec 40s, NRestarts=0; tasks 432,433,434 completed",
+    "zram": "no device; not installed",
+    "swappiness": 60,
+    "tools": {
+      "installed": [],
+      "RawTherapee": "candidate/simulation reviewed; not installed because no noninteractive privileged session"
+    },
+    "costEuros": 0,
+    "guardThresholds": {
+      "ramTriggerMiB": 1500,
+      "ramReleaseMiB": 2000,
+      "memoryPsiTrigger": "some >=5% or full >=1% avg10",
+      "memoryPsiRelease": "some <2% and full <0.2% avg10",
+      "swap": ">=90% only when RAM/PSI/activity signal exists; active swap rate >=16 MiB/s independent; releases at 85% with all signals clear",
+      "temperature": "trigger >=85C; release <=78C",
+      "disk": "trigger <6GiB; release >=8GiB"
+    },
+    "systemSettingChanges": false,
+    "installedTools": [],
+    "installationBlocker": "sudo -n true: interactive authentication is required; temporary sudo session not available to the assistant",
+    "publicDeployment": "none",
+    "supervisorRestarts": 2,
+    "supervisorState": "active; WatchdogSec 40; NRestarts=0; last sampled pressure empty",
+    "queueTasksAfterFinalRestart": "Security 435/436/437 done; queue empty; scan 434 done; task 425 done"
   }
 }

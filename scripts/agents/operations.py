@@ -3,13 +3,63 @@ from contextlib import closing
 import datetime, fcntl, json, os, shutil, sqlite3, subprocess, sys, tempfile
 from registry import BASE, PLUG, SPECS, connect
 from pathlib import Path
+from time import monotonic
+
+_last_swap_sample=None
+
+
+def psi_avg10(path,kind):
+    try:
+        line=next(v for v in Path(path).read_text().splitlines() if v.startswith(kind+' '))
+        return float(next(v.split('=',1)[1] for v in line.split() if v.startswith('avg10=')))
+    except (OSError,StopIteration,ValueError):
+        return 0.0
+
+
+def swap_activity():
+    """Return sampled swap-in/out MiB/s; the first sample only establishes a baseline."""
+    global _last_swap_sample
+    counters={}
+    try:
+        for line in Path('/proc/vmstat').read_text().splitlines():
+            key,_,value=line.partition(' ')
+            if key in ('pswpin','pswpout'):counters[key]=int(value)
+    except (OSError,ValueError):
+        return 0.0,0.0
+    now=monotonic(); current=(now,counters.get('pswpin',0),counters.get('pswpout',0))
+    old=_last_swap_sample;_last_swap_sample=current
+    if not old or now-old[0]<1:return 0.0,0.0
+    page=os.sysconf('SC_PAGE_SIZE');seconds=now-old[0]
+    return tuple(max(0,current[i]-old[i])*page/1048576/seconds for i in (1,2))
+
+
+def evaluate_pressure(stats,previous=''):
+    """Resource guard with active-memory signals and per-reason hysteresis."""
+    prior=set(filter(None,previous.split(', ')))
+    mem=stats['ram'];used=stats['swap'];total=stats['total'];disk=stats['disk'];temp=stats.get('temp')
+    some=stats.get('psiMemSome',0.0);full=stats.get('psiMemFull',0.0)
+    swap_rate=max(stats.get('swapInMiBs',0.0),stats.get('swapOutMiBs',0.0))
+    reasons=[]
+    if mem < (2000 if 'RAM' in prior else 1500):reasons.append('RAM')
+    psi_limit=(some>=2.0 or full>=0.2) if 'PSI memoria' in prior else (some>=5.0 or full>=1.0)
+    if psi_limit:reasons.append('PSI memoria')
+    ratio=used/total if total else 0.0
+    if 'swap' in prior:
+        swap_pressure=swap_rate>=16.0 or (ratio>=0.85 and (mem<2500 or some>=2.0 or full>=0.2 or swap_rate>=2.0))
+    else:
+        swap_pressure=(ratio>=0.90 and (mem<2000 or some>=5.0 or full>=1.0 or swap_rate>=8.0)) or swap_rate>=16.0
+    if swap_pressure:reasons.append('swap')
+    if disk < (8192 if 'disco' in prior else 6144):reasons.append('disco')
+    hot=temp is not None and (temp>78 if 'temperatura' in prior else temp>84.9)
+    if hot:reasons.append('temperatura')
+    return ', '.join(reasons)
 
 
 def command(*args):
     return subprocess.check_output(args,timeout=30,stderr=subprocess.DEVNULL,text=True).strip()
 
 
-def resources():
+def resources(previous=''):
     values={s.split(':')[0]:int(s.split()[1])//1024 for s in Path('/proc/meminfo').read_text().splitlines()
             if s.split(':')[0] in ('MemAvailable','SwapTotal','SwapFree')}
     temps=[]
@@ -25,9 +75,14 @@ def resources():
     mem=values['MemAvailable']
     total=values['SwapTotal']
     used=total-values['SwapFree']
-    reasons=[label for condition,label in [(mem<1500,'RAM'),(total and used>total*.9,'swap'),
-             (free<6144,'disco'),(temp and temp>=85,'temperatura')] if condition]
-    return dict(ram=mem,swap=used,total=total,disk=free,temp=temp),', '.join(reasons)
+    swap_in,swap_out=swap_activity()
+    stats=dict(ram=mem,swap=used,total=total,disk=free,temp=temp,
+        psiMemSome=psi_avg10('/proc/pressure/memory','some'),
+        psiMemFull=psi_avg10('/proc/pressure/memory','full'),
+        psiIoSome=psi_avg10('/proc/pressure/io','some'),
+        psiIoFull=psi_avg10('/proc/pressure/io','full'),
+        swapInMiBs=round(swap_in,3),swapOutMiBs=round(swap_out,3))
+    return stats,evaluate_pressure(stats,previous)
 
 
 def permissions():

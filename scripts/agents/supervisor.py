@@ -26,7 +26,8 @@ def head_file():
 
 
 def heartbeat(db):
-    stats,pressure=resources()
+    last=db.execute('SELECT pressure FROM health WHERE id=1').fetchone()
+    stats,pressure=resources(last[0] if last else '')
     try:
         permissions()
     except OSError:
