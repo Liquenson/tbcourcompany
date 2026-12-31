@@ -52,6 +52,13 @@ try {
   assert.equal(await page.locator('[data-group]').count(),4);
   assert.equal(await page.locator('[data-item]').count(),expected);
   assert.equal(await page.locator('#viewer[open]').count(),0);
+  if (expected) {
+    const detail = await page.goto('/proyectos/' + media.items[0].id + '/');
+    assert.equal(detail.status(),200);
+    const credit = page.locator('.media-credit a');
+    assert.equal(await credit.innerText(),'© TBC Our Company · @cheosmoke');
+    assert.equal(await credit.getAttribute('href'),'https://www.instagram.com/cheosmoke/');
+  }
   assert.deepEqual(errors,[]);
   console.log('Cuatro secciones, catálogo aprobado y cero medios heredados',expected);
 } finally {
