@@ -58,7 +58,8 @@
     "Control Center, agent supervisor and timer are active/enabled; Tailscale Serve tailnet-only; Funnel disabled",
     "2026-12-31: private sync found 25 originals, prepared 24, reused 1; review verified 24 derivatives, detected 1 RAW preview, and reported 0 similar items and 0 failures",
     "2026-12-31: rehashed the 25 original files against the private SHA-256 manifest; 25/25 matched, 3,201,216,764 bytes, 0 duplicates; no originals changed",
-    "2026-12-31: 68/68 unit tests, browser suite, static build with 0 new public media, Astro check with 0 diagnostics, 0 production dependency vulnerabilities, and 3/3 queue tests passed"
+    "2026-12-31: 68/68 unit tests, browser suite, static build with 0 new public media, Astro check with 0 diagnostics, 0 production dependency vulnerabilities, and 3/3 queue tests passed",
+    "Local validated checkpoint commit: 365bc4a9295405e67ec84896981b52a894f843b6"
   ],
   "limits": [
     "No physical iPhone/Safari device was available; mobile emulation and Ubuntu browser checks passed",
@@ -163,7 +164,7 @@
   "currentAttempt": {
     "branch": "tbc-plug-and-publish",
     "baseHead": "a78039eee053a711896445edeb6ec1cc2a53553e",
-    "workingTree": "local changes; no commit, push, merge, or deployment in this phase",
+    "workingTree": "code and reports committed locally; no push, merge, or media deployment in this phase",
     "catalog": {
       "rows": 25,
       "private": 25,
@@ -195,6 +196,7 @@
       "tbcPlugTimer": "active/enabled"
     },
     "rightsGate": "blocked: general publication intent does not establish per-work rights evidence and editorial decisions by SHA-256",
-    "costEuros": 0
+    "costEuros": 0,
+    "candidateCommit": "365bc4a9295405e67ec84896981b52a894f843b6"
   }
 }
