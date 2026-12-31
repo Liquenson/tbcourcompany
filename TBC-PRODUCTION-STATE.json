@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-31T16:12:57Z",
+  "updatedAt": "2026-12-31T16:19:48Z",
   "repository": "Liquenson/tbcourcompany",
   "workingBranch": "tbc-plug-and-publish",
   "production": {
@@ -8,7 +8,7 @@
     "pagesDeploymentId": "3544df5f-e91a-44e4-b637-f9374371e3ca",
     "pagesSourceSha": "824c7b7",
     "mainCiRun": null,
-    "mainCiStatus": "not reverified in this local processing phase",
+    "mainCiStatus": "unchanged from prior verified checkpoint; no production promotion in this phase",
     "pr20CiRun": "52862079812",
     "pr20Checks": {
       "github": "success",
@@ -18,7 +18,7 @@
     "rootUrl": "https://tbcourcompany.com/",
     "alternateUrl": "https://www.tbcourcompany.com/",
     "deploymentUrl": null,
-    "websiteStatus": "existing production remains unchanged; 25 works and 50 derivatives are staged locally; no remote media push or deployment has been verified",
+    "websiteStatus": "existing production remains reachable; local 25-item media candidate has not been pushed or deployed",
     "deploymentUrlStatus": "prior deployment metadata only; current media candidate has not reached production"
   },
   "legacyExposure": {
@@ -64,7 +64,8 @@
     "2026-12-31: full source rehash matched 25/25 and 3,201,216,764 bytes; originals unchanged",
     "2026-12-31: 25 approved pieces reviewed, zero duplicates, 50 privately generated/validated watermarked derivatives and thumbnails totaling 96,446,773 bytes",
     "2026-12-31: approved 25-item local public catalog staged after hash validation; build 36 routes, 105 files, 97,157,958 bytes, largest object 23,131,089 bytes",
-    "2026-12-31: 75/75 unit/integration tests, Astro check 0/0/0, Chromium static/dynamic/fallback suite passed; exact remote CI and production are still pending"
+    "2026-12-31: 75/75 unit/integration tests, Astro check 0/0/0, Chromium static/dynamic/fallback suite passed; exact remote CI and production are still pending",
+    "2026-12-31: local candidate commit 9f85eeae82bfcd94b3e0a2da24351455499b2981; pages:prepush passed at 839,569,869 bytes, 60,430,131 bytes below the internal 900,000,000-byte limit"
   ],
   "limits": [
     "The requested TBC-CREATIVE-STUDIO-V3.md and samsungred.md were not found at the named paths or in the local document search; V3-specific phases cannot be claimed implemented.",
@@ -169,11 +170,11 @@
     "privateDeploymentAudit": ".tbc-media/production-backups/pages-legacy-deployments-20261230.json (0600)",
     "publicRollbackGuide": "TBC-ROLLBACK-GUIDE.md"
   },
-  "nextAction": "Review and commit software/tests/reports separately from the approved media batch, check exact GitHub catalog-digest secret and remote quota, run CI/Preview for the candidate, then promote only after exact checks and verify all 25 public assets. Locate the missing V3 documents before claiming those phases.",
+  "nextAction": "Obtain read-only Cloudflare account/zone/API credentials or an authorized current-month usage reading for Pages builds and Workers Build minutes. Then verify free quota, push the local candidate branch, run CI/Preview, promote only on passing checks, and verify all 25 public assets. Locate both requested Creative Studio V3 documents before implementing their phases.",
   "currentAttempt": {
     "branch": "tbc-plug-and-publish",
     "baseHead": "a78039eee053a711896445edeb6ec1cc2a53553e",
-    "workingTree": "local candidate built and browser-verified; remote publication not yet run",
+    "workingTree": "candidate commit created locally; no push, merge, or deployment",
     "catalog": {
       "rows": 25,
       "private": 25,
@@ -201,7 +202,12 @@
       "localBuildBytes": 97157958,
       "largestObjectBytes": 23131089,
       "remoteMediaPush": false,
-      "productionDeployment": false
+      "productionDeployment": false,
+      "pagesPrepush": "passed",
+      "gitHistoryBytes": 839569869,
+      "historyLimitBytes": 900000000,
+      "historyRemainingBytes": 60430131,
+      "catalogDigestSecret": "configured in GitHub; value not recorded"
     },
     "services": {
       "tbcControlCenter": "active/enabled",
@@ -210,7 +216,7 @@
     },
     "rightsGate": "approved for web by owner declaration recorded per source SHA-256; no external title evidence inferred; commercial licensing remains separate",
     "costEuros": 0,
-    "candidateCommit": "365bc4a9295405e67ec84896981b52a894f843b6"
+    "candidateCommit": "9f85eeae82bfcd94b3e0a2da24351455499b2981"
   },
   "publicationAuthorization": {
     "date": "2026-12-31",
@@ -219,29 +225,29 @@
     "webPublication": "authorized for the current inventory",
     "externalTitleEvidence": "not supplied or inferred",
     "commercialRights": "kept separate from web publication",
-    "publicCatalog": "25 works staged locally from approved derivatives; remote CI and deployment not yet verified"
+    "publicCatalog": "25 approved works staged and committed locally as derivatives; not pushed or deployed"
   },
   "latestActivity": {
     "branch": "tbc-plug-and-publish",
-    "head": "631fa4248f03f9e9a763c700c969f125424bd0af",
-    "unitTests": "72 passed",
+    "head": "9f85eeae82bfcd94b3e0a2da24351455499b2981",
+    "unitTests": "75 passed, 0 failed",
     "astroCheck": "0 errors, 0 warnings, 0 hints",
-    "browser": "Chromium suite passed; desktop and iPhone 13 emulation passed",
-    "originalIntegrity": "25/25 hashes verified against private catalog",
+    "browser": "Chromium local catalog, invalid catalog, dynamic additions and offline fallback passed; 25 items and 18 thumbnails checked",
+    "originalIntegrity": "25/25 hashes verified; 3,201,216,764 bytes, unchanged",
     "services": "tbc-agents.service and tbc-control-center.service active",
-    "resourceBlock": "agent 13 watermark task queued; global swap at 3980/4095 MiB (97%); heavy work remains suspended by existing resource policy",
-    "production": "no new push, merge, or deployment; last deployment remains previous checkpoint",
+    "resourceBlock": "No resource policy bypass; single media task at a time; no active heavy queue task during publication checks",
+    "production": "local media candidate only; no push/deployment; production unchanged",
     "pullRequest": {
       "number": 22,
       "url": "https://github.com/Liquenson/tbcourcompany/pull/22",
       "state": "open",
-      "scope": "software only; no media objects"
+      "scope": "previous software candidate; local media commit is not pushed"
     },
     "candidateChecks": {
-      "githubActionsRun": "52946287282",
-      "githubActions": "success",
-      "cloudflarePagesPreview": "success",
-      "workersBuilds": "success"
+      "localPagesPrepush": "passed",
+      "remoteGitHubActions": "not run for this media commit",
+      "cloudflarePagesPreview": "not run",
+      "workersBuilds": "not run"
     },
     "previewDeployment": {
       "id": "fe9e890b-634f-4210-af5c-9a4b13f1b8b7",
@@ -254,7 +260,7 @@
       "sourceSha": "824c7b7",
       "catalogItems": 0
     },
-    "promotion": "no merge to main and no production deployment",
+    "promotion": "blocked before push by unverified Cloudflare free quota; no merge to main or production deployment",
     "githubActions": {
       "actionsCheckout": "v7.0.1",
       "actionsSetupNode": "v7.2.0"
