@@ -3,7 +3,8 @@ import unittest
 from pathlib import Path
 from PIL import Image
 
-from creative_media import bits_per_sample, color_pipeline, profile_for_iso, qc, render_command
+from creative_media import (bits_per_sample, color_pipeline, photo_derivative_paths,
+                            profile_for_iso, qc, render_command)
 
 
 class CreativeMediaTests(unittest.TestCase):
@@ -25,6 +26,15 @@ class CreativeMediaTests(unittest.TestCase):
         command=render_command('darktable',source,output)
         index=command.index('/usr/bin/darktable-cli')
         self.assertEqual(command[index+2],str(output))
+
+    def test_photo_derivatives_are_isolated_from_existing_dam_thumbnails(self):
+        web,thumbnail=photo_derivative_paths('a'*64)
+        self.assertEqual(web.parent.name,'Web')
+        self.assertEqual(thumbnail.parent.name,'Photos')
+        self.assertIn('TBC_CREATIVE_STUDIO',str(web))
+        self.assertIn('TBC_CREATIVE_STUDIO',str(thumbnail))
+        self.assertNotIn('.tbc-media',str(web))
+        self.assertNotIn('.tbc-media',str(thumbnail))
 
     def test_sdr_bt709_gets_only_a_small_grade(self):
         graph,description,target=color_pipeline(dict(color_transfer='bt709',color_primaries='bt709',

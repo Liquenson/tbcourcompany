@@ -44,7 +44,8 @@ def setup():
     require(stat.S_ISDIR(st.st_mode) and not stat.S_ISLNK(st.st_mode)
             and st.st_uid == os.getuid() and not st.st_mode & 0o077)
     for relative in ('Working','Masters/Photos','Edited/Photos','Projects/RawTherapee',
-                     'Projects/Darktable','Previews/Compare','Reports'):
+                     'Projects/Darktable','Previews/Compare','Previews/Photos',
+                     'Exports/Web','Reports'):
         path = STUDIO / relative
         st = path.lstat()
         require(stat.S_ISDIR(st.st_mode) and not stat.S_ISLNK(st.st_mode)
@@ -193,6 +194,12 @@ def bits_per_sample(value):
     return [int(part) for part in parts]
 
 
+def photo_derivative_paths(sha):
+    require(len(sha)==64 and all(c in '0123456789abcdef' for c in sha))
+    return (STUDIO/'Exports/Web'/f'{sha}.webp',
+            STUDIO/'Previews/Photos'/f'{sha}.webp')
+
+
 def profile_for_iso(iso):
     if iso is not None and iso>=1600:
         return HIGH_PROFILE,'Auto-Matched Curve - ISO High'
@@ -216,7 +223,7 @@ def process_one(db,row,manifest,rootfd):
     alternate=STUDIO/'Projects/Darktable'/f'{sha}.jpg'
     camera=STUDIO/'Previews/Compare'/f'{sha}.camera.webp'
     profile=STUDIO/'Projects/RawTherapee'/f'{sha}.natural-professional.pp3'
-    web= w.BASE/f'{sha}.photo.webp'; thumb=w.BASE/f'{sha}.thumb.webp'
+    web,thumb=photo_derivative_paths(sha)
     existing=manifest['items'].get(sha)
     if (existing and existing.get('sourceSha256')==sha and master.is_file() and edit.is_file()
             and alternate.is_file() and profile.is_file() and web.is_file() and thumb.is_file()
@@ -298,6 +305,7 @@ def process_one(db,row,manifest,rootfd):
             engine='RawTherapee 5.12',profile='Natural Professional',
             profileSource=profile_source_name,
             profilePath=str(profile),masterPath=str(master),editPath=str(edit),
+            webPath=str(web),thumbnailPath=str(thumb),
             darktablePath=str(alternate),cameraReferencePath=str(camera) if camera.exists() else None,
             darktableEngine='Darktable 5.4.1 default RAW pipeline',
             masterSha256=hash_file(master),editSha256=hash_file(edit),
