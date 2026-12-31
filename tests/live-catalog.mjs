@@ -15,6 +15,7 @@ import { sync } from '../scripts/media/derive.mjs';
 import { approved } from '../scripts/media/approval.mjs';
 
 const origin = 'http://127.0.0.1:4891';
+const compiledCount = JSON.parse(await readFile('dist/media/catalog.json','utf8')).items.length;
 const scratch = await mkdtemp(join(tmpdir(), 'tbc-live-'));
 const watchdog = setTimeout(() => {
   console.error('Timeout de integración: live-catalog superó 120 segundos.');
@@ -155,11 +156,12 @@ try {
     await failed;
     assert.equal(await page.locator('[data-media-id]').count(), 0);
     if (path === '/') {
-      assert.ok(await page.locator('.editorial-empty').isVisible());
-      assert.equal(await page.locator('.slideshow--vertical [data-next]').count(), 0);
+      assert.equal(await page.locator('.editorial-empty').count(), compiledCount ? 0 : 1);
+      assert.equal(await page.locator('.photo-slide, .video-card').count(), compiledCount);
+      assert.equal(await page.locator('.slideshow--vertical [data-next]').count(), compiledCount ? 1 : 0);
     } else {
-      assert.equal(await page.locator('[data-group]:visible').count(), 0);
-      assert.ok(await page.locator('#empty').isVisible());
+      assert.equal(await page.locator('[data-item]').count(), compiledCount);
+      assert.equal(await page.locator('#empty.is-visible').count(), compiledCount ? 0 : 1);
     }
     console.log('Degradación verificada:', path);
   }

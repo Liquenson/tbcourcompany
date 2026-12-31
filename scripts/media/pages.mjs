@@ -7,7 +7,7 @@ import { check, checkMedia, keys, maxBytes, validateCatalog } from './pages-chec
 import { verifyPrepared } from './derive.mjs';
 import { refreshCatalog, requireWebRights } from '../dam/inventory.mjs';
 
-export const branch = 'agentes-tbcweb';
+export const branch = 'tbc-plug-and-publish';
 export const origin = 'https://github.com/Liquenson/tbcourcompany.git';
 export const day = 24 * 60 * 60 * 1000;
 const settle = 30 * 60 * 1000;

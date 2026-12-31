@@ -11,6 +11,7 @@ import axe from 'axe-core';
 import { launchBrowser } from '../scripts/compat/browser.mjs';
 
 const catalog = 'http://127.0.0.1:4891/catalog.json';
+const compiled = JSON.parse(readFileSync('dist/media/catalog.json','utf8')).items;
 const objects = new Map();
 const items = [];
 const fixtures = mkdtempSync(join(tmpdir(), 'tbc-browser-media-'));
@@ -74,16 +75,16 @@ async function home(page, dynamic) {
   assert.ok(await page.locator('.menu-toggle').evaluate(el => el === document.activeElement));
   assert.ok(await page.locator('#inquiry-form').isVisible());
   if (!dynamic) {
-    assert.ok(await page.locator('.editorial-empty').isVisible());
-    assert.equal(await page.locator('.slide-next').count(), 0);
+    assert.equal(await page.locator('.editorial-empty').count(), 0);
+    assert.ok(await page.locator('.slide-next').count() > 0);
     assert.equal(await page.locator('.video-gallery').count(), 2);
-    return 0;
+    return await page.locator('.photo-slide, .video-card').count();
   }
   assert.ok(await page.locator('.video-gallery').first().evaluate(el =>
     el.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, deltaY: 40, cancelable: true }))));
   assert.equal(await page.locator('[data-media-id]').count(), items.length);
-  assert.equal(await page.locator('.photo-slide').count(), 2);
-  assert.equal(await page.locator('.video-card').count(), 2);
+  assert.equal(await page.locator('.photo-slide').count(), compiled.filter(item => item.type === 'photo').length + 2);
+  assert.equal(await page.locator('.video-card').count(), compiled.filter(item => item.type === 'video').length + 2);
   for (const photo of items.filter(item => item.type === 'photo')) {
     const image = page.locator('[data-media-id="' + photo.id + '"] img');
     assert.equal(await image.getAttribute('alt'), photo.title);
@@ -114,14 +115,8 @@ async function archive(page, count, dynamic) {
   await page.fill('#search', dynamic ? 'prueba' : '');
   await page.click('button[data-type="photo"]');
   await page.click('button[data-orientation="vertical"]');
-  if (!dynamic) {
-    assert.equal(await page.locator('[data-group]:visible').count(), 0);
-    assert.equal(await visible.count(), 0);
-    assert.ok(await page.isVisible('#empty'));
-    return;
-  }
   assert.equal(await page.locator('[data-group]:visible').count(), 1);
-  assert.equal(await visible.count(), 1);
+  assert.equal(await visible.count(), dynamic ? 1 : compiled.filter(item => item.type === 'photo' && item.orientation === 'vertical').length);
   await visible.first().locator('[data-open-item]').click();
   await page.waitForSelector('#viewer[open]');
   await waitForImage(page, '#viewer-image');
@@ -173,7 +168,7 @@ async function checkWithoutScripts(browser, baseURL) {
   await page.goto('/proyectos/');
   assert.ok(await page.locator('.toolbar').isHidden());
   assert.ok(await page.locator('.archive-note').isVisible());
-  assert.equal(await page.locator('[data-item]').count(), 0);
+  assert.equal(await page.locator('[data-item]').count(), compiled.length);
   await page.close();
 }
 
@@ -268,7 +263,7 @@ async function run(browser, baseURL) {
       if (mode === 'invalid') {
         await page.click('button[data-type="all"]');
         await page.click('button[data-orientation="all"]');
-        assert.equal(await page.locator('[data-item]').count(), 0);
+        assert.equal(await page.locator('[data-item]').count(), compiled.length);
       }
       }
       assert.deepEqual(errors, []);

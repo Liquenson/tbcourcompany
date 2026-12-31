@@ -18,6 +18,8 @@
     "media:compare": "flock -n . node scripts/media/cli.mjs compare",
     "media:plan": "flock -n . node scripts/media/cli.mjs plan",
     "media:review": "flock -n . node scripts/media/review.mjs",
+    "media:watermarked": "flock -n . node scripts/media/watermarked.mjs",
+    "media:stage-public": "flock -n . node scripts/media/stage-approved.mjs",
     "cloudflare:check": "node scripts/media/cloudflare.mjs",
     "media:auto": "flock -n -E 75 . node scripts/media/cli.mjs auto",
     "pages:history": "node scripts/media/pages-git.mjs",

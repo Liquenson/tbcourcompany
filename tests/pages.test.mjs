@@ -308,7 +308,7 @@ test('el envío se detiene si se revoca el permiso durante la última consulta d
 
 test('antes de enviar código se miden referencias y se rechazan medios en commits intermedios',async()=>{
   const {cwd,git,grant,media}=await fixture();
-  const local=(...args)=>args[0]==='ls-remote'?grant.base+'\trefs/heads/'+branch:git(...args);
+  const local=(...args)=>args[0]==='ls-remote'?grant.base+'\trefs/heads/main\n'+grant.base+'\trefs/heads/'+branch:git(...args);
   const before=softwarePreflight(cwd,local);
   await writeFile(join(cwd,'example.txt'),'Cambio de software');
   git('add','example.txt');
@@ -325,7 +325,7 @@ test('antes de enviar código se miden referencias y se rechazan medios en commi
 
 test('el preflight admite un catálogo no vacío solo con su SHA de autorización exacto',async()=>{
   const {cwd,git,grant,media}=await fixture();
-  const local=(...args)=>args[0]==='ls-remote'?grant.base+'\trefs/heads/'+branch:git(...args);
+  const local=(...args)=>args[0]==='ls-remote'?grant.base+'\trefs/heads/main\n'+grant.base+'\trefs/heads/'+branch:git(...args);
   const bytes=Buffer.from('approved fixture');
   const id=checksum(bytes);
   await mkdir(join(media,'objects'));
@@ -345,7 +345,7 @@ test('el preflight permite retirar copias heredadas sin permitir altas multimedi
   const {cwd,git,grant}=await fixture();
   git('rm','public/galeria/legacy.webp');
   git('commit','-m','retirar derivado heredado');
-  const local=(...args)=>args[0]==='ls-remote'?grant.base+'\trefs/heads/'+branch:git(...args);
+  const local=(...args)=>args[0]==='ls-remote'?grant.base+'\trefs/heads/main\n'+grant.base+'\trefs/heads/'+branch:git(...args);
   assert.doesNotThrow(()=>softwarePreflight(cwd,local));
 });
 
@@ -360,7 +360,7 @@ test('los informes de publicación y de Windows no pueden llegar a Pages',async(
 test('el envío de código bloquea formatos de ingesta, informes privados y variables de producción',async()=>{
   for (const path of ['public/sample.avif','clip.WEBM','original.tiff','clip.m4v','public/review-dummy.json','.env.production']) {
     const {cwd,git,grant}=await fixture();
-    const local=(...args)=>args[0]==='ls-remote'?grant.base+'\trefs/heads/'+branch:git(...args);
+    const local=(...args)=>args[0]==='ls-remote'?grant.base+'\trefs/heads/main\n'+grant.base+'\trefs/heads/'+branch:git(...args);
     await writeFile(join(cwd,path),'fixture');
     git('add',path);
     git('commit','-m','archivo inesperado');
