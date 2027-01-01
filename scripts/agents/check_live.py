@@ -42,12 +42,28 @@ def check(connection,origin,run=False):
         request('/agents/control',headers,303,urllib.parse.urlencode(data))
         request('/agents/control',headers,403,urllib.parse.urlencode(data))
     page=request('/creative/media',read,200)
-    assert 'derivados privados listos' in page
+    assert 'derivados privados listos' in page and 'Cheo Smoke Signature Look' in page
     assert config['source'] not in page
     videos=re.findall(r'<video[^>]+src="(/creative/media/[a-f0-9]{64}/edited)"',page)
     assert videos
     for asset in videos:
         request(asset,{**read,'Range':'bytes=0-63'},206)
+    read_only=request('/creative/media',read,200)
+    assert 'Aprobar editorialmente' not in read_only
+    admin_page=request('/creative/media',admin,200)
+    assert admin_page.count('data-card=')==30 and 'Aprobar editorialmente seleccionadas' in admin_page
+    assert 'Seleccionar todas' in admin_page and 'Limpiar selección' in admin_page
+    assert 'Derechos pending · Editorial pending' in admin_page
+    invalid=json.dumps({'csrf':'invalid','decision':'approved','items':[]})
+    request('/creative/review',{**read,'Origin':origin,'Content-Type':'application/json'},403,invalid)
+    request('/creative/review',{**admin,'Origin':'https://example.invalid','Content-Type':'application/json'},403,invalid)
+    request('/creative/review',{**admin,'Origin':origin,'Content-Type':'application/json'},403,invalid)
+    signature=re.search(r'src="(/creative/media/[a-f0-9]{64}/signature)"',admin_page)
+    if signature:request(signature.group(1),admin,200)
+    marked_photo=re.search(r'<img[^>]+src="(/creative/media/[a-f0-9]{64}/marked-natural)"',admin_page)
+    if marked_photo:request(marked_photo.group(1),admin,200)
+    marked_video=re.search(r'<video[^>]+src="(/creative/media/[a-f0-9]{64}/marked-natural)"',admin_page)
+    if marked_video:request(marked_video.group(1),{**admin,'Range':'bytes=0-63'},206)
     connection.close()
     print(type(connection).__name__,'OK')
 

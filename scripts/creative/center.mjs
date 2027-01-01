@@ -2,14 +2,16 @@ import { DatabaseSync } from 'node:sqlite';
 import { createReadStream } from 'node:fs';
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { spawn, spawnSync } from 'node:child_process';
 import { state } from '../media/files.mjs';
 
 const root=join(state,'agents');
 const studio=join(process.env.HOME,'Documentos','TBC_CREATIVE_STUDIO');
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const equal=(a,b)=>{const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y);};
+let reviewBusy=false;
+let lastReviewDenial=0;
 
 const modules=[
   {name:'Media Library · DAM',agents:[1,2,3,4,5,6,10],tools:['ExifTool','FFprobe','ImageMagick','Pillow'],route:'/library'},
@@ -63,6 +65,13 @@ function render(rows,health,available,role,nonce){
 
 async function mediaItems(){
   const result=new Map();
+  let marks={};
+  try{
+    const path=join(studio,'Reports','watermarked-manifest.json');
+    await safe(path);
+    const data=JSON.parse(await readFile(path,'utf8'));
+    if(data.schema===1&&data.credit==='© TBC Our Company · @cheosmoke'&&data.items&&typeof data.items==='object')marks=data.items;
+  }catch(error){if(error.code!=='ENOENT')throw error;}
   for(const [defaultKind,file] of [['photo','raw-edit-manifest.json'],['video','video-edit-manifest.json']]){
     const path=join(studio,'Reports',file);
     try{
@@ -71,6 +80,15 @@ async function mediaItems(){
       for(const [sha,item] of Object.entries(data.items||{})){
         if(!/^[a-f0-9]{64}$/.test(sha)||item.sourceSha256!==sha)continue;
         const kind=file==='video-edit-manifest.json'||item.videoCodec?'video':defaultKind;
+        for(const [variant,key] of [['natural',`${sha}:natural`],['signature',`${sha}:signature`]]){
+          const mark=marks[key];
+          if(mark?.sha===sha&&mark.variant===variant&&mark.state==='verified-private-candidate'&&
+              mark.reviewRequired===true&&mark.published===false&&/^[a-f0-9]{64}$/.test(mark.outputSha256||'')&&
+              typeof mark.outputPath==='string'){
+            item[variant==='natural'?'watermarkedNaturalPath':'watermarkedSignaturePath']=mark.outputPath;
+            item[variant==='natural'?'watermarkedNaturalSha256':'watermarkedSignatureSha256']=mark.outputSha256;
+          }
+        }
         result.set(sha,{kind,sha,item});
       }
     }catch(error){if(error.code!=='ENOENT')throw error;}
@@ -96,8 +114,10 @@ async function assetFile(sha,variant,items){
   const selected=items.find(entry=>entry.sha===sha);
   if(!selected)throw Object.assign(Error('asset missing'),{status:404});
   const fields=selected.kind==='photo'
-    ?{edited:'editPath',darktable:'darktablePath',camera:'cameraReferencePath'}
-    :{edited:'editPath',master:'masterPath',camera:'originalComparePath',graded:'editedComparePath'};
+    ?{edited:'editPath',darktable:'darktablePath',camera:'cameraReferencePath',signature:'signaturePath',
+       'marked-natural':'watermarkedNaturalPath','marked-signature':'watermarkedSignaturePath'}
+    :{edited:'editPath',master:'masterPath',camera:'originalComparePath',graded:'editedComparePath',signature:'signaturePath',
+       'marked-natural':'watermarkedNaturalPath','marked-signature':'watermarkedSignaturePath'};
   const field=fields[variant];
   if(!field)throw Object.assign(Error('variant missing'),{status:404});
   const path=selected.item[field];
@@ -135,20 +155,125 @@ async function serveAsset(req,res,sha,variant,items){
   }catch(error){res.writeHead(error.status||404,{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end('Recurso privado no disponible.');}
 }
 
-function renderMedia(items,pending,role,nonce){
-  const cards=items.map(({kind,sha,item})=>{
-    const short=sha.slice(0,12),status=`Derechos ${item.rights||'pendiente'} · Editorial ${item.editorial||'pendiente'} · aprobación artística requerida`;
-    if(kind==='photo')return `<article><h2>RAW · ${short}</h2><p>${escape(status)}</p><div class="compare"><figure><img loading="lazy" src="/creative/media/${sha}/camera" alt="Referencia JPEG de cámara, no es el revelado final"><figcaption>Referencia de cámara · JPEG incrustado</figcaption></figure><figure><img loading="lazy" src="/creative/media/${sha}/edited" alt="Revelado RAW privado"><figcaption>Revelado RawTherapee · ${item.width} × ${item.height} · TIFF máster 16 bits</figcaption></figure></div><details><summary>Comparar candidato Darktable</summary><img loading="lazy" src="/creative/media/${sha}/darktable" alt="Alternativa Darktable"> <p>Flujo RAW independiente; pendiente de selección humana.</p></details><p>QC técnico: ${escape((item.qc?.flags||[]).join(' · ')||'sin alertas automáticas')} · la revisión artística sigue pendiente.</p></article>`;
-    return `<article><h2>Vídeo · ${short}</h2><p>${escape(status)} · ${escape(item.colorAction||'perfil de color no verificado')}</p><video controls playsinline preload="none" src="/creative/media/${sha}/edited" aria-label="Vídeo editado privado"></video><div class="compare"><figure><img loading="lazy" src="/creative/media/${sha}/camera" alt="Fotograma de referencia"><figcaption>Entrada · fotograma medio</figcaption></figure><figure><img loading="lazy" src="/creative/media/${sha}/graded" alt="Fotograma editado"><figcaption>Salida editada · fotograma medio</figcaption></figure></div><p>${item.width} × ${item.height} · ${Number(item.duration||0).toFixed(2)} s · estabilización y reducción de ruido pendientes de criterio visual.</p></article>`;
-  }).join('');
-  const css=`@font-face{font-family:DM Sans;src:url(/library/fonts/dm.woff2) format('woff2');font-display:swap}@font-face{font-family:Cormorant Garamond;src:url(/library/fonts/cormorant.woff2) format('woff2');font-display:swap}*{box-sizing:border-box}body{margin:0;background:#080808;color:#eee9e1;font:16px 'DM Sans',system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:20px}a{color:#c9aa8b}h1,h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:400}h1{font-size:clamp(2.4rem,7vw,5rem);color:#c9aa8b}article{background:#171411;border:1px solid #392e26;border-radius:12px;padding:16px;margin:16px 0;overflow:hidden}.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}figure{margin:0}img,video{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;background:#0b0a09;border-radius:8px}figcaption,p{color:#aeb8c4;overflow-wrap:anywhere}summary{cursor:pointer;padding:14px 0}footer{padding:24px;color:#aeb8c4}@media(max-width:600px){main{padding:14px}article{padding:12px}.compare{grid-template-columns:1fr}video{max-height:50vh}}`;
-  const waiting=pending.map(item=>`<li>${escape(item.kind)} · SHA ${item.sha.slice(0,12)} · ${Number(item.bytes).toLocaleString('es-ES')} bytes · ${item.status==='error'?'Cuarentena técnica':item.status==='running'?'Procesando':'En cola'} · derechos y editorial pendientes</li>`).join('');
-  return `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080808"><title>TBC Creative Studio · revisión privada</title><style nonce="${nonce}">${css}</style><main><nav><a href="/creative">← Creative Studio</a> · <span>${escape(role)} · solo lectura</span></nav><header><small>TBC OUR COMPANY · CREATIVE STUDIO</small><h1>Revisión de edición</h1><p>${items.length} derivados privados listos para revisión · ${pending.length} archivos en cola o cuarentena · ninguna obra se publica desde esta vista.</p></header>${waiting?`<section class="panel"><h2>Procesamiento pendiente</h2><ul>${waiting}</ul></section>`:''}${cards||'<p>Sin ediciones finalizadas todavía.</p>'}<footer>Los controles técnicos automáticos no certifican calidad artística. Las obras mantienen derechos y aprobación editorial pendientes. El JPEG incrustado solo se muestra como referencia de cámara; el máster se revela desde ARW.</footer></main></html>`;
+async function reviewStates(items){
+  const file=await safe(join(state,'plug','catalog.db'));
+  const db=new DatabaseSync(file,{readOnly:true,timeout:2500});
+  try{
+    const rows=db.prepare('SELECT sha,rights,editorial,visibility,duplicate FROM files WHERE present=1').all();
+    return new Map(rows.filter(r=>items.some(item=>item.sha===r.sha)).map(r=>[r.sha,r]));
+  }finally{db.close();}
 }
 
-export async function creativeCenter(req,res,config){
+const reviewSign=(key,value)=>createHmac('sha256',key).update('creative-review/'+value).digest('hex');
+function reviewToken(key){
+  const value=`${Math.floor(Date.now()/1000)+900}.${randomBytes(16).toString('hex')}`;
+  return `${value}.${reviewSign(key,value)}`;
+}
+function validReviewToken(value,key){
+  if(typeof value!=='string')return false;
+  const parts=value.split('.');
+  return parts.length===3&&/^\d+$/.test(parts[0])&&Number(parts[0])>=Math.floor(Date.now()/1000)&&
+    Number(parts[0])<=Math.floor(Date.now()/1000)+900&&/^[a-f0-9]{32}$/.test(parts[1])&&
+    /^[a-f0-9]{64}$/.test(parts[2])&&equal(parts[2],reviewSign(key,parts.slice(0,2).join('.')));
+}
+const jsonReply=(res,status,value)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));};
+function auditReviewDenial(reason){
+  if(Date.now()-lastReviewDenial<1000)return;
+  lastReviewDenial=Date.now();
+  try{
+    const db=new DatabaseSync(join(root,'queue.db'),{timeout:1000});
+    db.prepare("INSERT INTO events(actor,action,target,result) VALUES('operator','revisión editorial','creative-center',?)").run(reason);
+    db.close();
+  }catch{console.warn('TBC Creative Studio: denied editorial request could not be audited.');}
+}
+
+async function dispatchReview(request){
+  return await new Promise((resolve,reject)=>{
+    const child=spawn('/usr/bin/python3',['-B','scripts/creative/review.py'],{
+      cwd:join(state,'..'),stdio:['pipe','pipe','ignore'],timeout:60000,
+      env:{HOME:process.env.HOME,LANG:'C.UTF-8',PATH:'/usr/bin:/bin'}
+    });
+    let output='';
+    child.stdout.on('data',part=>{output+=part;if(output.length>8192)child.kill('SIGKILL');});
+    child.once('error',reject);
+    child.once('close',code=>{
+      try{const parsed=JSON.parse(output);if(code===0&&parsed.ok)resolve(parsed);else reject(Error('review rejected'));}
+      catch(error){reject(error);}
+    });
+    child.stdin.end(JSON.stringify(request));
+  });
+}
+
+async function postReview(req,res,user,config,port){
+  const origin=req.headers.host===config.host?'https://'+config.host:'http://127.0.0.1:'+port;
+  const length=req.headers['content-length'];
+  if(req.headers.origin!==origin||
+     (req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')||
+     !/^application\/json(?:;\s*charset=utf-8)?$/i.test(req.headers['content-type']||'')||
+     !/^\d{1,5}$/.test(length||'')||Number(length)>32768){
+    auditReviewDenial('origen, tipo o tamaño rechazado');
+    return jsonReply(res,403,{ok:false,message:'Origen, tipo o tamaño de solicitud no válido.'});
+  }
+  let body='';
+  try{for await(const part of req){body+=part;if(Buffer.byteLength(body)>32768)return jsonReply(res,413,{ok:false,message:'Solicitud demasiado grande.'});}}
+  catch{auditReviewDenial('cuerpo incompleto');return jsonReply(res,400,{ok:false,message:'Solicitud incompleta.'});}
+  let data;
+  try{data=JSON.parse(body);}catch{auditReviewDenial('JSON inválido');return jsonReply(res,400,{ok:false,message:'Solicitud inválida.'});}
+  if(!data||Object.keys(data).sort().join(',')!=='csrf,decision,items'||!validReviewToken(data.csrf,user.csrf)||
+      !['approved','pending'].includes(data.decision)||!Array.isArray(data.items)||data.items.length<1||data.items.length>30||reviewBusy){
+    auditReviewDenial('CSRF, decisión o selección rechazada');
+    return jsonReply(res,403,{ok:false,message:'Revisión no autorizada. Recarga la página.'});
+  }
+  reviewBusy=true;
+  try{return jsonReply(res,200,await dispatchReview({decision:data.decision,items:data.items}));}
+  catch{return jsonReply(res,409,{ok:false,message:'No se guardó la revisión. Comprueba el estado y vuelve a intentarlo.'});}
+  finally{reviewBusy=false;}
+}
+
+function renderMedia(items,pending,role,nonce,csrf,states){
+  const admin=role==='operator';
+  const credit='<a class="credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a>';
+  const cards=items.map(({kind,sha,item})=>{
+    const short=sha.slice(0,12),state=states.get(sha)||{},editorial=state.editorial||'pending',rights=state.rights||item.rights||'pending';
+    const status=`Derechos ${rights} · Editorial ${editorial} · privacidad ${state.visibility||'private'}`;
+    const options=kind==='photo'?['natural','darktable','signature']:['natural','signature'];
+    const selector=admin?`<label class="pick">Versión evaluada<select class="variant" aria-label="Versión que se propone para ${short}">${options.map(v=>`<option value="${v}">${v==='natural'?'RawTherapee · Natural Professional':v==='darktable'?'Darktable · alternativa':"Cheo Smoke Signature Look · candidata"}</option>`).join('')}</select></label>`:'';
+    const check=admin?`<label class="select"><input type="checkbox" class="choose" value="${sha}" data-bytes="${Number(item.sourceBytes)||0}"> Incluir en lote</label>`:'';
+    const actions=admin?`<div class="actions"><button type="button" data-one="approved" data-sha="${sha}">Aprobar editorialmente</button><button type="button" class="quiet" data-one="pending" data-sha="${sha}">Devolver a revisión</button></div>`:'';
+    const proof=(variant,label,alt,marked=false)=>`<figure class="preview"><img loading="lazy" src="/creative/media/${sha}/${variant}" alt="${escape(alt)}">${marked?'<span class="watermark" aria-label="Previsualización de marca de agua">© TBC Our Company · @cheosmoke</span>':''}<figcaption>${escape(label)}</figcaption></figure>`;
+    if(kind==='photo')return `<article data-card="${sha}" data-bytes="${Number(item.sourceBytes)||0}"><header class="cardhead"><h2>Fotografía · ${short}</h2>${check}</header><p class="status">${escape(status)}</p><div class="compare">${proof('camera','Referencia JPEG de cámara (no es el revelado final)','Referencia JPEG de cámara orientada para comparación')}${proof('edited',`Natural Professional · RawTherapee · ${item.width} × ${item.height} · TIFF 16 bits`,'Revelado RAW Natural Professional')}${proof('darktable','Interpretación alternativa Darktable','Alternativa de revelado Darktable')}${item.signaturePath?proof('signature','Cheo Smoke Signature Look · candidata v0.1','Alternativa Cheo Smoke Signature Look',true):''}${item.watermarkedNaturalPath?proof('marked-natural','Natural Professional · crédito incrustado','Copia privada con crédito incrustado'):''}${item.watermarkedSignaturePath?proof('marked-signature','Signature · crédito incrustado','Copia Signature privada con crédito incrustado'):''}</div><p>QC técnico: ${escape((item.qc?.flags||[]).join(' · ')||'sin alertas automáticas')} · el resultado artístico requiere decisión humana. ${credit}</p>${selector}${admin?`<label class="note">Nota editorial (opcional)<textarea class="review-note" maxlength="500" rows="2"></textarea></label>`:''}${actions}</article>`;
+    return `<article data-card="${sha}" data-bytes="${Number(item.sourceBytes)||0}"><header class="cardhead"><h2>Vídeo · ${short}</h2>${check}</header><p class="status">${escape(status)} · ${escape(item.colorAction||'perfil de color no verificado')}</p><div class="compare"><figure class="preview"><video controls playsinline webkit-playsinline preload="none" src="/creative/media/${sha}/edited" aria-label="Máster editado privado"></video><figcaption>Máster editado · ${item.width} × ${item.height} · ${Number(item.duration||0).toFixed(2)} s</figcaption></figure>${proof('camera','Fotograma fuente','Fotograma de referencia')}${proof('graded','Grado técnico actual','Fotograma de la versión editada')}${item.signaturePath?`<figure class="preview"><video controls playsinline webkit-playsinline preload="none" src="/creative/media/${sha}/signature" aria-label="Cheo Smoke Signature Look candidato"></video><figcaption>Cheo Smoke Signature Look · candidata v0.1</figcaption></figure>`:''}${item.watermarkedNaturalPath?`<figure class="preview"><video controls playsinline webkit-playsinline preload="none" src="/creative/media/${sha}/marked-natural" aria-label="Vídeo privado con crédito incrustado"></video><figcaption>Natural Professional · crédito incrustado</figcaption></figure>`:''}${item.watermarkedSignaturePath?`<figure class="preview"><video controls playsinline webkit-playsinline preload="none" src="/creative/media/${sha}/marked-signature" aria-label="Signature privado con crédito incrustado"></video><figcaption>Signature · crédito incrustado</figcaption></figure>`:''}</div><p>Estabilización y reducción de ruido no aplicadas sin justificación visual. ${credit}</p>${selector}${admin?`<label class="note">Nota editorial (opcional)<textarea class="review-note" maxlength="500" rows="2"></textarea></label>`:''}${actions}</article>`;
+  }).join('');
+  const css=`@font-face{font-family:DM Sans;src:url(/library/fonts/dm.woff2) format('woff2');font-display:swap}@font-face{font-family:Cormorant Garamond;src:url(/library/fonts/cormorant.woff2) format('woff2');font-display:swap}*{box-sizing:border-box}body{color-scheme:dark;-webkit-text-size-adjust:100%;margin:0;background:#080808;color:#eee9e1;font:16px 'DM Sans',system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:20px}a{color:#c9aa8b}h1,h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:400}h1{font-size:clamp(2.4rem,7vw,5rem);color:#c9aa8b}.toolbar{position:sticky;z-index:4;top:env(safe-area-inset-top,0px);background:#0b0a09;border:1px solid #503c2f;padding:12px;border-radius:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.toolbar strong{color:#c9aa8b}.toolbar button,.actions button{min-height:48px;border:0;border-radius:6px;padding:10px 16px;background:#f1eee8;color:#171411;font:600 14px 'DM Sans',sans-serif}.toolbar .quiet,.actions .quiet{background:#2b2521;color:#eee9e1;border:1px solid #6c5140}button,select,input,textarea{font:inherit}button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #c9aa8b;outline-offset:3px}article{background:#171411;border:1px solid #392e26;border-radius:12px;padding:16px;margin:16px 0;overflow:hidden}.cardhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.cardhead h2{margin:.25em 0}.select{display:flex;align-items:center;gap:10px;min-height:44px;color:#c9aa8b}.select input{width:24px;height:24px;accent-color:#c9aa8b}.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}.preview{position:relative;margin:0;min-width:0}.preview img,.preview video{display:block;width:100%;height:auto;max-height:68vh;object-fit:contain;background:#0b0a09;border-radius:8px}.watermark{position:absolute;right:9px;bottom:34px;padding:5px 8px;border-radius:3px;background:#080808aa;color:#eee9e1;font-size:11px;letter-spacing:.025em;pointer-events:none}.preview figcaption,.status,p{color:#aeb8c4;overflow-wrap:anywhere}.credit{display:inline-block;margin-left:4px;color:#c9aa8b}.pick,.note{display:grid;gap:6px;margin-top:12px;color:#c9aa8b}.pick select,.note textarea{width:100%;min-height:44px;padding:10px;border:1px solid #6c5140;border-radius:5px;background:#0b0a09;color:#eee9e1}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.notice{min-height:1.5em;color:#c9aa8b}footer{padding:24px;color:#aeb8c4}@media(max-width:600px){main{padding:calc(12px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left))}.toolbar{top:env(safe-area-inset-top,0px);gap:8px}.toolbar button{flex:1 1 100%;min-height:48px}article{padding:12px}.compare{grid-template-columns:1fr}.preview img,.preview video{max-height:56vh}.actions button{flex:1 1 100%;min-height:48px}}`;
+  const waiting=pending.map(item=>`<li>${escape(item.kind)} · SHA ${item.sha.slice(0,12)} · ${Number(item.bytes).toLocaleString('es-ES')} bytes · ${item.status==='error'?'Cuarentena técnica':item.status==='running'?'Procesando':'En cola'} · revisión pendiente</li>`).join('');
+  const toolbar=admin?`<section class="toolbar" aria-label="Revisión por lotes"><strong><span id="count">0</span> seleccionadas · <span id="bytes">0</span> bytes</strong><button type="button" class="quiet" data-selection="all">Seleccionar todas</button><button type="button" class="quiet" data-selection="clear">Limpiar selección</button><button type="button" data-batch="approved">Aprobar editorialmente seleccionadas</button><button type="button" class="quiet" data-batch="pending">Devolver seleccionadas</button><label class="pick">Nota para el lote<textarea id="batch-note" maxlength="500" rows="1"></textarea></label><p class="notice" id="notice" role="status" aria-live="polite"></p></section>`:'';
+  const script=admin?`<script nonce="${nonce}">(()=>{
+    const token=${JSON.stringify(csrf)},count=document.querySelector('#count'),bytes=document.querySelector('#bytes'),notice=document.querySelector('#notice');
+    const chosen=()=>[...document.querySelectorAll('.choose:checked')];
+    const update=()=>{const rows=chosen();count.textContent=rows.length;bytes.textContent=rows.reduce((n,x)=>n+Number(x.dataset.bytes||0),0).toLocaleString('es-ES')};
+    document.querySelectorAll('.choose').forEach(x=>x.addEventListener('change',update));
+    document.querySelector('[data-selection="all"]').addEventListener('click',()=>{document.querySelectorAll('.choose').forEach(x=>x.checked=true);update()});
+    document.querySelector('[data-selection="clear"]').addEventListener('click',()=>{document.querySelectorAll('.choose').forEach(x=>x.checked=false);update()});
+    let busy=false;
+    async function send(decision,rows){
+      if(busy)return;
+      if(!rows.length){notice.textContent='Selecciona al menos una obra.';return}
+      if(!confirm((decision==='approved'?'Aprobar editorialmente ':'Devolver a revisión ')+rows.length+' obra(s)?'))return;
+      busy=true;document.querySelectorAll('button').forEach(x=>x.disabled=true);notice.textContent='Guardando decisión privada…';
+      const data={csrf:token,decision,items:rows.map(card=>({sha:card.dataset.card,variant:card.querySelector('.variant')?.value||'natural',note:card.querySelector('.review-note')?.value||document.querySelector('#batch-note')?.value||''}))};
+      try{const r=await fetch('/creative/review',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await r.json();if(!r.ok||!result.ok)throw Error();notice.textContent='Decisión registrada para '+result.count+' obra(s). Derechos sin cambios; no se publicó contenido.';setTimeout(()=>location.reload(),800)}
+      catch{notice.textContent='No se registró la decisión. Actualiza el panel y comprueba el estado.'}
+      finally{busy=false;document.querySelectorAll('button').forEach(x=>x.disabled=false)}
+    }
+    document.querySelectorAll('[data-one]').forEach(button=>button.addEventListener('click',()=>send(button.dataset.one,[button.closest('[data-card]')])));
+    document.querySelectorAll('[data-batch]').forEach(button=>button.addEventListener('click',()=>send(button.dataset.batch,chosen().map(x=>x.closest('[data-card]')))));
+  })();</script>`:'';
+  return `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080808"><title>TBC Creative Studio · revisión privada</title><style nonce="${nonce}">${css}</style><main><nav><a href="/creative">← Creative Studio</a> · <span>${escape(role)}${admin?' · aprobación editorial':' · solo lectura'}</span></nav><header><small>TBC OUR COMPANY · CREATIVE STUDIO</small><h1>Revisión de edición</h1><p>${items.length} derivados privados listos para revisión · ${pending.length} archivos en cola o cuarentena. Derechos y visibilidad privada requieren controles separados; esta vista no publica.</p></header>${toolbar}${waiting?`<section class="panel"><h2>Procesamiento pendiente</h2><ul>${waiting}</ul></section>`:''}${cards||'<p>Sin ediciones finalizadas todavía.</p>'}<footer>Las señales técnicas no certifican calidad artística. La marca visible en estas comparaciones es una previsualización, no un archivo autorizado para publicación. El JPEG incrustado solo es referencia; el máster fotográfico se revela desde ARW.</footer></main>${script}</html>`;
+}
+
+export async function creativeCenter(req,res,config,port=4783){
   const pathname=new URL(req.url,'http://127.0.0.1').pathname;
-  if(!['/creative','/creative/','/creative/media','/creative/media/'].includes(pathname)&&!pathname.startsWith('/creative/media/'))return res.writeHead(404).end();
+  if(!['/creative','/creative/','/creative/media','/creative/media/','/creative/review'].includes(pathname)&&!pathname.startsWith('/creative/media/'))return res.writeHead(404).end();
   const file=await safe(join(root,'operator.json'));
   const user=JSON.parse(await readFile(file,'utf8'));
   const header=req.headers.authorization||'';
@@ -156,17 +281,21 @@ export async function creativeCenter(req,res,config){
   const admin=user.user==='operator'&&typeof user.password==='string'&&valid(user.user,user.password);
   const reader=typeof config.password==='string'&&valid('tbc',config.password);
   if(!admin&&!reader){res.setHeader('WWW-Authenticate','Basic realm="TBC Creative Studio privado"');res.writeHead(401);return res.end('Autenticación requerida.');}
+  if(req.method==='POST'){
+    if(pathname!=='/creative/review'||!admin)return jsonReply(res,403,{ok:false,message:'Solo operator puede registrar revisiones.'});
+    return postReview(req,res,user,config,port);
+  }
   if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'});return res.end('Solo lectura.');}
   if(pathname.startsWith('/creative/media/')){
-    const match=/^\/creative\/media\/([a-f0-9]{64})\/(edited|darktable|camera|master|graded)$/.exec(pathname);
+    const match=/^\/creative\/media\/([a-f0-9]{64})\/(edited|darktable|camera|master|graded|signature|marked-natural|marked-signature)$/.exec(pathname);
     if(!match)return res.writeHead(404).end();
     return serveAsset(req,res,match[1],match[2],await mediaItems());
   }
   if(pathname==='/creative/media'||pathname==='/creative/media/'){
     const nonce=randomBytes(18).toString('base64');
     const items=await mediaItems();
-    const html=renderMedia(items,await pendingMedia(items),admin?'operator':'tbc',nonce);
-    res.setHeader('Content-Security-Policy',`default-src 'self'; style-src 'nonce-${nonce}'; img-src 'self'; media-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`);
+    const html=renderMedia(items,await pendingMedia(items),admin?'operator':'tbc',nonce,admin?reviewToken(user.csrf):'',await reviewStates(items));
+    res.setHeader('Content-Security-Policy',`default-src 'self'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src 'self'; media-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
     res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Content-Type','text/html; charset=utf-8');res.writeHead(200);return res.end(html);
   }

@@ -107,7 +107,8 @@ test('fuente inaccesible, rutas enlazadas y archivo dañado no sustituyen el cat
   await assert.rejects(scan(source,gallery),/Enlace/);
   const other = await fixture();
   await writeFile(other.input,'damaged');
-  await assert.rejects(scan(other.source,other.gallery));
+  const damaged = await scan(other.source,other.gallery);
+  assert(damaged.originals.some(item=>item.scanIssue==='invalid-media'&&item.skip==='review'));
   assert.equal(await hash(join(root,'prepared.json')),before);
   await symlink(source,join(root,'link'));
   await assert.rejects(init(join(root,'link')));
@@ -258,6 +259,17 @@ test('plan sin mutación, baja local bloqueada y caché intacta', async () => {
   const result = await plan(root,report,next);
   assert.deepEqual(result.totals,{ added:1, changed:0, missing:0, pending:1, reusable:1, skipped:1 });
   assert.equal(await hash(join(root,'prepared.json')),before);
+});
+
+test('el plan conserva preparados que siguen referenciados por el catálogo público',async()=>{
+  const {root,report,prepared}=await fixture();
+  const retained={...prepared.items[0],id:'a'.repeat(64)};
+  await save(join(root,'prepared.json'),{...prepared,items:[...prepared.items,retained]});
+  const withoutCatalog=await plan(root,report,report,[]);
+  assert(withoutCatalog.absent.includes(retained.id));
+  const withCatalog=await plan(root,report,report,[{src:retained.src,thumb:retained.thumb}]);
+  assert(!withCatalog.absent.includes(retained.id));
+  assert.equal(withCatalog.blocked,false);
 });
 
 test('preflight aislado, sin AWS por defecto ni pruebas de escritura', async () => {

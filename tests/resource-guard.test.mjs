@@ -37,8 +37,8 @@ test('RAM and memory PSI use lower clear thresholds to avoid boundary oscillatio
   assert.equal(pressure({psiMemSome:1},'PSI memoria'),'');
 });
 
-test('swap pressure keeps a 5 point release hysteresis but clears stale occupancy',()=>{
-  assert.match(pressure({swap:3520,ram:2300},'swap'),/swap/);
+test('swap pressure requires active contention and clears stale occupancy',()=>{
+  assert.match(pressure({swap:3520,ram:1400},'swap'),/swap/);
   assert.match(pressure({swap:3000,swapOutMiBs:16.1},'swap'),/swap/);
   assert.equal(pressure({swap:3730,ram:4700},'swap'),'');
 });

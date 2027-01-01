@@ -66,7 +66,7 @@ def connect():
     if version < 4:
         from management import migrate
         migrate(db)
-    elif version > 5:
+    elif version > 6:
         raise ValueError('schema')
     if version < 5:
         db.executescript('''BEGIN IMMEDIATE;
@@ -75,6 +75,15 @@ def connect():
               bytes INTEGER NOT NULL,mtime_ns INTEGER NOT NULL,ctime_ns INTEGER NOT NULL);
             CREATE INDEX IF NOT EXISTS scan_fingerprint_sha ON scan_fingerprint(sha);
             PRAGMA user_version=5;
+            COMMIT;''')
+    if version < 6:
+        db.executescript('''BEGIN IMMEDIATE;
+            CREATE TABLE IF NOT EXISTS creative_review_history(
+              id INTEGER PRIMARY KEY, at INTEGER NOT NULL DEFAULT(unixepoch()),
+              sha TEXT NOT NULL, decision TEXT NOT NULL CHECK(decision IN ('approved','pending')),
+              variant TEXT NOT NULL, reviewer TEXT NOT NULL, note TEXT NOT NULL DEFAULT '');
+            CREATE INDEX IF NOT EXISTS creative_review_sha ON creative_review_history(sha,id DESC);
+            PRAGMA user_version=6;
             COMMIT;''')
     return db
 

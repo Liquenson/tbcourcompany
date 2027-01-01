@@ -1,7 +1,8 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { constants } from 'node:fs';
 import { extname, join, basename } from 'node:path';
-import { lstat, readdir, readFile, realpath } from 'node:fs/promises';
+import { lstat, open, readdir, readFile, realpath } from 'node:fs/promises';
 import sharp from 'sharp';
 import exifr from 'exifr';
 import { hash, retry } from './files.mjs';
@@ -26,6 +27,15 @@ async function* walk(root, sub = '') {
     else if (stat.isFile()) yield { path, size: stat.size, mtimeMs: stat.mtimeMs };
     else throw Error('Enlace o archivo especial rechazado');
   }
+}
+
+async function isAppleDouble(path) {
+  const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+  try {
+    const header = Buffer.alloc(4);
+    const { bytesRead } = await file.read(header, 0, header.length, 0);
+    return bytesRead === 4 && header.equals(Buffer.from([0x00,0x05,0x16,0x07]));
+  } finally { await file.close(); }
 }
 
 export async function probe(path, type) {
@@ -86,15 +96,25 @@ export async function inventory(root, published, previous = []) {
         record = { ...file, id, type, section: section ?? 'pending' };
         const allowed = type === 'photo' ? /\.(avif|heic|heif|png|jpe?g|webp|tiff?|arw)$/i : /\.(mp4|mov|webm|m4v)$/i;
         if (!allowed.test(file.path)) record.skip = 'unsupported';
+        else if (await isAppleDouble(absolute)) record.skip = 'auxiliary';
         else {
-          const meta = await retry(() => probe(absolute, type));
-          const orientation = meta.width > meta.height ? 'horizontal' : 'vertical';
-          record.section = section ?? `${type === 'video' ? 'videos' : 'fotografias'}/${orientation}`;
-          Object.assign(record, meta, { orientation });
-          if (!meta.width || !meta.height) throw Error('Dimensiones ausentes');
-          if (meta.format === 'arw') record.skip = 'raw';
-          else if (type === 'photo' && !['heif','png','jpeg','webp','tiff'].includes(meta.format)) record.skip = 'unsupported';
-          else if (meta.pages > 1 || meta.width === meta.height || (section && !section.endsWith(orientation))) record.skip = 'review';
+          let meta;
+          try { meta = await retry(() => probe(absolute, type)); }
+          catch {
+            // A stable but malformed/unsupported candidate is quarantined in the inventory;
+            // one bad camera file must not abort verification of the rest of the library.
+            record.skip = 'review';
+            record.scanIssue = 'invalid-media';
+          }
+          if (meta) {
+            const orientation = meta.width > meta.height ? 'horizontal' : 'vertical';
+            record.section = section ?? `${type === 'video' ? 'videos' : 'fotografias'}/${orientation}`;
+            Object.assign(record, meta, { orientation });
+            if (!meta.width || !meta.height) record.skip = 'review';
+            else if (meta.format === 'arw') record.skip = 'raw';
+            else if (type === 'photo' && !['heif','png','jpeg','webp','tiff'].includes(meta.format)) record.skip = 'unsupported';
+            else if (meta.pages > 1 || meta.width === meta.height || (section && !section.endsWith(orientation))) record.skip = 'review';
+          }
         }
         const end = await lstat(absolute);
         if (end.size !== file.size || end.mtimeMs !== file.mtimeMs) throw Error('Original en escritura, reintentar');

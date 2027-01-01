@@ -12,20 +12,26 @@ from pathlib import Path
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import time
 import traceback
 
 from PIL import Image, ImageFilter, ImageStat
 
+# Keep direct unit-test and CLI imports equivalent to the supervisor path.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'plug'))
 import worker as w
 
 STUDIO = Path.home() / 'Documentos/TBC_CREATIVE_STUDIO'
+MiB = 1024**2
 BASE_PROFILE = Path('/usr/share/rawtherapee/profiles/Auto-Matched Curve - ISO Medium.pp3')
 LOW_PROFILE = Path('/usr/share/rawtherapee/profiles/Auto-Matched Curve - ISO Low.pp3')
 HIGH_PROFILE = Path('/usr/share/rawtherapee/profiles/Auto-Matched Curve - ISO High.pp3')
 NATURAL_PROFILE = STUDIO / 'Projects/RawTherapee/Natural Professional.pp3'
 MANIFEST = STUDIO / 'Reports/raw-edit-manifest.json'
+WATERMARK_MANIFEST = STUDIO / 'Reports/watermarked-manifest.json'
+IDENTITY = Path(__file__).resolve().parents[1] / 'plug/identity.json'
 
 
 def require(value, message='creative media validation'):
@@ -245,6 +251,19 @@ def exif(path):
     return iso if isinstance(iso,(int,float)) else None
 
 
+def exif_orientation(path):
+    raw=command(['/usr/bin/exiftool','-json','-n','-Orientation',str(path)],60)
+    value=json.loads(raw)[0].get('Orientation',1)
+    try:value=int(value)
+    except (ValueError,TypeError):return 1
+    return value if value in range(1,9) else 1
+
+
+def orientation_ops(value):
+    return {1:[],2:['-flop'],3:['-rotate','180'],4:['-flip'],
+            5:['-transpose'],6:['-rotate','90'],7:['-transverse'],8:['-rotate','270']}[value]
+
+
 def process_one(db,row,manifest,rootfd):
     sha,name=row['sha'],row['name']
     require(len(sha)==64 and all(c in '0123456789abcdef' for c in sha))
@@ -255,13 +274,14 @@ def process_one(db,row,manifest,rootfd):
     profile=STUDIO/'Projects/RawTherapee'/f'{sha}.natural-professional.pp3'
     web,thumb=photo_derivative_paths(sha)
     existing=manifest['items'].get(sha)
+    camera_reference=Path(existing.get('cameraReferencePath')) if existing and existing.get('cameraReferencePath') else camera
     if (existing and existing.get('sourceSha256')==sha and master.is_file() and edit.is_file()
             and alternate.is_file() and profile.is_file() and web.is_file() and thumb.is_file()
-            and camera.is_file()
+            and camera_reference.is_file() and camera_reference.resolve()==camera_reference
             and hash_file(master)==existing.get('masterSha256')
             and hash_file(edit)==existing.get('editSha256')
             and hash_file(alternate)==existing.get('darktableSha256')
-            and hash_file(camera)==existing.get('cameraReferenceSha256')
+            and hash_file(camera_reference)==existing.get('cameraReferenceSha256')
             and hash_file(web)==existing.get('webSha256')
             and hash_file(thumb)==existing.get('thumbSha256')):
         copy_private_derivative(web,w.BASE/f'{sha}.photo.webp',existing['webSha256'])
@@ -279,6 +299,7 @@ def process_one(db,row,manifest,rootfd):
         os.chmod(source,0o600)
         require(source.read_bytes()[:4]!=b'\x00\x05\x16\x07','AppleDouble is not RAW')
         iso=exif(source)
+        source_orientation=exif_orientation(source)
         profile_source,profile_source_name=profile_for_iso(iso)
         ref=subprocess.run(['/usr/bin/exiftool','-b','-JpgFromRaw',str(source)],
                            stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60,check=False)
@@ -288,7 +309,7 @@ def process_one(db,row,manifest,rootfd):
         camera_tmp=work/'camera.webp'
         if ref.returncode==0 and ref.stdout:
             camera_jpg=work/'camera.jpg';camera_jpg.write_bytes(ref.stdout);os.chmod(camera_jpg,0o600)
-            command(['/usr/bin/convert',str(camera_jpg),'-auto-orient','-strip','-resize','960x960>',
+            command(['/usr/bin/convert',str(camera_jpg),*orientation_ops(source_orientation),'-strip','-resize','960x960>',
                      '-quality','84',str(camera_tmp)],120)
             require(check_webp(camera_tmp,960),'camera reference invalid')
         if not profile.exists():
@@ -346,6 +367,7 @@ def process_one(db,row,manifest,rootfd):
             darktableSha256=hash_file(alternate),webSha256=hash_file(web),
             thumbSha256=hash_file(thumb),cameraReferenceSha256=hash_file(camera) if camera.exists() else None,
             width=probe['ImageWidth'],height=probe['ImageHeight'],
+            sourceOrientation=source_orientation,
             masterBits=master_bits,qc=q,rights='pending',editorial='pending',
             publishable=False,completedUtc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))
         manifest['items'][sha]=record
@@ -391,6 +413,299 @@ def process_raw(db):
         os.close(rootfd)
     return dict(summary=f'{made} revelado RAW 16-bit · {pending} por procesar al inicio · {blocked} bloqueados',
                 more=pending>1)
+
+
+SIGNATURE_NAME='Cheo Smoke Signature Look'
+SIGNATURE_VERSION='0.1-review'
+SIGNATURE_PHOTO_FILTER=(
+    '-channel','R','-evaluate','Multiply','0.985',
+    '-channel','G','-evaluate','Multiply','1.000',
+    '-channel','B','-evaluate','Multiply','1.025','+channel',
+    '-sigmoidal-contrast','3x50%','-modulate','101,94,100')
+SIGNATURE_VIDEO_FILTER=(
+    "scale=w='min(iw,1280)':h='min(ih,720)':force_original_aspect_ratio=decrease:force_divisible_by=2,"
+    'eq=contrast=1.04:brightness=0.005:saturation=0.94,'
+    'colorbalance=rs=-0.008:gs=0:bs=0.025:rm=-0.005:gm=0:bm=0.010:rh=0.012:gh=0.003:bh=-0.004')
+
+
+def signature_spec():
+    return dict(name=SIGNATURE_NAME,version=SIGNATURE_VERSION,
+        photo='16-bit TIFF master; downsample without enlargement to max 1920 px, then R×0.985 G×1.000 B×1.025; sigmoid contrast 3 at midpoint 50%; brightness 101%; saturation 94%; WebP',
+        video='H.264 master; Rec.709 preserved; contrast 1.04; brightness +0.005; saturation 0.94; restrained cool shadows/warm highlights; max 1280×720; AAC copied when present')
+
+
+def signature_target(item):
+    sha=item['sourceSha256'];kind='video' if item.get('videoCodec') else 'photo'
+    folder=STUDIO/'Edited'/('Videos' if kind=='video' else 'Photos')
+    return folder/f"{sha}.signature.{'mp4' if kind=='video' else 'webp'}"
+
+
+def validate_signature(path,item):
+    private_file(path)
+    kind='video' if item.get('videoCodec') else 'photo'
+    if kind=='photo':
+        dims=check_webp(path,1920)
+        require(dims[0]<=item['width'] and dims[1]<=item['height'],'signature photo enlarged')
+        return
+    original=json.loads(subprocess.run(['/usr/bin/ffprobe','-v','error','-show_streams','-show_format',
+        '-of','json',item['masterPath']],capture_output=True,text=True,timeout=60,check=True).stdout)
+    verify=json.loads(subprocess.run(['/usr/bin/ffprobe','-v','error','-show_streams','-show_format',
+        '-of','json',str(path)],capture_output=True,text=True,timeout=60,check=True).stdout)
+    out=next(s for s in verify['streams'] if s.get('codec_type')=='video')
+    source=next(s for s in original['streams'] if s.get('codec_type')=='video')
+    require(out.get('codec_name')=='h264' and out.get('pix_fmt')=='yuv420p'
+            and max(out['width'],out['height'])<=1280
+            and out['width']<=source['width'] and out['height']<=source['height'],
+            'signature video invalid')
+    require(abs(float(verify['format']['duration'])-float(original['format']['duration']))<0.75,
+            'signature duration mismatch')
+    subprocess.run(['/usr/bin/ffmpeg','-nostdin','-v','error','-i',str(path),'-f','null','-'],
+                   stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=7200,check=True)
+
+
+def signature_one(item):
+    sha=item['sourceSha256'];kind='video' if item.get('videoCodec') else 'photo'
+    source=Path(item['masterPath'] if kind=='photo' else item['masterPath'])
+    private_file(source)
+    expected=item.get('masterSha256')
+    require(expected and hash_file(source)==expected,'source master hash mismatch')
+    target=signature_target(item)
+    current=item.get('signatureSha256')
+    if target.exists() or target.is_symlink():
+        require(not target.is_symlink(),'signature output symlink rejected')
+        validate_signature(target,item)
+        actual=hash_file(target)
+        require(not current or actual==current,'signature output hash changed')
+        item['signaturePath']=str(target);item['signatureSha256']=actual
+        item['signatureStyle']=signature_spec();item['signatureReview']='required'
+        if not current:item['signatureRecoveredAfterPause']=True
+        return False
+    require(shutil.disk_usage(STUDIO).free>=10*1024*MiB,'creative storage reserve')
+    temporary=STUDIO/'Working'/f"{sha}.signature.tmp.{'mp4' if kind=='video' else 'webp'}"
+    if temporary.exists() or temporary.is_symlink():
+        private_file(temporary)
+        require(temporary.parent==STUDIO/'Working' and temporary.name==f"{sha}.signature.tmp.{'mp4' if kind=='video' else 'webp'}")
+        temporary.unlink()
+    if kind=='photo':
+        command(['/usr/bin/convert',str(source),'-auto-orient','-resize','1920x1920>',
+                 *SIGNATURE_PHOTO_FILTER,'-strip','-quality','92',str(temporary)],600)
+        dims=check_webp(temporary,1920)
+        require(dims[0]<=item['width'] and dims[1]<=item['height'],'signature photo enlarged')
+    else:
+        info=json.loads(subprocess.run(['/usr/bin/ffprobe','-v','error','-show_streams','-show_format',
+             '-of','json',str(source)],capture_output=True,text=True,timeout=60,check=True).stdout)
+        original=next(s for s in info['streams'] if s.get('codec_type')=='video')
+        audio=next((s for s in info['streams'] if s.get('codec_type')=='audio'),None)
+        args=['/usr/bin/ffmpeg','-nostdin','-hide_banner','-v','error','-y','-threads','2','-filter_threads','2',
+             '-i',str(source),'-map','0:v:0','-map','0:a:0?','-map_metadata','-1','-map_chapters','-1',
+             '-vf',SIGNATURE_VIDEO_FILTER,'-c:v','libx264','-preset','medium','-crf','18','-threads','2',
+             '-pix_fmt','yuv420p','-profile:v','high','-movflags','+faststart']
+        args += ['-c:a','copy'] if audio and audio.get('codec_name')=='aac' else (['-c:a','aac','-b:a','192k'] if audio else [])
+        args += ['-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-color_range','tv',str(temporary)]
+        subprocess.run(args,capture_output=True,timeout=7200,check=True,env={**os.environ,'OMP_NUM_THREADS':'2'})
+        verify=json.loads(subprocess.run(['/usr/bin/ffprobe','-v','error','-show_streams','-show_format',
+             '-of','json',str(temporary)],capture_output=True,text=True,timeout=60,check=True).stdout)
+        out=next(s for s in verify['streams'] if s.get('codec_type')=='video')
+        require(out.get('codec_name')=='h264' and out.get('pix_fmt')=='yuv420p'
+                and max(out['width'],out['height'])<=1280
+                and (not audio or any(s.get('codec_name')=='aac' for s in verify['streams'] if s.get('codec_type')=='audio')),
+                'signature video invalid')
+        require(abs(float(verify['format']['duration'])-float(info['format']['duration']))<0.75,
+                'signature duration mismatch')
+        validate_signature(temporary,item)
+    os.chmod(temporary,0o600)
+    derivative_hash=hash_file(temporary)
+    require(derivative_hash!=expected,'signature variant unexpectedly identical to master')
+    os.link(temporary,target,follow_symlinks=False)
+    temporary.unlink()
+    private_file(target)
+    item['signaturePath']=str(target)
+    item['signatureSha256']=derivative_hash
+    item['signatureStyle']=signature_spec()
+    item['signatureReview']='required'
+    return True
+
+
+def process_signature_variants():
+    setup();manifest=load_manifest();made=checked=0
+    preset=STUDIO/'Presets/cheo-smoke-signature-look-v0.1.json'
+    value=signature_spec()
+    if preset.exists() or preset.is_symlink():
+        private_file(preset)
+        require(json.loads(preset.read_text())==value,'Signature preset differs; manual review required')
+    else:
+        atomic_json(preset,value)
+    items=[item for item in manifest['items'].values()
+           if item.get('sourceSha256') and item.get('editPath') and item.get('masterPath')]
+    require(len(items)==30,'expected completed photo/video candidate set')
+    for item in items:
+        try:
+            if signature_one(item):made+=1
+            else:checked+=1
+            atomic_json(MANIFEST,manifest)
+        except (OSError,ValueError,TypeError,KeyError,AttributeError,RuntimeError,subprocess.SubprocessError) as error:
+            diagnostic('SIGNATURE',item.get('sourceSha256','unknown'),error)
+            raise RuntimeError('Signature variant stopped safely; see private per-SHA audit') from error
+    atomic_json(MANIFEST,manifest)
+    return f'{made} alternativas Signature Look generadas · {checked} ya verificadas · 30 piezas; revisión artística pendiente'
+
+
+def watermark_target(sha,variant,video):
+    folder=STUDIO/'Watermarked'/('Videos' if video else 'Photos')
+    return folder/f"{sha}.{variant}.marked.{'mp4' if video else 'webp'}"
+
+
+def ensure_watermark_dirs():
+    root=STUDIO/'Watermarked'
+    if not root.exists():root.mkdir(mode=0o700)
+    private_file_dir(root)
+    for kind in ('Photos','Videos'):
+        folder=root/kind
+        if not folder.exists():folder.mkdir(mode=0o700)
+        private_file_dir(folder)
+
+
+def private_file_dir(path):
+    st=path.lstat()
+    require(stat.S_ISDIR(st.st_mode) and not stat.S_ISLNK(st.st_mode)
+            and st.st_uid==os.getuid() and not st.st_mode&0o077,'watermark directory unsafe')
+    require(path.resolve(strict=True).is_relative_to(STUDIO.resolve(strict=True)),
+            'watermark path escaped Studio')
+
+
+def watermark_manifest():
+    path=STUDIO/'Reports/watermarked-manifest.json'
+    if not path.exists():return {'schema':1,'credit':'© TBC Our Company · @cheosmoke','items':{}}
+    private_file(path)
+    data=json.loads(path.read_text(encoding='utf-8'))
+    require(data.get('schema')==1 and data.get('credit')=='© TBC Our Company · @cheosmoke'
+            and isinstance(data.get('items'),dict),'watermark manifest invalid')
+    return data
+
+
+def watermark_source(item,variant):
+    require(variant in ('natural','signature'),'watermark variant invalid')
+    key='signature' if variant=='signature' else 'edit'
+    path=Path(item.get(key+'Path',''));expected=item.get(key+'Sha256')
+    require(path.is_absolute() and path.resolve(strict=True).is_relative_to(STUDIO.resolve(strict=True)),
+            'watermark input outside Studio')
+    private_file(path)
+    require(isinstance(expected,str) and hash_file(path)==expected,'watermark input hash mismatch')
+    return path,expected
+
+
+def verify_watermarked(path,item,source,video):
+    private_file(path)
+    if not video:
+        dims=check_webp(path,1920)
+        source_dims=check_webp(source,1920)
+        require(dims==source_dims and dims[0]<=item['width'] and dims[1]<=item['height'],
+                'watermarked photo size invalid')
+        return
+    info=json.loads(subprocess.run(['/usr/bin/ffprobe','-v','error','-show_streams','-show_format',
+        '-of','json',str(path)],capture_output=True,text=True,timeout=60,check=True).stdout)
+    original=json.loads(subprocess.run(['/usr/bin/ffprobe','-v','error','-show_streams','-show_format',
+        '-of','json',str(source)],capture_output=True,text=True,timeout=60,check=True).stdout)
+    out=next(s for s in info['streams'] if s.get('codec_type')=='video')
+    src=next(s for s in original['streams'] if s.get('codec_type')=='video')
+    source_audio=next((s for s in original['streams'] if s.get('codec_type')=='audio'),None)
+    output_audio=next((s for s in info['streams'] if s.get('codec_type')=='audio'),None)
+    require(out.get('codec_name')=='h264' and out.get('pix_fmt')=='yuv420p'
+            and out['width']<=src['width'] and out['height']<=src['height'],
+            'watermarked video codec or size invalid')
+    require(not source_audio or output_audio and output_audio.get('codec_name')=='aac',
+            'watermarked video audio invalid')
+    require(abs(float(info['format']['duration'])-float(original['format']['duration']))<0.75,
+            'watermarked video duration mismatch')
+    subprocess.run(['/usr/bin/ffmpeg','-nostdin','-v','error','-threads','2','-i',str(path),'-f','null','-'],
+                   stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=7200,check=True)
+
+
+def watermark_one(sha,item,variant,data,label):
+    source,source_hash=watermark_source(item,variant)
+    video=bool(item.get('videoCodec'))
+    target=watermark_target(sha,variant,video)
+    key=f'{sha}:{variant}';prior=data['items'].get(key)
+    if target.exists() or target.is_symlink():
+        require(not target.is_symlink() and prior is not None,'unindexed watermark output exists')
+        private_file(target);actual=hash_file(target)
+        require(prior.get('sourceSha256')==source_hash and prior.get('outputSha256')==actual
+                and prior.get('credit')==label,'watermark output changed')
+        verify_watermarked(target,item,source,video)
+        return False
+    require(shutil.disk_usage(STUDIO).free>=10*1024*MiB,'creative storage reserve')
+    work=STUDIO/'Working'/f"{sha}.{variant}.watermark.tmp.{'mp4' if video else 'webp'}"
+    layer=STUDIO/'Working'/f'{sha}.{variant}.watermark.png'
+    if work.exists() or work.is_symlink():
+        private_file(work);work.unlink()
+    if layer.exists() or layer.is_symlink():
+        private_file(layer);layer.unlink()
+    from credits import overlay
+    try:
+        if not video:
+            with Image.open(source,formats=['WEBP']) as image:
+                image.load();base=image.convert('RGBA')
+                base.alpha_composite(overlay(*base.size,label))
+                base.save(work,format='WEBP',quality=92,method=5,exif=b'',xmp=b'')
+        else:
+            source_info=json.loads(subprocess.run(['/usr/bin/ffprobe','-v','error','-show_streams','-show_format',
+                '-of','json',str(source)],capture_output=True,text=True,timeout=60,check=True).stdout)
+            stream=next(s for s in source_info['streams'] if s.get('codec_type')=='video')
+            audio=next((s for s in source_info['streams'] if s.get('codec_type')=='audio'),None)
+            overlay(stream['width'],stream['height'],label).save(layer,format='PNG')
+            os.chmod(layer,0o600)
+            args=['/usr/bin/ffmpeg','-nostdin','-hide_banner','-v','error','-y','-threads','2',
+                '-filter_threads','2','-i',str(source),'-loop','1','-framerate','30','-i',str(layer),
+                '-filter_complex_threads','1','-filter_complex','[0:v][1:v]overlay=0:0:format=auto:shortest=1,format=yuv420p[v]',
+                '-map','[v]','-map','0:a:0?','-map_metadata','-1','-map_chapters','-1','-c:v','libx264',
+                '-threads','2','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-movflags','+faststart']
+            args+=['-c:a','copy'] if audio and audio.get('codec_name')=='aac' else (['-c:a','aac','-b:a','192k'] if audio else [])
+            for field,flag in (('color_primaries','-color_primaries'),('color_transfer','-color_trc'),
+                               ('color_space','-colorspace'),('color_range','-color_range')):
+                if stream.get(field):args += [flag,str(stream[field])]
+            args += ['-shortest',str(work)]
+            subprocess.run(args,capture_output=True,timeout=7200,check=True,
+                           env={**os.environ,'OMP_NUM_THREADS':'2'})
+        os.chmod(work,0o600);private_file(work)
+        verify_watermarked(work,item,source,video)
+        output_hash=hash_file(work)
+        used=sum(entry.stat().st_size for folder in (STUDIO/'Watermarked/Photos',STUDIO/'Watermarked/Videos')
+                 for entry in folder.iterdir() if entry.is_file() and not entry.is_symlink())
+        require(used+work.stat().st_size<=20*1024*MiB,'watermark storage cap')
+        require(output_hash!=source_hash,'watermark output identical to source')
+        data['items'][key]={'sha':sha,'variant':variant,'sourceSha256':source_hash,
+            'outputPath':str(target),'outputSha256':output_hash,'credit':label,
+            'state':'verified-private-candidate','reviewRequired':True,
+            'rightsChanged':False,'editorialChanged':False,'published':False,
+            'completedUtc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())}
+        atomic_json(WATERMARK_MANIFEST,data)
+        try:os.link(work,target,follow_symlinks=False)
+        except FileExistsError:
+            private_file(target)
+            require(hash_file(target)==output_hash,'watermark target collision')
+        work.unlink()
+        private_file(target);verify_watermarked(target,item,source,video)
+        return True
+    finally:
+        for temporary in (work,layer):
+            if temporary.exists() and not temporary.is_symlink():temporary.unlink()
+
+
+def process_watermark_candidates():
+    ensure_watermark_dirs()
+    identity=json.loads(IDENTITY.read_text(encoding='utf-8'))
+    require(identity=={'brand':'TBC Our Company','artist':'Cheo Smoke','instagram':'@cheosmoke'},
+            'art credit identity mismatch')
+    label=f"© {identity['brand']} · {identity['instagram']}"
+    data=watermark_manifest();made=checked=0
+    for sha,item in load_manifest()['items'].items():
+        require(item.get('sourceSha256')==sha and isinstance(item.get('editSha256'),str),
+                'creative item incomplete')
+        for variant in ('natural','signature'):
+            if variant=='signature' and not item.get('signaturePath'):continue
+            made+=int(watermark_one(sha,item,variant,data,label));checked+=1
+            atomic_json(WATERMARK_MANIFEST,data)
+    return f'{checked} copias verificadas · {made} generadas · privadas · revisión editorial pendiente'
 
 
 def probe_fd(fd):

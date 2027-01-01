@@ -2,11 +2,20 @@ import { join } from 'node:path';
 import { json, save } from './files.mjs';
 import { verifyPrepared } from './derive.mjs';
 
+export function sourceRootError(previous, source) {
+  if ((previous.originals?.length || previous.published?.length) && !previous.sourceRoot)
+    return 'SOURCE_ROOT_UNVERIFIED';
+  if (previous.sourceRoot && previous.sourceRoot !== source) return 'SOURCE_ROOT_CHANGED';
+  return null;
+}
+
 // Compare with the last accepted local inventory, never with a simulated run.
-export async function plan(root, previous, report) {
+export async function plan(root, previous, report, publishedItems = []) {
   const prior = new Map((previous.originals ?? []).map(f => [f.path, f.id]));
   const prepared = await json(join(root, 'prepared.json'), { items: [] });
   const ready = new Map(prepared.items.map(item => [item.id, item]));
+  const publicPairs = new Set(publishedItems.filter(item => typeof item.src === 'string' && typeof item.thumb === 'string')
+    .map(item => `${item.src}\u0000${item.thumb}`));
   const active = new Set();
   const totals = { added: 0, changed: 0, missing: 0, pending: 0, reusable: 0, skipped: 0 };
   const entries = [];
@@ -30,7 +39,10 @@ export async function plan(root, previous, report) {
     entries.push(entry);
   }
   totals.missing = prior.size;
-  const absent = prepared.items.filter(item => !active.has(item.id)).map(item => item.id);
+  // Prepared files still referenced by the retained public catalog are not stale
+  // merely because the configured source root now contains a different collection.
+  const absent = prepared.items.filter(item => !active.has(item.id) && !publicPairs.has(`${item.src}\u0000${item.thumb}`))
+    .map(item => item.id);
   return { dryRun: true, totals, entries, missingPaths: [...prior.keys()], absent,
     blocked: prior.size > 0 || absent.length > 0 || totals.changed > 0 };
 }

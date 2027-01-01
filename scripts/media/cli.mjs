@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { gallery, init, json, project, save, source, state } from './files.mjs';
 import { scan } from './scan.mjs';
-import { guardInventory, plan } from './plan.mjs';
+import { guardInventory, plan, sourceRootError } from './plan.mjs';
 import { sync } from './derive.mjs';
 import { origin, projectBatch, schedule } from './pages.mjs';
 
@@ -22,6 +22,8 @@ try {
     throw Object.assign(Error(), { code: 'MISSING_APPROVALS' });
   const index = join(state, 'inventory.json');
   const previous = await json(index, {});
+  const rootError = sourceRootError(previous, source);
+  if (rootError) throw Object.assign(Error(), { code: rootError });
   // Un permiso vencido bloquea el envío, pero no la preparación privada.
   let queue, permissionError;
   if (mode === 'auto') {
@@ -30,6 +32,7 @@ try {
   }
   const full = flag === '--full' || mode === 'publish' || queue?.status === 'ready';
   const report = await scan(source, gallery, full ? {} : previous);
+  report.sourceRoot = source;
   Object.assign(result, {
     originals: report.originals.length, legacy: report.published.length,
     duplicates: report.originals.filter(f => f.duplicate).length,
@@ -37,7 +40,9 @@ try {
     unmatched: report.matches.filter(m => !m.candidates.length).length, legacyOnly: report.legacyOnly.length,
   });
   if (mode === 'plan') {
-    const preview = await plan(state, previous, report);
+    const publicCatalog = await json(join(project,'public/media/catalog.json'),{items:[]});
+    if (!Array.isArray(publicCatalog.items)) throw Object.assign(Error(),{code:'PUBLIC_CATALOG_INVALID'});
+    const preview = await plan(state, previous, report, publicCatalog.items);
     await save(join(state, 'reports', 'plan.json'), preview);
     Object.assign(result, preview.totals, { dryRun: true, blocked: preview.blocked });
     if (preview.blocked) throw Object.assign(Error(), { code: 'REVIEW_REQUIRED' });

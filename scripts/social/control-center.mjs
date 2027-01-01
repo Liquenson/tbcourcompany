@@ -20,7 +20,7 @@ const server=createServer(async(req,res)=>{
  }
  try {
   if(config&&req.url==='/library/manage')return await manage(req,res,config,port);
-  if(config&&new URL(req.url,'http://127.0.0.1').pathname.startsWith('/creative'))return await creativeCenter(req,res,config);
+  if(config&&new URL(req.url,'http://127.0.0.1').pathname.startsWith('/creative'))return await creativeCenter(req,res,config,port);
   if(config&&req.url.startsWith('/agents')) return await center(req,res,config,port);
   if(req.method!=='GET'){res.writeHead(403);return res.end();}
   if(req.url!=='/'){

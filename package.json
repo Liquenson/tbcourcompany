@@ -17,6 +17,7 @@
     "orchestrate": "node scripts/orchestrate.mjs",
     "media:compare": "flock -n . node scripts/media/cli.mjs compare",
     "media:plan": "flock -n . node scripts/media/cli.mjs plan",
+    "media:reconcile-source": "flock -n . node scripts/media/reconcile-source.mjs",
     "media:review": "flock -n . node scripts/media/review.mjs",
     "media:watermarked": "flock -n . node scripts/media/watermarked.mjs",
     "media:stage-public": "flock -n . node scripts/media/stage-approved.mjs",

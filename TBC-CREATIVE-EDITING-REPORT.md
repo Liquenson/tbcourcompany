@@ -88,3 +88,26 @@ Los derivados se escriben solo en almacenamiento privado, con manifiestos y esta
 El supervisor continúa independiente de Codex y la terminal. Para observar su estado: `systemctl --user status tbc-agents.service`; para la cola, revisar `.tbc-media/agents/queue.db` con `scripts/agents/center.mjs`. No ejecutar RawTherapee, Darktable ni FFmpeg en paralelo con la cola. Si se detiene el servicio, el supervisor recupera las tareas `running` como reintentables al arrancar. Las fuentes permanecen en solo lectura y los temporales incompletos están confinados en `TBC_CREATIVE_STUDIO/Working`.
 
 Commits locales de implementación y documentación: `8b5376b` y `963aa16` (con `3db35a9` y commits previos). No hubo push, merge, despliegue público ni publicación de obras nuevas. Coste adicional: 0 €.
+
+## Continuación verificada — 2027-01-01
+
+Se incorporaron alternativas privadas **Cheo Smoke Signature Look v0.1-review** a partir de los másteres ya existentes: 25 WebP de fotografía y cinco MP4 H.264. No se repitió el revelado RAW ni el tratamiento base de vídeo. Las alternativas mantienen el límite de 1920 px para foto y 1280 × 720 para vídeo; no amplían la fuente, y los MP4 se decodificaron completos. El estilo usa contraste y saturación moderados, sombras ligeramente frías y altas luces cálidas. Es una propuesta técnica para revisión humana, no un look artístico aprobado.
+
+Una inspección visual de las 25 fotos, cinco vídeos y la hoja de comparación confirmó que las prendas claras conservan textura y no se observó recorte severo en las muestras examinadas. La luz cálida del lugar es consistente; 21 fotos conservan una bandera técnica por ISO alto. Ninguna señal automática certifica criterio artístico. También se corrigió la orientación de las referencias JPEG **solo en copias privadas de comparación**, usando la orientación EXIF 8 de las fuentes. Los RAW y los másteres revelados permanecieron sin cambios.
+
+Creative Studio ahora permite ver Natural Professional, la alternativa Darktable y Signature; reproducir las dos versiones de vídeo; mostrar el crédito enlazado y una superposición de marca de agua de muestra; y seleccionar obras individuales o en lote, con cuenta de archivos y bytes. La aprobación editorial está restringida a `operator`, con token HMAC CSRF, validación de origen, auditoría y cotejo SHA-256 del derivado elegido. `tbc` permanece en modo lectura. La migración SQLite 6 registra cada decisión en historial. Una decisión editorial no cambia `rights` ni `visibility`: las 30 obras continúan privadas y con derechos pendientes. La prueba Playwright emuló iPhone 13 en Chrome; no se probó un iPhone físico ni Safari.
+
+La marca de agua se prepara como superposición visual en las comparaciones: **no se exportó una marca de agua incrustada** ni se generó un paquete publicable. La aprobación de lote se probó con el POST interceptado en el navegador; no se registró ninguna aprobación real.
+
+### Evidencias de esta continuación
+
+- Verificación SHA-256 privada: 30/30 fuentes, 30/30 derivados base y 30/30 variantes Signature coinciden con el manifiesto.
+- Agente 7, tarea 1022: 30 piezas; 9 variantes Signature generadas en esa ejecución y 21 existentes reutilizadas tras validación; revisión artística pendiente. Máximo observado: 101,192 ms de pared, 76.16 s de CPU y 680,960 KiB de RSS.
+- Pruebas JavaScript: `npm test` pasó 81/81. Se hizo determinista la fecha de la muestra de cuota de `tests/pages.test.mjs` para evitar que el test expire al cruzar el mes UTC. El guard de swap histórico continúa exigiendo contención real.
+- Pruebas Python de worker, medios y revisión: 15/15. `astro check` directo: 79 archivos, cero errores/avisos. `npm run check` no pasó su compuerta deliberadamente: `MEDIA_APPROVAL_REQUIRED`, porque prepara una compilación pública y no hay aprobaciones para estas obras.
+- Playwright: 30 tarjetas, selección múltiple y suma de bytes en emulación iPhone 13; `tbc` no ve controles de escritura; se rechazaron origen/CSRF inválidos. El POST de aprobación se interceptó y no cambió SQLite.
+- Smoke test tras reiniciar solo `tbc-control-center.service`: `HTTPConnection OK` y `HTTPSConnection OK` por Tailscale. Las rutas Signature devuelven WebP y MP4 con soporte Range. `tbc-control-center.service`, `tbc-agents.service` y `tbc-plug.timer` están activos; no se reinició el supervisor.
+- Producción: apex y `www` responden 200. El catálogo remoto coincide con el local: 25 obras (18 fotos, siete vídeos); 50/50 recursos `src` y `thumb` respondieron. No se publicó ni desplegó ninguna de las 30 obras nuevas.
+- La verificación full de `media:plan` falló de forma cerrada con un `Error` sin código ni etapa. El cotejo SHA explícito de las 30 fuentes y 60 derivados sí terminó sin discrepancias; el fallo del plan no alteró el catálogo ni los archivos.
+
+Se integró localmente `origin/main` en `84c6bd9`; los siete iconos SVG incorporados en `730a75f` permanecen presentes. No se hizo push, merge a `main` ni despliegue en esta continuación. Las nuevas capacidades y los derivados permanecen sin sincronizar/publicar hasta completar los controles editoriales y el procedimiento de rama autorizado.

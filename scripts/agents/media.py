@@ -320,12 +320,17 @@ def execute(db, agent):
         if isinstance(result,dict):
             return result
         summary = result
+        if agent==7:
+            from creative_media import process_signature_variants
+            summary += ' · '+process_signature_variants()
     elif agent == 10:
         summary = dam(db)
     elif agent == 11:
         summary = visual(list(eligible(db)))
     elif agent == 13:
         summary = marks(db)
+        from creative_media import process_watermark_candidates
+        summary += ' · Creative Studio: '+process_watermark_candidates()
     else:
         raise ValueError('agent')
     if agent==11:

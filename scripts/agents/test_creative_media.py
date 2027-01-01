@@ -1,10 +1,14 @@
 import tempfile
 import unittest
 from pathlib import Path
+import hashlib
+import os
+from unittest.mock import patch
 from PIL import Image
 
 from creative_media import (bits_per_sample, color_pipeline, copy_private_derivative,
-                            photo_derivative_paths, profile_for_iso, qc, render_command)
+                            photo_derivative_paths, profile_for_iso, qc, render_command,
+                            orientation_ops, signature_spec, signature_target, watermark_one)
 
 
 class CreativeMediaTests(unittest.TestCase):
@@ -77,6 +81,83 @@ class CreativeMediaTests(unittest.TestCase):
             self.assertIn('posible_subexposicion',result['flags'])
             self.assertIn('ruido_iso_alto_revision',result['flags'])
             self.assertEqual(result['artisticReview'],'required')
+
+    def test_signature_candidates_are_named_separately_and_carry_reviewable_parameters(self):
+        sha='a'*64
+        photo={'sourceSha256':sha}
+        video={'sourceSha256':sha,'videoCodec':'h264'}
+        self.assertEqual(signature_target(photo).name,sha+'.signature.webp')
+        self.assertEqual(signature_target(video).name,sha+'.signature.mp4')
+        spec=signature_spec()
+        self.assertEqual(spec['name'],'Cheo Smoke Signature Look')
+        self.assertIn('16-bit TIFF master',spec['photo'])
+        self.assertIn('cool shadows/warm highlights',spec['video'])
+
+    def test_embedded_camera_reference_uses_raw_orientation(self):
+        self.assertEqual(orientation_ops(8),['-rotate','270'])
+        self.assertEqual(orientation_ops(6),['-rotate','90'])
+        self.assertEqual(orientation_ops(1),[])
+
+    def test_watermarked_private_candidate_is_idempotent_and_does_not_change_review_state(self):
+        import creative_media as module
+        original=module.STUDIO;original_manifest=module.WATERMARK_MANIFEST
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                root=Path(folder);module.STUDIO=root;module.WATERMARK_MANIFEST=root/'Reports/watermarked-manifest.json'
+                for name in ('Edited/Photos','Working','Reports','Watermarked','Watermarked/Photos','Watermarked/Videos'):
+                    path=root/name;path.mkdir(parents=True,mode=0o700,exist_ok=True);os.chmod(path,0o700)
+                sha='b'*64;source=root/'Edited/Photos'/f'{sha}.webp'
+                Image.new('RGB',(640,480),'#554433').save(source,format='WEBP');os.chmod(source,0o600)
+                source_hash=hashlib.sha256(source.read_bytes()).hexdigest()
+                item={'sourceSha256':sha,'editPath':str(source),'editSha256':source_hash,
+                      'width':640,'height':480,'rights':'pending','editorial':'pending',
+                      'publishable':False}
+                manifest={'schema':1,'credit':'© TBC Our Company · @cheosmoke','items':{}}
+                with patch('creative_media.shutil.disk_usage',return_value=type('Usage',(),{
+                    'total':20*1024**3,'used':1*1024**3,'free':19*1024**3})()):
+                    self.assertTrue(watermark_one(sha,item,'natural',manifest,manifest['credit']))
+                target=module.watermark_target(sha,'natural',False)
+                with Image.open(target) as result:self.assertEqual(result.size,(640,480))
+                self.assertEqual(manifest['items'][f'{sha}:natural']['state'],'verified-private-candidate')
+                self.assertFalse(manifest['items'][f'{sha}:natural']['published'])
+                self.assertFalse(manifest['items'][f'{sha}:natural']['rightsChanged'])
+                self.assertFalse(manifest['items'][f'{sha}:natural']['editorialChanged'])
+                self.assertFalse(watermark_one(sha,item,'natural',manifest,manifest['credit']))
+                self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(),source_hash)
+                self.assertEqual(item['rights'],'pending');self.assertEqual(item['editorial'],'pending')
+        finally:module.STUDIO=original;module.WATERMARK_MANIFEST=original_manifest
+
+    def test_video_watermark_candidate_is_h264_aac_and_decodes(self):
+        import creative_media as module
+        original=module.STUDIO;original_manifest=module.WATERMARK_MANIFEST
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                root=Path(folder);module.STUDIO=root;module.WATERMARK_MANIFEST=root/'Reports/watermarked-manifest.json'
+                for name in ('Edited/Videos','Working','Reports','Watermarked','Watermarked/Photos','Watermarked/Videos'):
+                    path=root/name;path.mkdir(parents=True,mode=0o700,exist_ok=True);os.chmod(path,0o700)
+                sha='c'*64;source=root/'Edited/Videos'/f'{sha}.mp4'
+                import subprocess
+                subprocess.run(['/usr/bin/ffmpeg','-nostdin','-v','error','-f','lavfi','-i',
+                    'color=c=0x5a4a3a:s=640x480:r=25:d=1','-f','lavfi','-i',
+                    'sine=frequency=440:sample_rate=48000:duration=1','-map','0:v:0','-map','1:a:0',
+                    '-c:v','libx264','-threads','1','-pix_fmt','yuv420p','-c:a','aac','-b:a','96k',
+                    '-shortest','-y',str(source)],check=True,timeout=60)
+                os.chmod(source,0o600);source_hash=hashlib.sha256(source.read_bytes()).hexdigest()
+                item={'sourceSha256':sha,'editPath':str(source),'editSha256':source_hash,
+                      'videoCodec':'h264','width':640,'height':480,'rights':'pending',
+                      'editorial':'pending','publishable':False}
+                manifest={'schema':1,'credit':'© TBC Our Company · @cheosmoke','items':{}}
+                with patch('creative_media.shutil.disk_usage',return_value=type('Usage',(),{
+                    'total':20*1024**3,'used':1*1024**3,'free':19*1024**3})()):
+                    self.assertTrue(watermark_one(sha,item,'natural',manifest,manifest['credit']))
+                target=module.watermark_target(sha,'natural',True)
+                self.assertEqual(module.hash_file(target),manifest['items'][f'{sha}:natural']['outputSha256'])
+                info=subprocess.run(['/usr/bin/ffprobe','-v','error','-show_entries','stream=codec_name',
+                    '-of','json',str(target)],capture_output=True,text=True,check=True,timeout=30)
+                self.assertIn('aac',info.stdout)
+                self.assertFalse(manifest['items'][f'{sha}:natural']['published'])
+                self.assertEqual(item['rights'],'pending');self.assertEqual(item['editorial'],'pending')
+        finally:module.STUDIO=original;module.WATERMARK_MANIFEST=original_manifest
 
 
 if __name__=='__main__':unittest.main()

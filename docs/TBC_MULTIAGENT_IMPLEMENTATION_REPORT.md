@@ -1,5 +1,13 @@
 # TBC OUR COMPANY · Informe de implementación
 
+## Continuación Creative Studio V3.0 · 2027-01-01
+
+El estado actualizado de Creative Studio está en [TBC-CREATIVE-STUDIO-REPORT.md](../TBC-CREATIVE-STUDIO-REPORT.md) y el checkpoint estructurado en [TBC-CREATIVE-STUDIO-STATE.json](../TBC-CREATIVE-STUDIO-STATE.json). Evidencia de esta fase: `media:plan --full` terminó en `ok` sin mutar catálogo; `npm test` pasó 84/84; las pruebas Python del procesador y de revisión pasaron 12/12 y 2/2; Playwright Chromium comprobó selección/revisión móvil emulada sin enviar una aprobación real; HTTP local y HTTPS privado Tailscale respondieron correctamente.
+
+La generación de crédito/marca quedó idempotente y aislada: 60 variantes privadas, todas con revisión requerida y ninguna publicada. Se corrigió además el import local de `worker` para pruebas directas de `creative_media.py`. La contabilidad de derechos y la decisión editorial siguen independientes. Esta nota no certifica Safari físico, publicación, push, CI, merge ni despliegue. Los módulos de audio, color avanzado, efectos, IA visual, herramientas editoriales completas y capacidades externas permanecen parciales o pendientes según el informe de estado.
+
+En esta fase no hubo actividad de subagentes ni coste externo. La rama candidata conserva el cambio local de `origin/main` que introdujo los siete iconos SVG sociales. La sincronización del código sigue condicionada a `pages:prepush`, revisión del staging y controles CI; no debe incluirse ningún medio o estado privado.
+
 ## Auditoría independiente y preparación de producción · 21 de diciembre de 2026
 
 **Versión vigente** en `agentes-tbcweb`. Se auditó la base `5061ed6` y se integraron las [correcciones c0d3b7c](https://github.com/Liquenson/tbcourcompany/commit/c0d3b7c76a13c1fd7ab4293bc825b6874d171ff6). La [guía operativa](../scripts/README-tbc-media.md) especifica los controles. R2 permanece desactivado. No se contrató ningún servicio ni se habilitó facturación.
