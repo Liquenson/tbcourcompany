@@ -66,15 +66,44 @@ def connect():
     if version < 4:
         from management import migrate
         migrate(db)
-    elif version != 4:
+    elif version > 6:
         raise ValueError('schema')
+    if version < 5:
+        db.executescript('''BEGIN IMMEDIATE;
+            CREATE TABLE IF NOT EXISTS scan_fingerprint(
+              name TEXT PRIMARY KEY,sha TEXT NOT NULL,device INTEGER NOT NULL,inode INTEGER NOT NULL,
+              bytes INTEGER NOT NULL,mtime_ns INTEGER NOT NULL,ctime_ns INTEGER NOT NULL);
+            CREATE INDEX IF NOT EXISTS scan_fingerprint_sha ON scan_fingerprint(sha);
+            PRAGMA user_version=5;
+            COMMIT;''')
+    if version < 6:
+        db.executescript('''BEGIN IMMEDIATE;
+            CREATE TABLE IF NOT EXISTS creative_review_history(
+              id INTEGER PRIMARY KEY, at INTEGER NOT NULL DEFAULT(unixepoch()),
+              sha TEXT NOT NULL, decision TEXT NOT NULL CHECK(decision IN ('approved','pending')),
+              variant TEXT NOT NULL, reviewer TEXT NOT NULL, note TEXT NOT NULL DEFAULT '');
+            CREATE INDEX IF NOT EXISTS creative_review_sha ON creative_review_history(sha,id DESC);
+            PRAGMA user_version=6;
+            COMMIT;''')
     return db
 
 
 def opened(root, name):
-    if Path(name).name != name or name in ('.','..'):
+    parts = name.split('/')
+    if (not name or name.startswith('/') or any(p in ('','.','..') for p in parts)
+            or any('\\' in p or '\x00' in p for p in parts)):
         raise ValueError('path')
-    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=root)
+    parent = os.dup(root)
+    try:
+        for component in parts[:-1]:
+            child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                            dir_fd=parent)
+            os.close(parent)
+            parent = child
+        fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                     dir_fd=parent)
+    finally:
+        os.close(parent)
     s = os.fstat(fd)
     if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1:
         os.close(fd)
@@ -95,28 +124,82 @@ def scan(db, root, hd):
     locked={sha for (_,sha),state in states.items() if state in hidden}
     reserved={name for (name,_),state in states.items() if state in ('archived','trash')}
     found = {}
-    for name in sorted(os.listdir(root)):
-        ext = Path(name).suffix.lower()
-        if ext not in VIDEO | {'.png','.arw','.jpg','.jpeg','.webp'}:
-            continue
-        with opened(root,name) as f:
-            before = os.fstat(f.fileno())
-            sha = digest(f)
-            after = os.stat(name,dir_fd=root,follow_symlinks=False)
-            if (before.st_dev,before.st_ino,before.st_ctime_ns,before.st_size)!=(
-                    after.st_dev,after.st_ino,after.st_ctime_ns,after.st_size):
-                raise ValueError('unstable source')
-            state=states.get((name,sha))
-            if state in hidden or name in reserved or (state is None and sha in locked):
+    fingerprints={name:(sha,device,inode,size,mtime,ctime)
+        for name,sha,device,inode,size,mtime,ctime in
+        db.execute('SELECT name,sha,device,inode,bytes,mtime_ns,ctime_ns FROM scan_fingerprint')}
+    observed={}
+    allowed = VIDEO | {'.png','.arw','.jpg','.jpeg','.webp'}
+    ignored = {'.ds_store','thumbs.db','desktop.ini'}
+    def walk(directory, prefix=''):
+        for entry in sorted(os.listdir(directory)):
+            if entry == '.DS_Store' or entry.startswith('._') or entry.lower() in ignored:
                 continue
-            found[name] = sha,before.st_size
+            if any(0xD800 <= ord(char) <= 0xDFFF for char in entry):
+                continue
+            relative = f'{prefix}/{entry}' if prefix else entry
+            st = os.stat(entry, dir_fd=directory, follow_symlinks=False)
+            if stat.S_ISLNK(st.st_mode):
+                continue
+            if stat.S_ISDIR(st.st_mode):
+                child = os.open(entry, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                                dir_fd=directory)
+                try:
+                    yield from walk(child, relative)
+                finally:
+                    os.close(child)
+            elif stat.S_ISREG(st.st_mode) and Path(entry).suffix.lower() in allowed:
+                yield relative
+    for name in walk(root):
+        parts=name.split('/')
+        parent=os.dup(root)
+        try:
+            for component in parts[:-1]:
+                child=os.open(component,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=parent)
+                os.close(parent); parent=child
+            initial=os.stat(parts[-1],dir_fd=parent,follow_symlinks=False)
+            if initial.st_nlink!=1:raise ValueError('unsafe source link')
+            fingerprint=(initial.st_dev,initial.st_ino,initial.st_size,initial.st_mtime_ns,initial.st_ctime_ns)
+            cached=fingerprints.get(name)
+            if Path(name).suffix.lower()=='.arw':
+                # AppleDouble companions can have an image extension without a `._` prefix.
+                with opened(root,name) as f:
+                    if f.read(4)==b'\x00\x05\x16\x07':continue
+                    if cached and cached[1:]==fingerprint:
+                        sha=cached[0]
+                    else:
+                        f.seek(0);before=os.fstat(f.fileno());sha=digest(f)
+                        after=os.stat(parts[-1],dir_fd=parent,follow_symlinks=False)
+                        if (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns)!=(
+                                after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns):
+                            raise ValueError('unstable source')
+            elif cached and cached[1:]==fingerprint:
+                sha=cached[0]
+            else:
+                with opened(root,name) as f:
+                    before=os.fstat(f.fileno());sha=digest(f)
+                    after=os.stat(parts[-1],dir_fd=parent,follow_symlinks=False)
+                    if (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns)!=(
+                            after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns):
+                        raise ValueError('unstable source')
+            final=os.stat(parts[-1],dir_fd=parent,follow_symlinks=False)
+            if (final.st_dev,final.st_ino,final.st_size,final.st_mtime_ns,final.st_ctime_ns)!=fingerprint:
+                raise ValueError('unstable source')
+            observed[name]=(sha,*fingerprint)
+            size=initial.st_size
+        finally:
+            os.close(parent)
+        state=states.get((name,sha))
+        if state in hidden or name in reserved or (state is None and sha in locked):
+            continue
+        found[name] = sha,size
     if not found and (not locked or db.execute('SELECT 1 FROM files WHERE present').fetchone()):
         raise ValueError('empty source')
     counts = collections.Counter(v[0] for v in found.values())
     old = dict(db.execute('select name,sha from files where present'))
     with db:
         db.execute('update files set present=0')
-        db.execute("update jobs set status='queued' where status in ('running','error')")
+        # A failed validation is a quarantine state, not a transient interruption.
+        db.execute("update jobs set status='queued' where status='running'")
         db.executemany('insert or ignore into holds values(?)',
                        [(sha,) for sha,n in counts.items() if n>1])
         holds = {row[0] for row in db.execute('select sha from holds')}
@@ -138,11 +221,14 @@ def scan(db, root, hd):
             for p in profiles:
                 db.execute("insert or ignore into jobs values(?,?,'queued',null)",(sha,p))
                 if not complete(sha,p,Path(name).suffix.lower() in VIDEO):
-                    db.execute("update jobs set status='queued' where sha=? and profile=?",(sha,p))
+                    db.execute("update jobs set status='queued' where sha=? and profile=? AND status!='error'",(sha,p))
         if old or any((name,sha) not in states for name,(sha,_) in found.items()):
             db.execute('UPDATE management_control SET revision=revision+1')
         for sha in old.values():
             db.execute("insert into audit(event,sha) values('removed',?)",(sha,))
+        db.execute('DELETE FROM scan_fingerprint')
+        db.executemany('INSERT INTO scan_fingerprint(name,sha,device,inode,bytes,mtime_ns,ctime_ns) VALUES(?,?,?,?,?,?,?)',
+                       [(name,*values) for name,values in observed.items()])
 
 
 def complete(sha,p,video):
@@ -160,7 +246,6 @@ def metadata(f, name):
     src = f'/proc/self/fd/{fd}'
     ext = Path(name).suffix.lower()
     meta = json.loads(run('exiftool','-json','-n',src,fd=fd))[0]
-    w,h = meta['ImageWidth'],meta['ImageHeight']
     video = ext in VIDEO
     if video:
         probe = json.loads(run('ffprobe','-v','error','-protocol_whitelist','file','-f','mov',
@@ -171,8 +256,10 @@ def metadata(f, name):
         if angle % 180:
             w,h = h,w
         meta.update(codec=v['codec_name'],duration=float(probe['format']['duration']),rotation=angle)
-    elif meta.get('Orientation',1) in (5,6,7,8):
-        w,h = h,w
+    else:
+        w,h = meta['ImageWidth'],meta['ImageHeight']
+        if meta.get('Orientation',1) in (5,6,7,8):
+            w,h = h,w
     meta.update(w=w,h=h,shape=orientation(w,h))
     return meta
 

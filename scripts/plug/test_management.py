@@ -2,6 +2,7 @@
 import fcntl, hashlib, json, os, shutil, sqlite3, tempfile, unittest
 from contextlib import ExitStack
 from pathlib import Path
+from PIL import Image
 import worker as w
 import management as m
 
@@ -17,21 +18,21 @@ class Management(unittest.TestCase):
         self.base=self.tmp/'plug'; self.agents=self.tmp/'agents'
         for folder in (self.source,self.trash,self.base,self.agents):
             folder.mkdir(mode=0o700)
-        original=w.BASE
-        real=Path(w.json.loads((original/'config.json').read_text())['source'])
-        pictures=sorted(p for p in real.iterdir() if p.suffix.lower()=='.png' and p.is_file())[:2]
-        self.assertEqual(len(pictures),2)
         self.names=[]; self.hashes=[]
-        for i,p in enumerate(pictures):
-            name=f'temporary-{i}.png'; target=self.source/name; shutil.copyfile(p,target)
+        for i in range(2):
+            name=f'temporary-{i}.png'; target=self.source/name
+            Image.new('RGB',(16+i,12),(30+i*20,70,90)).save(target)
             self.names.append(name); self.hashes.append(hashlib.sha256(target.read_bytes()).hexdigest())
         (self.base/'config.json').write_text(json.dumps({'source':str(self.source)}))
         os.chmod(self.base/'config.json',0o600)
         (self.agents/'dispatch.lock').touch(mode=0o600)
         queue=self.agents/'queue.db'
-        with sqlite3.connect(queue) as q:
+        q=sqlite3.connect(queue)
+        try:
             q.executescript('CREATE TABLE agents(id INTEGER PRIMARY KEY,mode TEXT); CREATE TABLE tasks(agent INTEGER,reason TEXT,UNIQUE(agent,reason));')
             q.executemany("INSERT INTO agents VALUES(?,'activo')",[(i,) for i in range(2,29)])
+        finally:
+            q.close()
         os.chmod(queue,0o600)
         oldbase=w.BASE
         w.BASE=self.base
@@ -116,6 +117,26 @@ class Management(unittest.TestCase):
         self.assertTrue(self.call('archive',[self.uids[1]])['ok'])
         self.assertEqual(self.db.execute('SELECT count(*) FROM management_intent').fetchone()[0],0)
         self.assertEqual(hashlib.sha256(target.read_bytes()).hexdigest(),self.hashes[0])
+
+    def test_nested_inventory_can_be_trashed_and_restored_safely(self):
+        nested=self.source/'camera'/'day-1'
+        nested.mkdir(parents=True,mode=0o700)
+        image=nested/'frame.png'
+        Image.new('RGB',(22,14),(80,40,120)).save(image)
+        fd=os.open(self.source,os.O_DIRECTORY|os.O_NOFOLLOW)
+        try:
+            w.scan(self.db,fd,False)
+        finally:
+            os.close(fd)
+        row=self.db.execute("SELECT uid,sha FROM managed WHERE name='camera/day-1/frame.png'").fetchone()
+        self.assertIsNotNone(row)
+        self.assertTrue(self.call('trash',[row[0]])['ok'])
+        self.assertFalse(image.exists())
+        trash=self.trash/(row[0]+'.media')
+        self.assertTrue(trash.is_file())
+        self.assertTrue(self.call('restore',[row[0]])['ok'])
+        self.assertTrue(image.is_file())
+        self.assertEqual(hashlib.sha256(image.read_bytes()).hexdigest(),row[1])
 
 
 if __name__=='__main__': unittest.main()

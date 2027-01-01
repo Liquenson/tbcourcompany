@@ -395,7 +395,9 @@ test('sin saldo comprobado para el lote no se copia, compila ni envía',async()=
     return args[0]==='ls-remote'?grant.base+'\trefs/heads/'+branch:git(...args);
   };
   for (const quota of [undefined,{...grant.quota,pagesBuilds:500}]) {
-    await save(release,{...grant,quota});
+    // Keep the quota sample fresh for this assertion even if the suite crosses UTC month rollover.
+    const measured=quota?{...quota,checkedAt:new Date().toISOString()}:quota;
+    await save(release,{...grant,quota:measured});
     await schedule(root,now-1900000);
     const queue=await schedule(root,now);
     const batch=await projectBatch(root,media,report,queue);

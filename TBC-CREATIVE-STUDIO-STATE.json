@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "updatedAt": "2027-01-01",
+  "repository": "Liquenson/tbcourcompany",
+  "worktree": "/home/liquenson/Documentos/workspace/tbc-control-center",
+  "branch": "tbc-plug-and-publish",
+  "headAtCheckpointStart": "84c6bd9684718ba91584559551bb0e65c7b1d82f",
+  "phase": "creative-studio-v3-progressive-validation",
+  "costAdditionalEuros": 0,
+  "sourceOriginalsModified": false,
+  "publicCatalogChanged": false,
+  "newWorksPublic": false,
+  "publicCatalog": {
+    "worksRetained": 25,
+    "photos": 18,
+    "videos": 7,
+    "socialIconsRetained": 7
+  },
+  "creativeCandidates": {
+    "rawPhotosDeveloped": 25,
+    "videosDeveloped": 5,
+    "malformedVideoPendingReview": 1,
+    "newWorksRights": "pending",
+    "newWorksEditorial": "pending",
+    "newWorksPublishable": false,
+    "privateWatermarkedVariants": 60,
+    "privateWatermarkedBytes": 116660919,
+    "watermarkedPublished": 0
+  },
+  "checks": {
+    "mediaPlanFull": "verified-ok-read-only",
+    "javascriptTests": "84/84 passed",
+    "creativeMediaTests": "12/12 passed",
+    "creativeReviewTests": "2/2 passed",
+    "playwrightChromiumPhoneEmulation": "passed; POST intercepted",
+    "physicalSafariIphone": "not verified; local WebKit blocked by missing libraries",
+    "loopbackHttp": "passed",
+    "tailscaleHttps": "passed",
+    "npmPagesPrepush": "pending",
+    "githubCi": "pending",
+    "push": "pending",
+    "merge": "pending",
+    "deployment": "not run"
+  },
+  "services": {
+    "tbc-control-center.service": "active",
+    "tbc-agents.service": "active",
+    "tbc-plug.timer": "active",
+    "agentQueueQueuedOrRunningAtCheck": 0
+  },
+  "hardwareSample": {
+    "memoryAvailableGiB": 4.7,
+    "swapUsedGiB": 3.9,
+    "swapTotalGiB": 4.0,
+    "memoryPsiSomeAvg10": 0,
+    "memoryPsiFullAvg10": 0,
+    "temperatureCObservedRange": [58, 73],
+    "filesystemAvailableGiB": 271,
+    "swapoffExecuted": false
+  },
+  "completedThisPhase": [
+    "scoped AGENTS.md instruction update",
+    "AppleDouble and malformed-media planning fix",
+    "explicit configured-source reconciliation with archive",
+    "private watermarked derivatives and credits SHA verified",
+    "direct creative module import fixed",
+    "individual and batch review UI verified in Chromium phone emulation",
+    "loopback and private Tailscale service smoke checks"
+  ],
+  "pending": [
+    "finish pages:prepush and staged content audit",
+    "commit and push authorized code after checks",
+    "review CI and integrate code only after passing controls",
+    "continue V3 audio, advanced color/effects, local visual AI and preset catalog capabilities",
+    "physical iPhone Safari verification",
+    "artistic and rights/editorial decisions for each of the 30 new works"
+  ],
+  "nextAction": "Run syntax/security and pages:prepush checks; inspect exact candidate diff and ensure private media/state are excluded before commit or push."
+}

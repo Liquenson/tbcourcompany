@@ -84,3 +84,11 @@ Se leyó íntegramente el documento maestro V3.0 y `samsungred.md`. El panel pri
 Este incremento es solo una vista operativa de lectura y enlaces a funciones existentes. No es un editor de foto/vídeo/audio, una estación de montaje, inferencia visual, sincronización externa ni consola de publicación. La presión de swap sigue sobre el umbral del supervisor; por eso no se ejecutaron renders, instalaciones ni pruebas sostenidas de GPU. No se verificó Safari en un iPhone físico. El código de Creative Studio se guardó en un commit local `9b0d48f`; aún no se ha enviado ni tiene CI/Preview. El push queda sujeto a `pages:prepush`.
 
 La vista `/creative` también se verificó por el hostname HTTPS tailnet-only de Serve: anónimo 401 y lector 200 con 32 filas. Tras un reinicio de Control Center, una solicitud emitida inmediatamente antes de terminar el arranque encontró conexión rechazada; al repetirse con el servicio `active`, lector y operador dieron 200. No fue necesario tocar ni Tailscale ni supervisor.
+
+## Integración Creative Studio V3 · 31 de diciembre de 2026
+
+La PR #24 (`cba711978f02efef30b7fd8681b6ba9229a092dc`) pasó Astro CI `53014584179`, Cloudflare Pages Preview `5713cf1f-de89-4511-b665-bd81c6ea070f` y Workers Builds `192467c0-e27e-4cf2-a88f-ea125a8f94db`; la Preview tenía 25 entradas y no contenía la ruta privada. Se integró como `5c8b3d8b8c1d3b39c0fa49792dbcc5a9f6c668b9`; CI de main `53014840732` terminó `success`. Pages activó el deployment `4bc0cd78-b17d-45fc-af19-0a17862e6b50`. En ese deployment, apex y `www`, el catálogo siguió con 25 entradas y las 25 fichas por host respondieron 200 con el crédito y medio correctos. La nueva ruta administrativa no está publicada ni se sirve desde Pages; permanece en el servicio privado de Ubuntu.
+
+## Checkpoint de recursos · 31 de diciembre de 2026
+
+El monitor volvió a informar presión de swap (3.697/4.095 MiB). La tarea 425 del Media Scanner sigue persistida; el proceso worker está suspendido automáticamente por SIGSTOP y el supervisor registró el evento. Los servicios `tbc-control-center`, `tbc-agents` y `tbc-plug.timer` permanecen activos; no se envió una señal manual al worker ni se arrancó un render. Herramientas pesadas e instalaciones de Creative Studio continúan aplazadas por el guard existente.

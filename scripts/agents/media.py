@@ -70,7 +70,7 @@ def scan(db):
     changes = collections.Counter(row[0] for row in db.execute(
         'SELECT event FROM audit WHERE rowid>?', (before,)))
     pending, = db.execute("""SELECT count(*) FROM files JOIN jobs USING(sha)
-        WHERE present AND NOT duplicate AND status!='done'""").fetchone()
+        WHERE present AND NOT duplicate AND status IN ('queued','running')""").fetchone()
     summary = (f"{len(inventory(db))} SHA-256 comprobados · {changes['new']} altas · "
                f"{changes['changed']} cambios · {changes['removed']} bajas · {pending} pendientes")
     with db:
@@ -82,7 +82,7 @@ def scan(db):
 
 def eligible(db, all_profiles=False):
     for row in db.execute("""SELECT name,sha,status,profile,meta FROM files JOIN jobs USING(sha)
-            WHERE present AND NOT duplicate AND (profile=720 OR ?) ORDER BY bytes""",
+            WHERE present AND NOT duplicate AND status!='error' AND (profile=720 OR ?) ORDER BY bytes""",
             (all_profiles,)).fetchall():
         require(re.fullmatch('[a-f0-9]{64}', row['sha']) and row['profile'] in (720,1080))
         yield row
@@ -94,21 +94,30 @@ def kind(row):
 
 
 def metadata(db, rows):
-    extracted = 0
+    extracted = errors = 0
     for row in rows:
-        meta = json.loads(row['meta'] or '{}')
-        if not meta:
-            with original(row) as f:
-                meta = w.metadata(f, row['name'])
-                require(w.digest(f) == row['sha'])
+        try:
+            meta = json.loads(row['meta'] or '{}')
+            if not meta:
+                with original(row) as f:
+                    meta = w.metadata(f, row['name'])
+                    require(w.digest(f) == row['sha'])
+                with db:
+                    db.execute('UPDATE jobs SET meta=? WHERE sha=? AND profile=720',
+                               (json.dumps(meta), row['sha']))
+                extracted += 1
+            require(meta['w'] > 0 and meta['h'] > 0 and meta['FileType'])
+            if kind(row) == 8:
+                require(meta['codec'] and meta['duration'] > 0)
+        except (ValueError, KeyError, TypeError, OSError, w.subprocess.SubprocessError) as exc:
+            errors += 1
             with db:
-                db.execute('UPDATE jobs SET meta=? WHERE sha=? AND profile=720',
-                           (json.dumps(meta), row['sha']))
-            extracted += 1
-        require(meta['w'] > 0 and meta['h'] > 0 and meta['FileType'])
-        if kind(row) == 8:
-            require(meta['codec'] and meta['duration'] > 0)
-    return f'{len(rows)} fichas técnicas comprobadas · {extracted} extraídas'
+                db.execute("UPDATE jobs SET status='error',meta=? WHERE sha=? AND profile=720",
+                           (json.dumps({'FileType':Path(row['name']).suffix.upper().lstrip('.'),
+                                        'error':type(exc).__name__}),row['sha']))
+                db.execute("INSERT INTO audit(event,sha,detail) VALUES('metadata-review',?,?)",
+                           (row['sha'],type(exc).__name__))
+    return f'{len(rows)} fichas revisadas · {extracted} extraídas · {errors} en cuarentena técnica'
 
 
 def classify(db, rows):
@@ -189,9 +198,19 @@ def validate(row, meta):
 
 
 def optimize(db, agent):
+    if agent == 9:
+        from creative_media import process_raw
+        return process_raw(db)
+    if agent == 8:
+        from creative_media import process_video
+        return process_video(db)
     count = made = errors = 0
     for row in eligible(db, True):
         if kind(row) != agent:
+            continue
+        # ARW is developed from the sensor mosaic by RAW Processing (agent 09).
+        # Never route a RAW source through the embedded-JPEG preview path here.
+        if agent == 7 and kind(row) == 9:
             continue
         count += 1
         sha,p = row['sha'],row['profile']
@@ -223,14 +242,15 @@ def optimize(db, agent):
 
 def dam(db):
     require(db.execute('PRAGMA integrity_check').fetchone()[0]=='ok')
-    total,private,held,ready = db.execute("""SELECT count(*),coalesce(sum(visibility='private'),0),
-        coalesce(sum(duplicate),0),coalesce(sum(NOT duplicate AND status='done'),0) FROM files
+    total,private,held,ready,review = db.execute("""SELECT count(*),coalesce(sum(visibility='private'),0),
+        coalesce(sum(duplicate),0),coalesce(sum(NOT duplicate AND status='done'),0),
+        coalesce(sum(NOT duplicate AND status='error'),0) FROM files
         JOIN jobs USING(sha) JOIN attribution USING(sha) WHERE present AND profile=720""").fetchone()
     require(total == len(inventory(db)) == private)
-    require(held+ready == total)
+    require(held+ready+review == total)
     for row in eligible(db,True):
         require(row['status']=='done' and w.complete(row['sha'],row['profile'],kind(row)==8))
-    return f'{total} privadas · {ready} preparadas · {held} retenidas · SQLite íntegro'
+    return f'{total} privadas · {ready} derivadas completas · {held} duplicadas retenidas · {review} en revisión · SQLite íntegro'
 
 
 def visual(rows):
@@ -296,13 +316,21 @@ def execute(db, agent):
         made = sum(thumbnail(row) for row in rows)
         summary = f'{len(rows)} miniaturas comprobadas · {made} generadas'
     elif agent in (7,8,9):
-        summary = optimize(db,agent)
+        result = optimize(db,agent)
+        if isinstance(result,dict):
+            return result
+        summary = result
+        if agent==7:
+            from creative_media import process_signature_variants
+            summary += ' · '+process_signature_variants()
     elif agent == 10:
         summary = dam(db)
     elif agent == 11:
         summary = visual(list(eligible(db)))
     elif agent == 13:
         summary = marks(db)
+        from creative_media import process_watermark_candidates
+        summary += ' · Creative Studio: '+process_watermark_candidates()
     else:
         raise ValueError('agent')
     if agent==11:

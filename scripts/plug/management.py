@@ -108,12 +108,27 @@ def move(src,name,dst,target,original):
     require(os.path.samestat(original,os.stat(target,dir_fd=dst,follow_symlinks=False)))
 
 
-def location(row,state,dirs):
+def location(row,state,dirs,stack):
     require(HEX.fullmatch(row['uid']) and re.fullmatch('[a-f0-9]{64}',row['sha']))
-    require(Path(row['name']).name==row['name'] and row['name'] not in ('','.','..'))
     if state=='trash':
         return dirs[1],row['uid']+'.media'
-    return dirs[0],row['name']
+    parts=row['name'].split('/')
+    require(bool(parts) and all(p not in ('','.','..') and '\\' not in p and '\x00' not in p for p in parts))
+    parent=os.dup(dirs[0])
+    try:
+        for component in parts[:-1]:
+            child=os.open(component,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=parent)
+            os.close(parent)
+            parent=child
+    except Exception:
+        os.close(parent)
+        raise
+    stack.callback(os.close,parent)
+    return parent,parts[-1]
+
+
+def same_directory(left,right):
+    return os.path.samestat(os.fstat(left),os.fstat(right))
 
 
 def snapshot(db,row):
@@ -165,8 +180,8 @@ def recover(db):
         dirs=roots(stack)
         for uid,action,target in pending:
             row=db.execute('SELECT * FROM managed WHERE uid=?',(uid,)).fetchone()
-            src,name=location(row,row['state'],dirs)
-            dst,other=location(row,target,dirs)
+            src,name=location(row,row['state'],dirs,stack)
+            dst,other=location(row,target,dirs,stack)
             if exists(src,name):
                 # Never continue a deletion automatically. A fresh confirmation is required.
                 check(src,name,row['sha'])
@@ -275,13 +290,14 @@ def perform(db,request):
         dirs=roots(stack)
         plan=[]
         for row,target in rows:
-            src,name=location(row,row['state'],dirs)
-            dst,other=location(row,target,dirs)
-            if src!=dst and target!='deleted':
+            src,name=location(row,row['state'],dirs,stack)
+            dst,other=location(row,target,dirs,stack)
+            different=not same_directory(src,dst)
+            if different and target!='deleted':
                 require(not exists(dst,other),'Ya existe un archivo en el destino. No se sobrescribió.')
             st=check(src,name,row['sha'])
-            plan.append((row,target,src,name,dst,other,st))
-        for row,target,src,name,dst,other,st in plan:
+            plan.append((row,target,src,name,dst,other,st,different))
+        for row,target,src,name,dst,other,st,different in plan:
             with db:
                 db.execute('UPDATE managed SET snapshot=coalesce(snapshot,?) WHERE uid=?',
                            (snapshot(db,row),row['uid']))
@@ -292,7 +308,7 @@ def perform(db,request):
                 require(action=='delete' and src==dirs[1])
                 os.unlink(name,dir_fd=src)
                 os.fsync(src)
-            elif src!=dst:
+            elif different:
                 move(src,name,dst,other,st)
             finalize(db,row,action,target)
     return dict(ok=True,message=f'Operación completada · {len(ids)} archivos.')
