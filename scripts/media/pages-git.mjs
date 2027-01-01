@@ -43,7 +43,7 @@ export function history(cwd, git, bytes, tips = []) {
 
 function repository(git) {
   const current=git('branch','--show-current');
-  check([branch,'tbc-plug-and-publish'].includes(current) && git('remote','get-url','--all','origin') === origin &&
+  check([branch,'tbc-plug-and-publish','tbc-empty-cms-release'].includes(current) && git('remote','get-url','--all','origin') === origin &&
     git('remote','get-url','--push','--all','origin') === origin, 'WRONG_REPOSITORY');
   return current;
 }
@@ -59,7 +59,7 @@ function remoteRefs(git, targetBranch=branch) {
 export function softwarePreflight(cwd, git, approvedCatalogDigest=process.env.TBC_PAGES_APPROVED_CATALOG_SHA256) {
   const currentBranch=repository(git);
   check(!git('status','--porcelain','--untracked-files=all'), 'DIRTY_WORKTREE');
-  const releaseBase=currentBranch==='tbc-plug-and-publish'?'main':branch;
+  const releaseBase=['tbc-plug-and-publish','tbc-empty-cms-release'].includes(currentBranch)?'main':branch;
   const { base, tips } = remoteRefs(git,releaseBase);
   const bytes = history(cwd,git,0,tips);
   const range = base + '..HEAD';
@@ -91,13 +91,19 @@ export function softwarePreflight(cwd, git, approvedCatalogDigest=process.env.TB
   if(mediaPaths.length){
     const catalog=JSON.parse(git('show','HEAD:public/media/catalog.json'));
     const expected=new Set(catalog.items.flatMap(item=>['public/media/'+item.src,'public/media/'+item.thumb]));
-    check(catalog.items.length>0&&mediaPaths.every(path=>path==='public/media/catalog.json'||expected.has(path)),
+    const previousCatalog=JSON.parse(git('show',base+':public/media/catalog.json'));
+    const previouslyPublished=new Set(previousCatalog.items.flatMap(item=>['public/media/'+item.src,'public/media/'+item.thumb]));
+    const statuses=git('diff','--name-status','--no-renames',base,'HEAD').split('\n').filter(Boolean)
+      .map(line=>line.split('\t')).filter(([,path])=>path?.startsWith('public/media/'));
+    const safeRetirements=new Set(statuses.filter(([status,path])=>status==='D'&&previouslyPublished.has(path)&&!expected.has(path)).map(([,path])=>path));
+    check(mediaPaths.every(path=>path==='public/media/catalog.json'||expected.has(path)||safeRetirements.has(path)),
       'MEDIA_IN_SOFTWARE_PUSH');
     const objectPaths=mediaPaths.filter(path=>path.startsWith('public/media/objects/'));
     if(objectPaths.length){
       const commits=git('log','--format=%H','--full-history','--diff-filter=ACMRT',range,'--','public/media/objects')
         .split('\n').filter(Boolean);
-      check(commits.length===1,'MEDIA_IN_SOFTWARE_PUSH');
+      check(commits.length===1 || (commits.length===0 && objectPaths.every(path=>safeRetirements.has(path))),
+        'MEDIA_IN_SOFTWARE_PUSH');
     }
   }
   const writtenMedia=git('log','--format=','--name-only','-z','--full-history','--diff-filter=ACMRT',range,

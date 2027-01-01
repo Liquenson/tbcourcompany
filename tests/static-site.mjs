@@ -45,7 +45,7 @@ try {
     console.log(baseURL, path, metrics);
     assert.ok(metrics.videos <= media.items.filter(item => item.type === 'video').length);
     assert.equal(await page.locator(path==='/' ? '.photo-slide, .video-card' : '[data-item]').count(), expected);
-    assert.equal(await page.locator(path==='/' ? '.editorial-empty' : '#empty.is-visible').count(), 0);
+    assert.equal(await page.locator(path==='/' ? '.editorial-empty' : '#empty.is-visible').count(), expected===0 ? 1 : 0);
     await page.addScriptTag({ content:axe.source });
     assert.deepEqual(await page.evaluate(async ()=>(await axe.run(document)).violations.map(v=>v.id)),[]);
   }

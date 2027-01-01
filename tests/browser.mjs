@@ -75,10 +75,11 @@ async function home(page, dynamic) {
   assert.ok(await page.locator('.menu-toggle').evaluate(el => el === document.activeElement));
   assert.ok(await page.locator('#inquiry-form').isVisible());
   if (!dynamic) {
-    assert.equal(await page.locator('.editorial-empty').count(), 0);
-    assert.ok(await page.locator('.slide-next').count() > 0);
+    assert.equal(await page.locator('.editorial-empty').count(), 1);
+    assert.equal(await page.locator('.slide-next').count(), 0);
+    assert.equal(await page.locator('.showreel-slide, .photo-slide, .video-card, [data-media-id]').count(), 0);
     assert.equal(await page.locator('.video-gallery').count(), 2);
-    return await page.locator('.photo-slide, .video-card').count();
+    return 0;
   }
   assert.ok(await page.locator('.video-gallery').first().evaluate(el =>
     el.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, deltaY: 40, cancelable: true }))));
@@ -113,6 +114,14 @@ async function archive(page, count, dynamic) {
   assert.equal(await visible.count(), 0);
   assert.ok(await page.isVisible('#empty'));
   await page.fill('#search', dynamic ? 'prueba' : '');
+  if (count === 0) {
+    await page.click('button[data-type="photo"]');
+    await page.click('button[data-orientation="vertical"]');
+    assert.equal(await page.locator('[data-item]').count(), 0);
+    assert.equal(await page.locator('[data-group]:visible').count(), 0);
+    assert.ok(await page.isVisible('#empty'));
+    return;
+  }
   await page.click('button[data-type="photo"]');
   await page.click('button[data-orientation="vertical"]');
   assert.equal(await page.locator('[data-group]:visible').count(), 1);

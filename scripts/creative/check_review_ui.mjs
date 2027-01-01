@@ -36,18 +36,32 @@ try{
   assert.equal((html.match(/data-card=/g)||[]).length,30);
   assert(html.includes('Aprobar editorialmente seleccionadas'));
   assert(html.includes('Seleccionar todas')&&html.includes('Limpiar selección'));
-  assert(html.includes('Derechos pending · Editorial pending'));
+  assert.match(html,/Derechos [^·]+ · Editorial [^·]+ · privacidad (private|public)/);
+  for(const look of ['ST · Standard','PT · Portrait','NT · Neutral','VV · Vivid','VV2 · Vivid 2',
+    'FL · Film','IN · Instant','SH · Soft Highkey','BW · Black & White','SE · Sepia']) assert(html.includes(look));
+  assert(html.includes('no perfil Sony oficial'));
   assert(!html.includes(config.source));
   const photoSignature=html.match(/<img[^>]+src="(\/creative\/media\/[a-f0-9]{64}\/signature)"/);
   assert(photoSignature,'photo signature preview missing');
   const photoResponse=await fetch(`${root}${photoSignature[1]}`,{headers:operatorHeaders});
   assert.equal(photoResponse.status,200);
   assert.match(photoResponse.headers.get('content-type'),/image\/webp/);
+  const sonyPreview=html.match(/src="(\/creative\/media\/[a-f0-9]{64}\/sony-ST)"/);
+  assert(sonyPreview,'Sony ST private preview missing');
+  const sonyResponse=await fetch(`${root}${sonyPreview[1]}`,{headers:operatorHeaders});
+  assert.equal(sonyResponse.status,200);
+  assert.match(sonyResponse.headers.get('content-type'),/image\/webp/);
   const videoSignature=html.match(/<video[^>]+src="(\/creative\/media\/[a-f0-9]{64}\/signature)"/);
   assert(videoSignature,'video signature preview missing');
   const videoResponse=await fetch(`${root}${videoSignature[1]}`,{headers:{...operatorHeaders,Range:'bytes=0-63'}});
   assert.equal(videoResponse.status,206);
   assert.match(videoResponse.headers.get('content-type'),/video\/mp4/);
+  const cine=html.match(/<video[^>]+src="(\/creative\/media\/[a-f0-9]{64}\/scinetone)"/);
+  assert(cine,'private S-Cinetone candidate missing');
+  const cineResponse=await fetch(`${root}${cine[1]}`,{headers:{...operatorHeaders,Range:'bytes=0-63'}});
+  assert.equal(cineResponse.status,206);
+  assert.match(cineResponse.headers.get('content-type'),/video\/mp4/);
+  assert.equal((await fetch(`${root}${cine[1]}`)).status,401);
   const bad={...operatorHeaders,Origin:`https://${config.host}`,'Content-Type':'application/json'};
   for(const headers of [bad,{...operatorHeaders,Origin:'http://127.0.0.1:14783','Content-Type':'application/json'}]){
     const denied=await fetch(`${root}/creative/review`,{method:'POST',headers,
@@ -70,8 +84,14 @@ try{
   assert.equal(await page.locator('#count').innerText(),'30');
   await page.locator('[data-selection="clear"]').click();
   assert.equal(await page.locator('#count').innerText(),'0');
-  await page.locator('.choose').nth(0).check();
-  await page.locator('.choose').nth(1).check();
+  const photoCards=page.locator('[data-card]').filter({has:page.locator('option[value="sony-ST"]')});
+  assert.equal(await photoCards.count(),25);
+  await photoCards.locator('.choose').nth(0).check();
+  await photoCards.locator('.choose').nth(1).check();
+  const firstVariant=photoCards.first().locator('.variant');
+  await firstVariant.selectOption('sony-VV2');
+  assert((await photoCards.first().locator('.sony-preview').getAttribute('src')).endsWith('/sony-VV2'));
+  await firstVariant.selectOption('sony-ST');
   assert.equal(await page.locator('#count').innerText(),'2');
   assert(Number((await page.locator('#bytes').innerText()).replaceAll('.',''))>0);
   page.once('dialog',dialog=>dialog.accept());
@@ -79,7 +99,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Decisión registrada'));
   assert.equal(submitted.decision,'approved');
   assert.equal(submitted.items.length,2);
-  assert(submitted.items.every(x=>/^[a-f0-9]{64}$/.test(x.sha)&&['natural','darktable','signature'].includes(x.variant)));
+  assert(submitted.items.every(x=>/^[a-f0-9]{64}$/.test(x.sha)&&['sony-ST','natural','darktable','signature'].includes(x.variant)));
   const markedPhoto=html.match(/<img[^>]+src="(\/creative\/media\/[a-f0-9]{64}\/marked-natural)"/);
   const markedVideo=html.match(/<video[^>]+src="(\/creative\/media\/[a-f0-9]{64}\/marked-natural)"/);
   if(markedPhoto){const response=await fetch(`${root}${markedPhoto[1]}`,{headers:operatorHeaders});assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/image\/webp/)}

@@ -2,6 +2,7 @@
 import argparse, fcntl, hashlib, json, os, re, resource, shutil, subprocess, tempfile
 from pathlib import Path
 import worker as w
+from watermark import load_policy, overlay as profile_overlay, resolve_font
 
 
 def identity(path):
@@ -34,25 +35,8 @@ def assign(db, scopes, data):
             db.execute("INSERT INTO audit(event,sha) VALUES('art-credit',?)",(scope,))
 
 
-def overlay(width,height,label):
-    from PIL import Image, ImageDraw, ImageFont
-    layer=Image.new('RGBA',(width,height))
-    draw=ImageDraw.Draw(layer)
-    portrait=height>width
-    margin=round(min(width,height)*0.035)
-    size=round(min(width,height)*(0.031 if portrait else 0.036))
-    while size>=8:
-        font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',size)
-        if draw.textlength(label,font=font)<width*(0.78 if portrait else 0.52):
-            break
-        size-=1
-    else:
-        raise ValueError('credit too long for this resolution')
-    x=width-margin
-    y=height-max(margin,round(height*(0.065 if portrait else 0.05)))
-    draw.text((x+1,y+1),label,font=font,anchor='rb',fill=(0,0,0,165),stroke_width=1)
-    draw.text((x,y),label,font=font,anchor='rb',fill=(255,255,255,192))
-    return layer
+def overlay(width,height,label,background=None):
+    return profile_overlay(width,height,label,background=background)
 
 
 def export(db,sha):
@@ -63,6 +47,8 @@ def export(db,sha):
     if not row or not re.fullmatch('[a-f0-9]{64}',sha):
         raise ValueError('unavailable asset')
     name,brand,handle,artist=row
+    profile=load_policy()
+    font_path=resolve_font(profile)
     video=Path(name).suffix.lower() in w.VIDEO
     suffix='.mp4' if video else '.webp'
     source=w.BASE/(sha+('.720.mp4' if video else '.photo.webp'))
@@ -70,7 +56,7 @@ def export(db,sha):
         raise ValueError('unsafe derivative')
     if shutil.disk_usage(w.BASE).free<6*1024*w.MiB or sum(p.stat().st_size for p in w.BASE.iterdir())>18*1024*w.MiB:
         raise OSError('storage limit')
-    label=f'© {brand} · {handle}'
+    label=profile['text']
     with tempfile.TemporaryDirectory(dir=w.BASE) as folder:
         output=Path(folder)/('marked'+suffix)
         if video:
@@ -87,10 +73,11 @@ def export(db,sha):
         else:
             with Image.open(source,formats=['WEBP']) as photo:
                 image=photo.convert('RGBA')
-                image.alpha_composite(overlay(*image.size,label))
+                image.alpha_composite(overlay(*image.size,label,background=image))
                 image.save(output,quality=90,exif=b'',xmp=b'')
         with output.open('rb') as f:
             token=hashlib.file_digest(f,'sha256').hexdigest()
+        # Preserve the library URL contract; the profile identity is recorded in audit detail.
         target=w.BASE/(sha+'.'+token+'.marked'+suffix)
         if target.exists() or target.is_symlink():
             if target.is_symlink() or not target.is_file() or target.stat().st_nlink!=1:
@@ -102,7 +89,9 @@ def export(db,sha):
             os.link(output,target)
         with db:
             db.execute('INSERT OR REPLACE INTO watermarks VALUES(?,?)',(sha,token))
-            db.execute("INSERT INTO audit(event,sha,detail) VALUES('watermark',?,?)",(sha,token))
+            db.execute("INSERT INTO audit(event,sha,detail) VALUES('watermark',?,?)",
+                       (sha,json.dumps({'sha256':token,'profileId':profile['profileId'],
+                                        'fontSha256':hashlib.sha256(font_path.read_bytes()).hexdigest()})))
 
 
 def main():

@@ -6,12 +6,12 @@ Coordina el trabajo autorizado desde [AGENTS.md](../AGENTS.md). Usa Git, las her
 
 ## Procedimiento
 
-1. Confirma rama, remoto, estado del árbol, seguimiento y punto de partida. Compara los SHA mediante `git rev-parse HEAD` y `git ls-remote origin refs/heads/agentes-tbcweb`. Marca como desconocido el estado remoto si falla la consulta.
+1. Confirma rama, remoto, estado del árbol, seguimiento y punto de partida. Los candidatos públicos deben basarse en `origin/main` y entrar por PR; los worktrees privados, catálogos locales, credenciales y derivados no se mezclan en la rama web. Marca como desconocido el estado remoto si falla la consulta.
 2. Define objetivo, rutas editables, dependencias, pruebas de aceptación y acciones excluidas por cada encargo. Asigna un solo editor por archivo y serializa compilaciones que compartan `dist/`. Solicita resultados con evidencia.
 3. Para contenido, encarga el inventario a Media Asset Management. Photography y Video Production verifican derivados. Business & Client revisa derechos y Content & Editorial propone textos. Creative Director y UX/UI Design fijan los criterios visuales. Marketing y Analytics solo preparan propuestas dentro del alcance.
 4. Acuerda el contrato del catálogo entre Media Asset Management, Security, Frontend Engineering y DevOps & Cloud. Integra en local y encarga a QA, Performance y SEO la validación del resultado. Repite las pruebas afectadas por cualquier corrección.
 5. Ejecuta `npm run orchestrate`, interpreta el estado de cada comprobación y añade las revisiones manuales que falten. Distingue entre una simulación local, una vista previa de rama y el dominio de producción.
-6. Antes de un commit autorizado revisa `git diff --check`, añade solo rutas aprobadas y comprueba `git diff --cached` y `git diff --cached --check`. Revalida rama y destino. Si está autorizado el push, usa `git push origin HEAD:refs/heads/agentes-tbcweb` y compara de nuevo ambos SHA. Consulta los controles del commit exacto.
+6. Antes de un commit autorizado revisa `git diff --check`, añade solo rutas aprobadas y comprueba `git diff --cached` y `git diff --cached --check`. Revalida rama y destino. El push candidato no debe incluir contenido privado ni medios sin aprobación; los merges a `main` se hacen mediante PR tras CI satisfactorio. Compara de nuevo los SHA y consulta los controles del commit exacto.
 
 ## Calidad, incidentes e informe
 

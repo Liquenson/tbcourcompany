@@ -121,16 +121,23 @@ def metadata(db, rows):
 
 
 def classify(db, rows):
+    from categories import classify_path, load_categories
+    categories = load_categories()
     counts = collections.Counter()
     with db:
         for row in rows:
             meta = json.loads(row['meta'])
             shape = w.orientation(meta['w'], meta['h'])
             counts[shape] += 1
+            category = classify_path(row['name'], categories)
+            meta['categoryId'] = category['id'] if category else None
+            meta['categoryPath'] = category['path'] if category else []
+            meta['categoryMediaType'] = category['mediaType'] if category else None
+            meta['categoryReview'] = 'assigned' if category else 'unassigned'
             if meta.get('shape') != shape:
                 meta['shape'] = shape
-                db.execute('UPDATE jobs SET meta=? WHERE sha=? AND profile=720',
-                           (json.dumps(meta), row['sha']))
+            db.execute('UPDATE jobs SET meta=? WHERE sha=? AND profile=720',
+                       (json.dumps(meta), row['sha']))
     return ' · '.join(f'{key} {counts[key]}' for key in
                       ('vertical','horizontal','cuadrado','panorámico'))
 
@@ -156,26 +163,57 @@ def check_webp(path, limit):
 
 def thumbnail(row):
     path = w.BASE/(row['sha']+'.thumb.webp')
+    meta = json.loads(row['meta']) if row['meta'] else None
+    expected = None
+    if meta and meta.get('w') and meta.get('h'):
+        expected = meta['w']/meta['h']
     if path.exists():
-        check_webp(path, 480)
-        return 0
+        if path.is_symlink() or not path.is_file() or path.stat().st_nlink!=1:
+            raise ValueError('unsafe existing thumbnail')
+        dimensions=check_webp(path, 480)
+        if expected is None or abs(dimensions[0]/dimensions[1]-expected)<0.015:
+            return 0
     capacity()
-    with original(row) as f, tempfile.TemporaryDirectory(dir=w.BASE) as tmp:
+    with tempfile.TemporaryDirectory(dir=w.BASE) as tmp:
         target = Path(tmp)/'thumb.webp'
-        fd = f.fileno()
-        src = f'/proc/self/fd/{fd}'
-        if kind(row) == 8:
-            w.run('ffmpeg','-nostdin','-v','error','-threads','2','-filter_threads','2',
-                  '-protocol_whitelist','file','-f','mov','-i',src,'-frames:v','1',
-                  '-vf',"scale='min(iw,480)':'min(ih,480)':force_original_aspect_ratio=decrease",
-                  '-map_metadata','-1',target,fd=fd)
+        optimized=w.BASE/(row['sha']+'.photo.webp')
+        if kind(row)!=8 and optimized.is_file() and not optimized.is_symlink():
+            check_webp(optimized,1920)
+            with Image.open(optimized,formats=['WEBP']) as photo:
+                photo.thumbnail((480,480),Image.Resampling.LANCZOS)
+                photo.save(target,format='WEBP',quality=86,method=4,exif=b'',xmp=b'')
         else:
-            meta = json.loads(row['meta']) if row['meta'] else w.metadata(f, row['name'])
-            src, raw = w.image_input(src, Path(row['name']).suffix.lower(), meta, fd)
-            w.run('convert',src,'-auto-orient','-strip','-resize','480x480>',target,fd=fd,data=raw)
+            with original(row) as f:
+                fd = f.fileno()
+                src = f'/proc/self/fd/{fd}'
+                if kind(row) == 8:
+                    w.run('ffmpeg','-nostdin','-v','error','-threads','2','-filter_threads','2',
+                          '-protocol_whitelist','file','-f','mov','-i',src,'-frames:v','1',
+                          '-vf',"scale='min(iw,480)':'min(ih,480)':force_original_aspect_ratio=decrease",
+                          '-map_metadata','-1',target,fd=fd)
+                else:
+                    if meta is None: meta=w.metadata(f,row['name'])
+                    src, raw = w.image_input(src, Path(row['name']).suffix.lower(), meta, fd)
+                    w.run('convert',src,'-auto-orient','-strip','-resize','480x480>',target,fd=fd,data=raw)
         check_webp(target, 480)
-        require(w.digest(f) == row['sha'])
+        dimensions=check_webp(target,480)
+        if expected is not None:
+            require(abs(dimensions[0]/dimensions[1]-expected)<0.015)
+        if path.exists():
+            with path.open('rb') as current: old_hash=w.digest(current)
+            recovery=w.BASE/'reports';recovery.mkdir(mode=0o700,exist_ok=True)
+            backup=recovery/f"{row['sha']}.thumb-before-orientation-{old_hash[:12]}.webp"
+            if not backup.exists():
+                shutil.copyfile(path,backup);os.chmod(backup,0o600)
+            else:
+                with backup.open('rb') as prior:
+                    if w.digest(prior)!=old_hash:raise ValueError('thumbnail recovery collision')
         target.replace(path)
+        os.chmod(path,0o600)
+        with w.connect() as db:
+            db.execute("INSERT INTO audit(event,sha,detail) VALUES('thumbnail-repaired',?,?)",
+                       (row['sha'],json.dumps({'reason':'aspect-ratio-mismatch','width':dimensions[0],
+                                               'height':dimensions[1]})))
     return 1
 
 
@@ -318,19 +356,27 @@ def execute(db, agent):
     elif agent in (7,8,9):
         result = optimize(db,agent)
         if isinstance(result,dict):
+            if agent==8:
+                from s_cinetone import process as prepare_s_cinetone
+                rendered=prepare_s_cinetone()
+                result=dict(result)
+                result['summary']=f"{result.get('summary','')} · S-Cinetone-inspirado: {rendered['processed']} candidatos privados"
             return result
         summary = result
         if agent==7:
             from creative_media import process_signature_variants
             summary += ' · '+process_signature_variants()
+            from sony_looks import prepare as prepare_sony_looks
+            looks=prepare_sony_looks()
+            summary += f" · Sony Creative Look: {looks['photos']} fotos × {looks['profiles']} aproximaciones privadas"
     elif agent == 10:
         summary = dam(db)
     elif agent == 11:
         summary = visual(list(eligible(db)))
     elif agent == 13:
-        summary = marks(db)
         from creative_media import process_watermark_candidates
-        summary += ' · Creative Studio: '+process_watermark_candidates()
+        watermark_summary=process_watermark_candidates()
+        summary = marks(db) + ' · Creative Studio: '+watermark_summary
     else:
         raise ValueError('agent')
     if agent==11:
@@ -353,5 +399,7 @@ if __name__ == '__main__':
     try:
         print(json.dumps(main(int(sys.argv[1])), ensure_ascii=False))
     except Exception as exc:
-        print(json.dumps({'summary':f'Control multimedia fallido · {type(exc).__name__}'}))
+        code=getattr(exc,'code',type(exc).__name__)
+        if not isinstance(code,str) or not re.fullmatch(r'[A-Z0-9_]{1,60}',code):code=type(exc).__name__
+        print(json.dumps({'summary':f'Control multimedia fallido · {code}'}))
         sys.exit(1)

@@ -1,5 +1,5 @@
 """Private, single-writer catalogue. Run from the repository root."""
-import argparse, collections, fcntl, hashlib, json, os, resource, shutil, sqlite3, stat
+import argparse, collections, fcntl, hashlib, json, os, re, resource, shutil, sqlite3, stat, tempfile
 import subprocess, sys, time
 from pathlib import Path
 
@@ -116,8 +116,121 @@ def digest(f):
     return hashlib.file_digest(f,'sha256').hexdigest()
 
 
+def load_owner_policy():
+    """Read the private owner declaration without treating it as external title evidence."""
+    path=BASE/'owner-authorization.json'
+    try:
+        info=path.lstat()
+    except FileNotFoundError:
+        return None
+    if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode) or info.st_uid!=os.getuid()
+            or info.st_nlink!=1 or info.st_mode&0o077):
+        raise ValueError('unsafe owner authorization')
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    try:
+        current=os.fstat(fd)
+        if (current.st_ino,current.st_dev,current.st_size)!=(info.st_ino,info.st_dev,info.st_size):
+            raise ValueError('owner authorization changed')
+        raw=os.read(fd,2*1024*1024+1)
+        if len(raw)>2*1024*1024:
+            raise ValueError('owner authorization too large')
+    finally:
+        os.close(fd)
+    value=json.loads(raw)
+    config=BASE/'config.json'
+    ci=config.lstat()
+    if (not stat.S_ISREG(ci.st_mode) or stat.S_ISLNK(ci.st_mode) or ci.st_uid!=os.getuid()
+            or ci.st_nlink!=1 or ci.st_mode&0o077):
+        raise ValueError('unsafe source configuration')
+    source=json.loads(config.read_text(encoding='utf-8')).get('source')
+    if (value.get('version')!=1 or value.get('declarantUid')!=os.getuid()
+            or value.get('sourceRoot')!=source or not isinstance(source,str)
+            or not os.path.isabs(source) or os.path.realpath(source)!=source
+            or value.get('permanentForFutureOwnerAddedFiles') is not True
+            or value.get('commercialLicensing') is not False or value.get('externalEvidence') is not None
+            or value.get('scope')!='web-publication-of-owner-declared-material'):
+        raise ValueError('owner authorization scope mismatch')
+    statement=value.get('statement')
+    if not isinstance(statement,str) or not statement or hashlib.sha256(statement.encode()).hexdigest()!=value.get('declarationId'):
+        raise ValueError('owner declaration digest mismatch')
+    items=value.get('items')
+    if not isinstance(items,list):
+        raise ValueError('owner declaration items invalid')
+    seen=set()
+    for item in items:
+        sha=item.get('sourceSha256') if isinstance(item,dict) else None
+        if (not isinstance(sha,str) or len(sha)!=64 or any(c not in '0123456789abcdef' for c in sha)
+                or sha in seen or item.get('channel')!='web'
+                or item.get('rights')!='approved-by-owner-declaration'
+                or item.get('editorial')!='approved' or item.get('externalEvidence') is not None
+                or item.get('commercialLicensing') is not False):
+            raise ValueError('owner declaration row invalid')
+        seen.add(sha)
+    if value.get('sourceSha256s')!=sorted(seen):
+        raise ValueError('owner declaration index mismatch')
+    retired=value.get('retiredSourceSha256s',[])
+    if (not isinstance(retired,list) or retired!=sorted(set(retired)) or
+            any(not isinstance(sha,str) or not re.fullmatch(r'[a-f0-9]{64}',sha) for sha in retired)):
+        raise ValueError('retired media index invalid')
+    return value
+
+
+def save_owner_policy(value):
+    path=BASE/'owner-authorization.json'
+    current=path.lstat()
+    if not stat.S_ISREG(current.st_mode) or stat.S_ISLNK(current.st_mode) or current.st_uid!=os.getuid() or current.st_mode&0o077:
+        raise ValueError('unsafe owner authorization write')
+    fd,name=tempfile.mkstemp(prefix='.owner-authorization-',suffix='.tmp',dir=BASE)
+    try:
+        os.fchmod(fd,0o600)
+        payload=(json.dumps(value,ensure_ascii=False,indent=2)+'\n').encode()
+        with os.fdopen(fd,'wb') as stream:
+            stream.write(payload);stream.flush();os.fsync(stream.fileno())
+        os.replace(name,path)
+        dfd=os.open(BASE,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+        try:os.fsync(dfd)
+        finally:os.close(dfd)
+    finally:
+        try:os.unlink(name)
+        except FileNotFoundError:pass
+
+
+def apply_owner_policy(db, policy, found, owners, holds):
+    """Record each owner-added SHA and approve rights/editorial while preserving privacy."""
+    if not policy:
+        return 0
+    rows={item['sourceSha256']:item for item in policy['items']}
+    retired=set(policy.get('retiredSourceSha256s',[]))
+    declared=0
+    for name,(sha,size) in found.items():
+        if owners.get(name)!=policy['declarantUid'] or sha in holds or sha in retired:
+            continue
+        extension=Path(name).suffix.lower()
+        if extension not in VIDEO|{'.png','.arw','.jpg','.jpeg','.webp'}:
+            continue
+        kind='video' if extension in VIDEO else 'photo'
+        if sha not in rows:
+            rows[sha]={'sourceSha256':sha,'type':kind,'bytes':size,'technicalStatus':'pending',
+                'channel':'web','rights':'approved-by-owner-declaration','editorial':'approved',
+                'externalEvidence':None,'commercialLicensing':False}
+            declared+=1
+        before=db.execute('SELECT rights,editorial,visibility FROM files WHERE sha=? AND present=1 AND duplicate=0',(sha,)).fetchone()
+        if before and (before[0]!='approved' or before[1]!='approved'):
+            db.execute("UPDATE files SET rights='approved',editorial='approved' WHERE sha=? AND present=1 AND duplicate=0",(sha,))
+            db.execute("INSERT INTO audit(event,sha,detail) VALUES('owner-declaration-applied',?,?)",
+                (sha,json.dumps({'declarationId':policy['declarationId'],'channel':'web',
+                    'externalEvidence':False,'commercialLicensing':False,'editorial':'approved',
+                    'visibilityPreserved':before[2]})))
+    if declared:
+        policy['items']=sorted(rows.values(),key=lambda item:item['sourceSha256'])
+        policy['sourceSha256s']=sorted(rows)
+        save_owner_policy(policy)
+    return declared
+
+
 def scan(db, root, hd):
     from management import reconcile
+    owner_policy=load_owner_policy()
     reconcile(db)
     states={(name,sha):state for name,sha,state in db.execute('SELECT name,sha,state FROM managed')}
     hidden={'archived','trash','deleted'}
@@ -128,6 +241,7 @@ def scan(db, root, hd):
         for name,sha,device,inode,size,mtime,ctime in
         db.execute('SELECT name,sha,device,inode,bytes,mtime_ns,ctime_ns FROM scan_fingerprint')}
     observed={}
+    owners={}
     allowed = VIDEO | {'.png','.arw','.jpg','.jpeg','.webp'}
     ignored = {'.ds_store','thumbs.db','desktop.ini'}
     def walk(directory, prefix=''):
@@ -182,9 +296,11 @@ def scan(db, root, hd):
                             after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns):
                         raise ValueError('unstable source')
             final=os.stat(parts[-1],dir_fd=parent,follow_symlinks=False)
-            if (final.st_dev,final.st_ino,final.st_size,final.st_mtime_ns,final.st_ctime_ns)!=fingerprint:
+            if ((final.st_dev,final.st_ino,final.st_size,final.st_mtime_ns,final.st_ctime_ns)!=fingerprint
+                    or final.st_uid!=initial.st_uid):
                 raise ValueError('unstable source')
             observed[name]=(sha,*fingerprint)
+            owners[name]=final.st_uid
             size=initial.st_size
         finally:
             os.close(parent)
@@ -222,6 +338,7 @@ def scan(db, root, hd):
                 db.execute("insert or ignore into jobs values(?,?,'queued',null)",(sha,p))
                 if not complete(sha,p,Path(name).suffix.lower() in VIDEO):
                     db.execute("update jobs set status='queued' where sha=? and profile=? AND status!='error'",(sha,p))
+        apply_owner_policy(db,owner_policy,found,owners,holds)
         if old or any((name,sha) not in states for name,(sha,_) in found.items()):
             db.execute('UPDATE management_control SET revision=revision+1')
         for sha in old.values():

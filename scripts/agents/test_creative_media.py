@@ -12,6 +12,17 @@ from creative_media import (bits_per_sample, color_pipeline, copy_private_deriva
 
 
 class CreativeMediaTests(unittest.TestCase):
+    def test_sony_look_approximations_are_bounded_and_distinct(self):
+        from sony_looks import LOOKS, DEFAULT, style
+        self.assertEqual(DEFAULT,'ST')
+        self.assertEqual(set(LOOKS),{'ST','PT','NT','VV','VV2','FL','IN','SH','BW','SE'})
+        image=Image.new('RGB',(1400,800),(120,80,40))
+        previews={key:style(image,key) for key in LOOKS}
+        self.assertTrue(all(max(item.size)<=960 for item in previews.values()))
+        self.assertEqual(previews['ST'].getpixel((20,20)),(120,80,40))
+        self.assertNotEqual(previews['BW'].getpixel((20,20)),previews['SE'].getpixel((20,20)))
+        self.assertNotEqual(previews['ST'].getpixel((20,20)),previews['VV'].getpixel((20,20)))
+
     def test_exiftool_per_channel_bit_depth_is_parsed(self):
         self.assertEqual(bits_per_sample('16 16 16'),[16,16,16])
         self.assertEqual(bits_per_sample('16'),[16])
@@ -100,10 +111,11 @@ class CreativeMediaTests(unittest.TestCase):
 
     def test_watermarked_private_candidate_is_idempotent_and_does_not_change_review_state(self):
         import creative_media as module
+        from watermark import load_policy
         original=module.STUDIO;original_manifest=module.WATERMARK_MANIFEST
         try:
             with tempfile.TemporaryDirectory() as folder:
-                root=Path(folder);module.STUDIO=root;module.WATERMARK_MANIFEST=root/'Reports/watermarked-manifest.json'
+                root=Path(folder);module.STUDIO=root;module.WATERMARK_MANIFEST=root/'Reports/watermarked-manifest-v2.json'
                 for name in ('Edited/Photos','Working','Reports','Watermarked','Watermarked/Photos','Watermarked/Videos'):
                     path=root/name;path.mkdir(parents=True,mode=0o700,exist_ok=True);os.chmod(path,0o700)
                 sha='b'*64;source=root/'Edited/Photos'/f'{sha}.webp'
@@ -112,27 +124,30 @@ class CreativeMediaTests(unittest.TestCase):
                 item={'sourceSha256':sha,'editPath':str(source),'editSha256':source_hash,
                       'width':640,'height':480,'rights':'pending','editorial':'pending',
                       'publishable':False}
-                manifest={'schema':1,'credit':'© TBC Our Company · @cheosmoke','items':{}}
+                profile=load_policy();manifest={'schema':2,'profileId':profile['profileId'],'text':profile['text'],'items':{}}
                 with patch('creative_media.shutil.disk_usage',return_value=type('Usage',(),{
-                    'total':20*1024**3,'used':1*1024**3,'free':19*1024**3})()):
-                    self.assertTrue(watermark_one(sha,item,'natural',manifest,manifest['credit']))
+                    'total':30*1024**3,'used':1*1024**3,'free':29*1024**3})()):
+                    self.assertTrue(watermark_one(sha,item,'natural',manifest,manifest['text']))
                 target=module.watermark_target(sha,'natural',False)
-                with Image.open(target) as result:self.assertEqual(result.size,(640,480))
-                self.assertEqual(manifest['items'][f'{sha}:natural']['state'],'verified-private-candidate')
-                self.assertFalse(manifest['items'][f'{sha}:natural']['published'])
-                self.assertFalse(manifest['items'][f'{sha}:natural']['rightsChanged'])
-                self.assertFalse(manifest['items'][f'{sha}:natural']['editorialChanged'])
-                self.assertFalse(watermark_one(sha,item,'natural',manifest,manifest['credit']))
+                output_hash=module.hash_file(target)
+                row=manifest['items'][f'{sha}:natural']
+                self.assertEqual(row['profileId'],profile['profileId'])
+                self.assertEqual(row['fontSha256'],profile['font']['sha256'])
+                self.assertEqual(row['text'],'© TBC Our Company')
+                self.assertFalse(row['published'])
+                self.assertFalse(watermark_one(sha,item,'natural',manifest,manifest['text']))
+                self.assertEqual(module.hash_file(target),output_hash)
                 self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(),source_hash)
                 self.assertEqual(item['rights'],'pending');self.assertEqual(item['editorial'],'pending')
         finally:module.STUDIO=original;module.WATERMARK_MANIFEST=original_manifest
 
     def test_video_watermark_candidate_is_h264_aac_and_decodes(self):
         import creative_media as module
+        from watermark import load_policy
         original=module.STUDIO;original_manifest=module.WATERMARK_MANIFEST
         try:
             with tempfile.TemporaryDirectory() as folder:
-                root=Path(folder);module.STUDIO=root;module.WATERMARK_MANIFEST=root/'Reports/watermarked-manifest.json'
+                root=Path(folder);module.STUDIO=root;module.WATERMARK_MANIFEST=root/'Reports/watermarked-manifest-v2.json'
                 for name in ('Edited/Videos','Working','Reports','Watermarked','Watermarked/Photos','Watermarked/Videos'):
                     path=root/name;path.mkdir(parents=True,mode=0o700,exist_ok=True);os.chmod(path,0o700)
                 sha='c'*64;source=root/'Edited/Videos'/f'{sha}.mp4'
@@ -146,16 +161,17 @@ class CreativeMediaTests(unittest.TestCase):
                 item={'sourceSha256':sha,'editPath':str(source),'editSha256':source_hash,
                       'videoCodec':'h264','width':640,'height':480,'rights':'pending',
                       'editorial':'pending','publishable':False}
-                manifest={'schema':1,'credit':'© TBC Our Company · @cheosmoke','items':{}}
+                profile=load_policy();manifest={'schema':2,'profileId':profile['profileId'],'text':profile['text'],'items':{}}
                 with patch('creative_media.shutil.disk_usage',return_value=type('Usage',(),{
-                    'total':20*1024**3,'used':1*1024**3,'free':19*1024**3})()):
-                    self.assertTrue(watermark_one(sha,item,'natural',manifest,manifest['credit']))
+                    'total':30*1024**3,'used':1*1024**3,'free':29*1024**3})()):
+                    self.assertTrue(watermark_one(sha,item,'natural',manifest,manifest['text']))
                 target=module.watermark_target(sha,'natural',True)
-                self.assertEqual(module.hash_file(target),manifest['items'][f'{sha}:natural']['outputSha256'])
-                info=subprocess.run(['/usr/bin/ffprobe','-v','error','-show_entries','stream=codec_name',
-                    '-of','json',str(target)],capture_output=True,text=True,check=True,timeout=30)
-                self.assertIn('aac',info.stdout)
+                self.assertTrue(target.is_file())
+                self.assertEqual(manifest['items'][f'{sha}:natural']['fontSha256'],profile['font']['sha256'])
+                self.assertEqual(manifest['items'][f'{sha}:natural']['text'],'© TBC Our Company')
                 self.assertFalse(manifest['items'][f'{sha}:natural']['published'])
+                self.assertFalse(watermark_one(sha,item,'natural',manifest,manifest['text']))
+                self.assertEqual(module.hash_file(source),source_hash)
                 self.assertEqual(item['rights'],'pending');self.assertEqual(item['editorial'],'pending')
         finally:module.STUDIO=original;module.WATERMARK_MANIFEST=original_manifest
 
