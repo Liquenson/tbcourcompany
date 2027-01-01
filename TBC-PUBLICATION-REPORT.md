@@ -33,6 +33,7 @@ Fecha de comprobación: 2027-01-01 (hora local del equipo).
 - Pruebas del CMS dinámico: 5/5 pasaron, incluidos descubrimiento, subcategorías, 75 categorías, rechazo de traversal/enlaces simbólicos y escritura privada con respaldo y auditoría.
 - Catálogo en producción consultado al final: `tbcourcompany.com` y `www.tbcourcompany.com` devolvieron HTTP 200 con 0 piezas.
 - `/galeria/` respondió `410` en ambos dominios. Una URL antigua de objeto consultada respondió `200` en el raíz y `404` en www.
+- Preview desplegada y verificada en `https://257b6aef.tbcourcompany.pages.dev` (alias `https://tbc-cms-dinamico.tbcourcompany.pages.dev`): catálogo 200 con 4 piezas, 8/8 derivados 200, portada con 4 slides y controles, perfil 200, y 50/50 objetos retirados 410. Esta Preview no afecta producción.
 
 ## Cuotas comprobadas
 
@@ -49,9 +50,11 @@ Fecha de comprobación: 2027-01-01 (hora local del equipo).
 
 ## GitHub y pendientes
 
-- La rama local `tbc-cms-dinamico` parte del `main` actualizado y contiene los cuatro commits del perfil, la protección Worker y el candidato de portadas. El worktree de integración aún tiene cambios no comprometidos.
+- La rama `tbc-cms-dinamico` parte del `main` actualizado e integra los cuatro commits del perfil, la protección Worker y el candidato de portadas. El worktree de integración está limpio en el último commit comprobado.
 - El worktree original `tbc-plug-and-publish` conserva íntegros sus cambios previos; no se hizo push ni se alteró ese worktree.
-- Quedan pendientes el commit local del candidato, la actualización del pin SHA de CI, push/Preview, comprobación del CI remoto, merge a `main`, despliegue Pages y verificación individual de las 4 portadas en producción.
+- PR #28 está abierta contra `main`. El CI de GitHub pasó en ambos pushes registrados.
+- El primer Workers Build falló por el pin SHA ausente en la configuración del Preview. Se corrigieron los entornos del Preview de Workers y de Pages con el digest autorizado y el Workers Build manual posterior terminó correctamente. El check de GitHub asociado al primer build conserva su fallo; el API de re-ejecución no admite ese check. Antes del merge queda un check nuevo verde en el SHA más reciente.
+- Quedan pendientes la consolidación del estado de Preview en el SHA más reciente, merge a `main`, despliegue Pages en producción y verificación individual de las 4 portadas en producción.
 - No se han declarado operativos individualmente los 32 agentes. La cola informa sus estados agregados, y los controles de software prueban componentes concretos.
 
 ## Recuperación
