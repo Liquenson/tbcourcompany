@@ -10,6 +10,7 @@ export type ArchiveEntry = {
   orientation: 'vertical' | 'horizontal';
   src: string;
   thumb: string;
+  featured?: boolean;
 };
 
 function safeFile(root: string, pathname: string, digest: string) {
@@ -40,7 +41,8 @@ export function getArchiveEntries(publicDir = 'node_modules/.cache/tbc-safe-publ
     if (!sourceDigest || sourceDigest !== item.id || !thumbDigest) throw Error('Identidad del derivado no válida');
     const src = safeFile(root, sourcePath, sourceDigest);
     const thumb = safeFile(root, thumbPath, thumbDigest);
-    return { slug: item.id, title: item.title, type: item.type, orientation: item.orientation, src, thumb };
+    return { slug:item.id, title:item.title, type:item.type, orientation:item.orientation, src, thumb,
+      ...(item.featured ? { featured:true } : {}) };
   });
   if (new Set(entries.map(entry => entry.slug)).size !== entries.length) throw Error('Hay fichas con la misma URL');
   return entries.sort((a, b) => {

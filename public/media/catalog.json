@@ -1,1 +1,49 @@
-{"version":1,"items":[]}
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "4baf9c15ea3588aef6b4ca33f2205b8d6e78dbde99e7b51dee41cc6dd89e9693",
+      "title": "Portada principal 03",
+      "type": "photo",
+      "orientation": "vertical",
+      "width": 1707,
+      "height": 2560,
+      "src": "objects/4baf9c15ea3588aef6b4ca33f2205b8d6e78dbde99e7b51dee41cc6dd89e9693.webp",
+      "thumb": "objects/7b87691497566648eb0d79793facffc3e79d53cb07c4bcd71bd8a0607b49e6ed.webp",
+      "featured": true
+    },
+    {
+      "id": "68f738b00941766ccfc4aceef1057f65f7f8c93b7fedbc34cd5d46dfa9decfb0",
+      "title": "Portada principal 04",
+      "type": "photo",
+      "orientation": "horizontal",
+      "width": 2560,
+      "height": 1707,
+      "src": "objects/68f738b00941766ccfc4aceef1057f65f7f8c93b7fedbc34cd5d46dfa9decfb0.webp",
+      "thumb": "objects/e05f430919dc8f9e8db4df3916afe17bfdf63d668f45895288a37fdacf61200f.webp",
+      "featured": true
+    },
+    {
+      "id": "9a7329766b3bf833ff00cfb8dffd2e1199e00b7596c6f6ee1a3254fe1d009c2f",
+      "title": "Portada principal 02",
+      "type": "photo",
+      "orientation": "horizontal",
+      "width": 2560,
+      "height": 1707,
+      "src": "objects/9a7329766b3bf833ff00cfb8dffd2e1199e00b7596c6f6ee1a3254fe1d009c2f.webp",
+      "thumb": "objects/b0764f2e6d58173eeabe61863bc923b239395e9b7a8d85ab2dfa2b50c74308c3.webp",
+      "featured": true
+    },
+    {
+      "id": "aeba991f64d8a1e54c6ca8b5c7055059b32ddd3f71b4f86df07673095b433e32",
+      "title": "Portada principal 01",
+      "type": "photo",
+      "orientation": "vertical",
+      "width": 1739,
+      "height": 2560,
+      "src": "objects/aeba991f64d8a1e54c6ca8b5c7055059b32ddd3f71b4f86df07673095b433e32.webp",
+      "thumb": "objects/1d9c7aa889288851539191ae6e0c2a4e6e4b6a1750ba1746a0b0b39f799522ee.webp",
+      "featured": true
+    }
+  ]
+}

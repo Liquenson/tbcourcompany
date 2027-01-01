@@ -143,7 +143,8 @@ export async function checkBuild(root) {
   check(await realpath(root) === resolve(root), 'MEDIA_PATH');
   const routes = await json(join(root, '_routes.json'));
   check(routes.version === 1 && Array.isArray(routes.include) &&
-    routes.include.length === 2 && routes.include.includes('/galeria') && routes.include.includes('/galeria/*') &&
+    routes.include.length === 3 && routes.include.includes('/galeria') && routes.include.includes('/galeria/*') &&
+    routes.include.includes('/media/objects/*') &&
     Array.isArray(routes.exclude) && routes.exclude.length === 0, 'FUNCTION_ROUTES');
   const result = { files:0, largest:0, bytes:0 };
   async function walk(path) {

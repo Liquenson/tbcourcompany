@@ -43,7 +43,8 @@ export function history(cwd, git, bytes, tips = []) {
 
 function repository(git, allowProfile=false) {
   const current=git('branch','--show-current');
-  check(([branch,'tbc-plug-and-publish','tbc-empty-cms-release'].includes(current) || (allowProfile && current==='tbc-profile-about')) && git('remote','get-url','--all','origin') === origin &&
+  check(([branch,'tbc-plug-and-publish','tbc-empty-cms-release','tbc-cms-dinamico'].includes(current) ||
+    (allowProfile && current==='tbc-profile-about')) && git('remote','get-url','--all','origin') === origin &&
     git('remote','get-url','--push','--all','origin') === origin, 'WRONG_REPOSITORY');
   return current;
 }
@@ -59,7 +60,8 @@ function remoteRefs(git, targetBranch=branch) {
 export function softwarePreflight(cwd, git, approvedCatalogDigest=process.env.TBC_PAGES_APPROVED_CATALOG_SHA256) {
   const currentBranch=repository(git,true);
   check(!git('status','--porcelain','--untracked-files=all'), 'DIRTY_WORKTREE');
-  const releaseBase=['tbc-plug-and-publish','tbc-empty-cms-release','tbc-profile-about'].includes(currentBranch)?'main':branch;
+  const releaseBase=['tbc-plug-and-publish','tbc-empty-cms-release','tbc-profile-about'].includes(currentBranch)
+    ? 'main' : currentBranch;
   const { base, tips } = remoteRefs(git,releaseBase);
   const bytes = history(cwd,git,0,tips);
   const range = base + '..HEAD';
@@ -114,14 +116,15 @@ export function softwarePreflight(cwd, git, approvedCatalogDigest=process.env.TB
    const approvedProfileDigest = 'b918f7338eb7d6bc3be53c05199a6510b6d6671832da56e2f8238c103cbedce1';
    check(writtenMedia.every(path => {
      if (publicObjects.has(path)) return true;
-     if (currentBranch !== 'tbc-profile-about' || path !== approvedProfile) return false;
+     if (!['tbc-profile-about','tbc-cms-dinamico'].includes(currentBranch) || path !== approvedProfile) return false;
      const commits = git('log','--format=%H','--full-history',
        '--diff-filter=ACMRT',range,'--',path).split('\n').filter(Boolean);
      return commits.length > 0 && commits.every(commit =>
        checksum(execFileSync('git',['show',commit+':'+path],{cwd})) === approvedProfileDigest);
    }),'MEDIA_IN_SOFTWARE_PUSH');
   safeJson('public/_routes.json',routes=>routes.version===1&&Object.keys(routes).sort().join(',')==='exclude,include,version'&&Array.isArray(routes.include)&&
-    routes.include.length===2&&routes.include.includes('/galeria')&&routes.include.includes('/galeria/*')&&
+    routes.include.length===3&&routes.include.includes('/galeria')&&routes.include.includes('/galeria/*')&&
+    routes.include.includes('/media/objects/*')&&
     Array.isArray(routes.exclude)&&routes.exclude.length===0);
   const delta = git('rev-list','--objects','--no-object-names',range);
   if (delta) {

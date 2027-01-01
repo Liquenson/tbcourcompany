@@ -529,6 +529,7 @@ def signature_one(item):
 
 def process_signature_variants():
     setup();manifest=load_manifest();made=checked=0
+    authorized=w.owner_authorized_hashes(w.load_owner_policy())
     preset=STUDIO/'Presets/cheo-smoke-signature-look-v0.1.json'
     value=signature_spec()
     if preset.exists() or preset.is_symlink():
@@ -537,8 +538,8 @@ def process_signature_variants():
     else:
         atomic_json(preset,value)
     items=[item for item in manifest['items'].values()
-           if item.get('sourceSha256') and item.get('editPath') and item.get('masterPath')]
-    require(len(items)==30,'expected completed photo/video candidate set')
+           if item.get('sourceSha256') in authorized and item.get('editPath') and item.get('masterPath')]
+    require(len(items)<=30,'unexpected candidate count')
     for item in items:
         try:
             if signature_one(item):made+=1
@@ -548,7 +549,7 @@ def process_signature_variants():
             diagnostic('SIGNATURE',item.get('sourceSha256','unknown'),error)
             raise RuntimeError('Signature variant stopped safely; see private per-SHA audit') from error
     atomic_json(MANIFEST,manifest)
-    return f'{made} alternativas Signature Look generadas · {checked} ya verificadas · 30 piezas; revisión artística pendiente'
+    return f'{made} alternativas Signature Look generadas · {checked} ya verificadas · {len(items)} piezas autorizadas; revisión artística pendiente'
 
 
 def watermark_target(sha,variant,video):
@@ -733,13 +734,14 @@ def process_watermark_candidates():
     label=profile['text']
     policy=w.load_owner_policy()
     require(policy is not None,'owner publication declaration unavailable')
-    retired=set(policy.get('retiredSourceSha256s',[]))
-    declared=set(policy['sourceSha256s'])-retired
+    declared=w.owner_authorized_hashes(policy)
     with w.connect() as db:
         states={row[0]:row[1:] for row in db.execute('''SELECT sha,rights,editorial,visibility,duplicate
             FROM files WHERE present=1''')}
     data=watermark_manifest();made=checked=0
     for sha,item in load_manifest()['items'].items():
+        if sha not in declared:
+            continue
         require(item.get('sourceSha256')==sha and isinstance(item.get('editSha256'),str),
                 'creative item incomplete')
         state=states.get(sha)

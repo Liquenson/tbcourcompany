@@ -25,7 +25,7 @@ async function fixture() {
   await init(root);
   await mkdir(media,{recursive:true});
   await save(join(media,'catalog.json'), { version:1,items:[] });
-  await writeFile(join(cwd,'public/_routes.json'), '{"version":1,"include":["/galeria","/galeria/*"],"exclude":[]}\n');
+  await writeFile(join(cwd,'public/_routes.json'), '{"version":1,"include":["/galeria","/galeria/*","/media/objects/*"],"exclude":[]}\n');
   for (const [a,b] of groups) {
     await mkdir(join(source,a), { recursive:true });
     await mkdir(join(gallery,b), { recursive:true });
@@ -339,6 +339,26 @@ test('el preflight admite un catálogo no vacío solo con su SHA de autorizació
   await assert.rejects(async()=>softwarePreflight(cwd,local),{code:'MEDIA_IN_SOFTWARE_PUSH'});
   assert.doesNotThrow(()=>softwarePreflight(cwd,local,digest));
   assert.throws(()=>softwarePreflight(cwd,local,'b'.repeat(64)),{code:'MEDIA_IN_SOFTWARE_PUSH'});
+});
+
+test('el preflight autoriza el perfil solo por SHA exacto y en tbc-cms-dinamico',async()=>{
+  const {cwd,git,grant}=await fixture();
+  const profile=await readFile(new URL('../src/assets/cheo-smoke-profile.webp',import.meta.url));
+  const profilePath=join(cwd,'src/assets/cheo-smoke-profile.webp');
+  await mkdir(join(cwd,'src/assets'),{recursive:true});
+  await writeFile(profilePath,profile);
+  git('add','src/assets/cheo-smoke-profile.webp');
+  git('commit','-m','authorized profile fixture');
+  const local=(...args)=>{
+    if(args[0]==='branch') return 'tbc-cms-dinamico';
+    if(args[0]==='ls-remote') return grant.base+'\trefs/heads/main\n'+grant.base+'\trefs/heads/tbc-cms-dinamico';
+    return git(...args);
+  };
+  assert.doesNotThrow(()=>softwarePreflight(cwd,local));
+  await writeFile(profilePath,Buffer.concat([profile,Buffer.from([0])]));
+  git('add','src/assets/cheo-smoke-profile.webp');
+  git('commit','-m','alter profile fixture');
+  assert.throws(()=>softwarePreflight(cwd,local),{code:'MEDIA_IN_SOFTWARE_PUSH'});
 });
 
 test('el preflight permite retirar copias heredadas sin permitir altas multimedia',async()=>{

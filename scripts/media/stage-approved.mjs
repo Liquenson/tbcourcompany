@@ -16,15 +16,16 @@ export async function stageApproved(cwd=project,root=state) {
   check(current.items.length===0,'PUBLIC_CATALOG_NOT_EMPTY');
   const candidate=await json(join(root,'reports','pages-candidate.json'));
   const approvals=await json(join(root,'approved.json'));
-  check(candidate?.changed===true && candidate.catalog?.items?.length===25 && approvals.length===25,
+  check(candidate?.changed===true && Array.isArray(candidate.catalog?.items) && candidate.catalog.items.length>0 &&
+    candidate.catalog.items.length===approvals.length,
     'CANDIDATE_NOT_READY');
   check(await hash(join(root,'approved.json'))===candidate.digest,'APPROVALS_CHANGED');
   validateCatalog(candidate.catalog);
   const approvedKeys=new Set(approvals.flatMap(item=>[item.src,item.thumb]));
   const catalogKeys=new Set(candidate.catalog.items.flatMap(item=>[item.src,item.thumb]));
-  check(approvedKeys.size===50 && catalogKeys.size===50 &&
-    [...approvedKeys].every(key=>catalogKeys.has(key)),'CATALOG_APPROVAL_MISMATCH');
-  check(candidate.additions.length===50 && candidate.additions.every(key=>catalogKeys.has(key)),
+  check(approvedKeys.size===catalogKeys.size && [...approvedKeys].every(key=>catalogKeys.has(key)),
+    'CATALOG_APPROVAL_MISMATCH');
+  check(candidate.additions.length===catalogKeys.size && candidate.additions.every(key=>catalogKeys.has(key)),
     'UNEXPECTED_CANDIDATE_OBJECTS');
   const objects=join(dir,'objects');
   await directory(objects);

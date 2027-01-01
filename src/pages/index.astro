@@ -12,7 +12,7 @@ import { getArchiveEntries } from '../lib/archive';
 
 const media = getArchiveEntries();
 const photos = media.filter(item => item.type === 'photo');
-const featuredPhoto = photos[0];
+const coverPhotos = photos.filter(item => item.featured).slice(0, 4);
 const reelItems = media.slice(0, 3);
 const videos = media.filter(item => item.type === 'video');
 function photographs(orientation: 'horizontal' | 'vertical') {
@@ -52,7 +52,9 @@ const steps = [
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content="https://tbcourcompany.com/" />
+    {coverPhotos[0] && <meta property="og:image" content={new URL(coverPhotos[0].src, 'https://tbcourcompany.com').href} />}
     <meta name="twitter:card" content="summary" />
+    {coverPhotos[0] && <meta name="twitter:image" content={new URL(coverPhotos[0].src, 'https://tbcourcompany.com').href} />}
     <title>{title}</title>
   </head>
   <body>
@@ -83,7 +85,17 @@ const steps = [
 
     <main>
       <section class="hero" id="inicio">
-        {featuredPhoto && <img class="hero-backdrop" src={featuredPhoto.src} alt="" fetchpriority="high" decoding="async" />}
+        {coverPhotos.length > 0 && <div class="hero-cover-carousel" data-hero-carousel role="region" aria-label="Portadas principales">
+          {coverPhotos.map((photo, index) => <img class:list={['hero-backdrop', index === 0 && 'is-active']}
+            data-hero-cover src={photo.src} alt="" aria-hidden="true" fetchpriority={index === 0 ? 'high' : undefined}
+            loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />)}
+          {coverPhotos.length > 1 && <div class="hero-cover-controls">
+            <button type="button" data-hero-previous aria-label="Portada anterior">←</button>
+            <span data-hero-count aria-live="polite">01 / {String(coverPhotos.length).padStart(2, '0')}</span>
+            <button type="button" data-hero-toggle aria-label="Pausar carrusel">Ⅱ</button>
+            <button type="button" data-hero-next aria-label="Portada siguiente">→</button>
+          </div>}
+        </div>}
         <div class="hero-glow"></div>
         <div class="hero-content">
           <p class="eyebrow reveal"><span class="live-dot"></span> CREATIVE & MULTIMEDIA STUDIO · GRAN CANARIA</p>
@@ -346,6 +358,36 @@ const steps = [
           video.style.aspectRatio = video.videoWidth + ' / ' + video.videoHeight;
         }, { once: true });
       });
+      const coverCarousel = document.querySelector<HTMLElement>('[data-hero-carousel]');
+      if (coverCarousel) {
+        const covers = Array.from(coverCarousel.querySelectorAll<HTMLImageElement>('[data-hero-cover]'));
+        const counter = coverCarousel.querySelector<HTMLElement>('[data-hero-count]');
+        const pause = coverCarousel.querySelector<HTMLButtonElement>('[data-hero-toggle]');
+        let currentCover = 0;
+        let paused = motionPreference.matches;
+        let rotation: number | undefined;
+        const showCover = (index: number) => {
+          currentCover = (index + covers.length) % covers.length;
+          covers.forEach((cover, i) => cover.classList.toggle('is-active', i === currentCover));
+          if (counter) counter.textContent = String(currentCover + 1).padStart(2, '0') + ' / ' + String(covers.length).padStart(2, '0');
+        };
+        const startRotation = () => {
+          if (rotation !== undefined) window.clearInterval(rotation);
+          rotation = undefined;
+          if (!paused && !document.hidden && covers.length > 1) rotation = window.setInterval(() => showCover(currentCover + 1), 3000);
+          if (pause) {
+            pause.setAttribute('aria-label', paused ? 'Reanudar carrusel' : 'Pausar carrusel');
+            pause.textContent = paused ? '▶' : 'Ⅱ';
+          }
+        };
+        pause?.addEventListener('click', () => { paused = !paused; startRotation(); });
+        coverCarousel.querySelector('[data-hero-previous]')?.addEventListener('click', () => { showCover(currentCover - 1); paused = true; startRotation(); });
+        coverCarousel.querySelector('[data-hero-next]')?.addEventListener('click', () => { showCover(currentCover + 1); paused = true; startRotation(); });
+        document.addEventListener('visibilitychange', startRotation);
+        motionPreference.addEventListener('change', () => { paused = motionPreference.matches; startRotation(); });
+        showCover(0);
+        startRotation();
+      }
       const reel = document.querySelector('.showreel');
       if (reel?.querySelector('.showreel-track') && reel.querySelector('.showreel-controls')) {
         const track = reel.querySelector<HTMLElement>('.showreel-track')!;
@@ -979,11 +1021,31 @@ const steps = [
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    object-position: center 46%;
-    opacity: .46;
-    filter: saturate(.72);
-    transform: scale(1.025);
+    object-fit: contain;
+    object-position: center;
+    opacity: 0;
+    filter: none;
+    transform: none;
+    transition: opacity 1.1s cubic-bezier(.2,.7,.2,1);
+    pointer-events: none;
+  }
+  .hero-backdrop.is-active { opacity: .46; }
+  .hero-cover-controls {
+    position:absolute;z-index:3;right:var(--page-gutter,clamp(20px,5vw,72px));bottom:clamp(68px,8vh,100px);
+    display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid rgba(238,233,226,.32);
+    background:rgba(8,8,8,.56);color:var(--tbc-ivory,#EEE9E1);backdrop-filter:blur(12px);
+  }
+  .hero-cover-controls button { width:44px;height:44px;border:1px solid rgba(238,233,226,.42);border-radius:50%;
+    background:transparent;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation; }
+  .hero-cover-controls span { min-width:48px;text-align:center;font-size:10px;letter-spacing:.14em;font-variant-numeric:tabular-nums; }
+  .hero-cover-controls button:focus-visible { outline:2px solid var(--tbc-gold,#C9AA8B);outline-offset:3px; }
+  @media(max-width:640px) {
+    .hero-cover-controls { right:20px;bottom:76px; }
+    .hero-cover-controls button { width:48px;height:48px; }
+    .hero-backdrop { object-position:center; }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    .hero-backdrop { transition:none;transform:none; }
   }
   .archive-link-row { display: flex; justify-content: flex-end; padding-top: 24px; }
   .hero {

@@ -66,6 +66,47 @@ class OwnerPolicyTest(unittest.TestCase):
         self.assertEqual(row,('pending','pending','private'))
         self.assertEqual(w.load_owner_policy()['retiredSourceSha256s'],[sha])
 
+    def test_explicit_reinstatement_is_limited_to_exact_retired_sha(self):
+        approved=b'owner selected cover';still_retired=b'other retired test fixture'
+        approved_sha=hashlib.sha256(approved).hexdigest()
+        blocked_sha=hashlib.sha256(still_retired).hexdigest()
+        statement='The owner selected this exact cover for website publication.'
+        self.policy['retiredSourceSha256s']=sorted([approved_sha,blocked_sha])
+        self.policy['reinstatement']={'sourceSha256s':[approved_sha],
+            'statement':statement,'declarationId':hashlib.sha256(statement.encode()).hexdigest(),
+            'channel':'web','commercialLicensing':False,'externalEvidence':None}
+        w.save_owner_policy(self.policy)
+        self.assertEqual(w.owner_authorized_hashes(w.load_owner_policy()),{approved_sha})
+        (self.source/'approved.png').write_bytes(approved)
+        (self.source/'blocked.png').write_bytes(still_retired)
+        # A previous test cancellation is reopened only for the reauthorized hash.
+        with self.db:
+            self.db.execute("insert into jobs values(?,720,'cancelled-test','old test metadata')",(approved_sha,))
+            self.db.execute("insert into jobs values(?,720,'cancelled-test','old test metadata')",(blocked_sha,))
+        (w.BASE/(approved_sha+'.photo.webp')).write_bytes(b'old derivative')
+        (w.BASE/(approved_sha+'.thumb.webp')).write_bytes(b'old thumbnail')
+        (w.BASE/(blocked_sha+'.photo.webp')).write_bytes(b'old derivative')
+        (w.BASE/(blocked_sha+'.thumb.webp')).write_bytes(b'old thumbnail')
+        fd=w.source()
+        try:w.scan(self.db,fd,None)
+        finally:os.close(fd)
+        rows={sha:(rights,editorial,visibility) for sha,rights,editorial,visibility in
+            self.db.execute('select sha,rights,editorial,visibility from files')}
+        self.assertEqual(rows[approved_sha],('approved','approved','private'))
+        self.assertEqual(rows[blocked_sha],('pending','pending','private'))
+        jobs=dict(self.db.execute('select sha,status from jobs'))
+        self.assertEqual(jobs[approved_sha],'queued')
+        self.assertEqual(jobs[blocked_sha],'cancelled-test')
+
+    def test_reinstatement_cannot_name_non_retired_hash(self):
+        sha=hashlib.sha256(b'fixture').hexdigest()
+        statement='Specific web approval.'
+        self.policy['reinstatement']={'sourceSha256s':[sha],'statement':statement,
+            'declarationId':hashlib.sha256(statement.encode()).hexdigest(),
+            'channel':'web','commercialLicensing':False,'externalEvidence':None}
+        w.save_owner_policy(self.policy)
+        with self.assertRaises(ValueError):w.load_owner_policy()
+
 
 if __name__=='__main__':
     unittest.main()
