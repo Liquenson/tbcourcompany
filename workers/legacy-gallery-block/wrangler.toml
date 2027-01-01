@@ -7,4 +7,6 @@ preview_urls = false
 routes = [
   { pattern = "tbcourcompany.com/galeria*", zone_name = "tbcourcompany.com" },
   { pattern = "www.tbcourcompany.com/galeria*", zone_name = "tbcourcompany.com" },
+  { pattern = "tbcourcompany.com/media/objects/*", zone_name = "tbcourcompany.com" },
+  { pattern = "www.tbcourcompany.com/media/objects/*", zone_name = "tbcourcompany.com" },
 ]
