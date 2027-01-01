@@ -25,7 +25,7 @@ async function fixture() {
     await mkdir(join(gallery,b), { recursive: true });
   }
   const input = join(source,groups[0][0],'privada con ñ.jpg');
-  await sharp({ create: { width: 120, height: 80, channels: 3, background: '#efcc87' } })
+  await sharp({ create: { width: 320, height: 240, channels: 3, background: '#efcc87' } })
     .withMetadata({ orientation: 6 }).jpeg().toFile(input);
   await copyFile(input, join(source,groups[0][0],'z.jpg'));
   await sharp(input).autoOrient().webp().toFile(join(gallery,groups[0][1],'privada con ñ.webp'));
@@ -41,8 +41,8 @@ test('EXIF, duplicados, coincidencia visual, caché y reparación', async () => 
   assert.equal(report.matches[0].status,'candidate');
   assert.equal((await compare(source,gallery,report))[0].similar,true);
   assert.equal(item.orientation,'vertical');
-  assert.equal(item.width,80);
-  assert.equal(item.height,120);
+  assert.equal(item.width,240);
+  assert.equal(item.height,320);
   assert.equal((await sharp(join(root,item.src)).metadata()).exif,undefined);
   assert.deepEqual(await sync(source,root,await scan(source,gallery,report)),{ prepared:1, reused:1 });
   await writeFile(join(root,item.src),'damage');
@@ -78,7 +78,8 @@ test('preserves a prepared RAW preview without exposing or reprocessing the orig
   const srcKey='objects/'+createHash('sha256').update(srcBytes).digest('hex')+'.webp';
   const thumbKey='objects/'+createHash('sha256').update(thumbBytes).digest('hex')+'.webp';
   await writeFile(join(root,srcKey),srcBytes); await writeFile(join(root,thumbKey),thumbBytes);
-  await save(join(root,'prepared.json'),{version:1,items:[{id,type:'photo',orientation:'horizontal',src:srcKey,thumb:thumbKey,width:80,height:40}]});
+  await save(join(root,'prepared.json'),{version:1,items:[{id,type:'photo',orientation:'horizontal',src:srcKey,thumb:thumbKey,
+    width:80,height:40,watermarkProfile:'tbc-watermark-v2'}]});
   const result=await sync(source,root,{originals:[{id,path:'fixture.arw',size:fileStat.size,mtimeMs:fileStat.mtimeMs,
     type:'photo',orientation:'horizontal',width:100,height:50,skip:'raw'}]},()=>{});
   assert.deepEqual(result,{prepared:1,reused:1});

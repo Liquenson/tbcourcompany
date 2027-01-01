@@ -9,9 +9,10 @@ export type MediaItem = {
   src: string;
   thumb: string;
   replaces?: string;
+  featured?: boolean;
 };
 
-const fields = new Set(['id', 'type', 'orientation', 'width', 'height', 'title', 'src', 'thumb', 'replaces']);
+const fields = new Set(['id', 'type', 'orientation', 'width', 'height', 'title', 'src', 'thumb', 'replaces', 'featured']);
 export const catalogLimit = 8 * 1024 * 1024;
 
 function isItem(value: unknown): value is MediaItem {
@@ -19,6 +20,7 @@ function isItem(value: unknown): value is MediaItem {
   const item = value as Partial<MediaItem>;
   const dimension = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
   if (item.type !== 'photo' && item.type !== 'video') return false;
+  if (item.featured !== undefined && (typeof item.featured !== 'boolean' || (item.featured && item.type !== 'photo'))) return false;
   if (item.orientation !== 'vertical' && item.orientation !== 'horizontal') return false;
   const folder = item.type === 'photo' ? 'fotografias' : 'videos';
   const prefix = '/galeria/' + folder + '/' + item.orientation + '/';

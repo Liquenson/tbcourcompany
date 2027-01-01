@@ -172,6 +172,17 @@ def load_owner_policy():
     if (not isinstance(retired,list) or retired!=sorted(set(retired)) or
             any(not isinstance(sha,str) or not re.fullmatch(r'[a-f0-9]{64}',sha) for sha in retired)):
         raise ValueError('retired media index invalid')
+    reinstatement=value.get('reinstatement',{})
+    if reinstatement:
+        hashes=reinstatement.get('sourceSha256s') if isinstance(reinstatement,dict) else None
+        statement=reinstatement.get('statement') if isinstance(reinstatement,dict) else None
+        if (not isinstance(hashes,list) or hashes!=sorted(set(hashes)) or not hashes or
+                any(not isinstance(sha,str) or not re.fullmatch(r'[a-f0-9]{64}',sha) or sha not in retired for sha in hashes) or
+                not isinstance(statement,str) or not statement or
+                hashlib.sha256(statement.encode()).hexdigest()!=reinstatement.get('declarationId') or
+                reinstatement.get('channel')!='web' or reinstatement.get('commercialLicensing') is not False or
+                reinstatement.get('externalEvidence') is not None):
+            raise ValueError('owner reinstatement invalid')
     return value
 
 
@@ -195,15 +206,24 @@ def save_owner_policy(value):
         except FileNotFoundError:pass
 
 
+def owner_authorized_hashes(policy):
+    if not policy:
+        return set()
+    retired=set(policy.get('retiredSourceSha256s',[]))
+    reinstated=set(policy.get('reinstatement',{}).get('sourceSha256s',[]))
+    return (set(policy.get('sourceSha256s',[]))-retired)|reinstated
+
+
 def apply_owner_policy(db, policy, found, owners, holds):
     """Record each owner-added SHA and approve rights/editorial while preserving privacy."""
     if not policy:
         return 0
     rows={item['sourceSha256']:item for item in policy['items']}
     retired=set(policy.get('retiredSourceSha256s',[]))
+    reinstated=set(policy.get('reinstatement',{}).get('sourceSha256s',[]))
     declared=0
     for name,(sha,size) in found.items():
-        if owners.get(name)!=policy['declarantUid'] or sha in holds or sha in retired:
+        if owners.get(name)!=policy['declarantUid'] or sha in holds or (sha in retired and sha not in reinstated):
             continue
         extension=Path(name).suffix.lower()
         if extension not in VIDEO|{'.png','.arw','.jpg','.jpeg','.webp'}:
@@ -220,7 +240,10 @@ def apply_owner_policy(db, policy, found, owners, holds):
             db.execute("INSERT INTO audit(event,sha,detail) VALUES('owner-declaration-applied',?,?)",
                 (sha,json.dumps({'declarationId':policy['declarationId'],'channel':'web',
                     'externalEvidence':False,'commercialLicensing':False,'editorial':'approved',
-                    'visibilityPreserved':before[2]})))
+                    'visibilityPreserved':before[2],
+                    'reinstatementId':policy.get('reinstatement',{}).get('declarationId') if sha in reinstated else None})))
+        if sha in reinstated:
+            db.execute("UPDATE jobs SET status='queued',meta=NULL WHERE sha=? AND profile=720 AND status='cancelled-test'",(sha,))
     if declared:
         policy['items']=sorted(rows.values(),key=lambda item:item['sourceSha256'])
         policy['sourceSha256s']=sorted(rows)

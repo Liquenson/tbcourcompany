@@ -60,7 +60,7 @@ test('el alta incremental revalida el destino y el original aunque la caché sea
   const source = join(dir, 'source');
   for (const [group] of groups) await mkdir(join(source, group), { recursive:true });
   const input = join(source, groups[0][0], 'synthetic.png');
-  await sharp({ create:{ width:80, height:120, channels:3, background:'orange' } }).png().toFile(input);
+  await sharp({ create:{ width:320, height:480, channels:3, background:'orange' } }).png().toFile(input);
   const report = { originals:await inventory(source,false) };
   const before = await readdir(source, { recursive:true });
   for (const name of ['work','objects']) {
@@ -90,7 +90,7 @@ test('la caché con dimensiones corruptas se repara sin perder el índice anteri
   await init(root);
   for (const [group] of groups) await mkdir(join(source, group), { recursive: true });
   const file = join(source, groups[0][0], 'image.png');
-  await sharp({ create: { width:80, height:120, channels:3, background:'orange' } }).png().toFile(file);
+  await sharp({ create: { width:320, height:480, channels:3, background:'orange' } }).png().toFile(file);
   const report = { originals: await inventory(source, false) };
   await sync(source, root, report, () => {});
   const before = await json(join(root, 'prepared.json'));

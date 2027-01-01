@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/galeria", "/galeria/*"],
+  "include": ["/galeria", "/galeria/*", "/media/objects/*"],
   "exclude": []
 }

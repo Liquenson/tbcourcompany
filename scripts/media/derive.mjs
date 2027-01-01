@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { join, resolve, sep } from 'node:path';
-import { lstat, realpath, rename } from 'node:fs/promises';
+import { lstat, realpath, rename, unlink } from 'node:fs/promises';
 import sharp from 'sharp';
 import { directory, hash, json, retry, save } from './files.mjs';
 import { probe, run, videoInput } from './scan.mjs';
@@ -11,6 +12,16 @@ const ffmpeg = args => run('ffmpeg', ['-nostdin','-v','error','-xerror','-n','-t
 export const pagesLimit = 25 * 1024 * 1024;
 const target = 24 * 1024 * 1024;
 const audioRate = 128000;
+const watermarkProfile = 'tbc-watermark-v2';
+
+function renderWatermark(background, output) {
+  try {
+    execFileSync('python3', [resolve('scripts/plug/watermark_cli.py'), '--background', background,
+      '--output', output], { stdio:'ignore', timeout:120000, env:{ ...process.env, PYTHONDONTWRITEBYTECODE:'1' } });
+  } catch (error) {
+    throw Object.assign(Error('Marca de agua oficial no disponible'), { code:'WATERMARK_RENDER_FAILED', cause:error });
+  }
+}
 
 async function checkSize(path) {
   if ((await lstat(path)).size > pagesLimit)
@@ -58,7 +69,8 @@ export async function verifyPrepared(root, item, file) {
       !Number.isSafeInteger(item.width) || !Number.isSafeInteger(item.height) ||
       item.width <= 0 || item.height <= 0 || item.width > file.width || item.height > file.height ||
       Math.max(item.width, item.height) > (video ? 1920 : 2560) ||
-      Math.abs(item.width / item.height - file.width / file.height) > 0.02) throw Error('Caché incompatible');
+      Math.abs(item.width / item.height - file.width / file.height) > 0.02 ||
+      (!video && item.watermarkProfile !== watermarkProfile)) throw Error('Caché incompatible');
   await verifyObject(root, item.src);
   await verifyObject(root, item.thumb);
   await checkSize(join(root, item.src));
@@ -102,7 +114,18 @@ async function convert(source, root, file, optimized) {
     await ffmpeg(['-ss',String(Math.min(1, file.duration / 3)),'-i',output,'-frames:v','1',
       '-vf',"scale=w='min(iw,640)':h='min(ih,640)':force_original_aspect_ratio=decrease",'-c:v','libwebp','-quality','80',thumbnail]);
   } else {
-    await sharp(input).autoOrient().resize(fit(2560)).webp({ quality: 86 }).toFile(output);
+    const preview = base + '.watermark-input.png';
+    const overlay = base + '.watermark-overlay.png';
+    try {
+      await sharp(input, { failOn:'error' }).rotate().resize(fit(2560)).png({ compressionLevel:1 }).toFile(preview);
+      renderWatermark(preview, overlay);
+      await sharp(preview, { failOn:'error' }).composite([{ input:overlay }])
+        .webp({ quality:90, effort:5 }).toFile(output);
+    } finally {
+      for (const temporary of [preview,overlay]) {
+        try { await unlink(temporary); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+      }
+    }
     await checkSize(output);
     await sharp(output).resize(fit(640)).webp({ quality: 80 }).toFile(thumbnail);
   }
@@ -120,7 +143,8 @@ async function convert(source, root, file, optimized) {
     throw Error('Cambió el original durante la conversión');
   const src = await store(root, output, ext);
   const thumb = await store(root, thumbnail, '.webp');
-  return { id: file.id, type: file.type, orientation: file.orientation, src, thumb, width: meta.width, height: meta.height };
+  return { id:file.id, type:file.type, orientation:file.orientation, src, thumb,
+    width:meta.width, height:meta.height, ...(!video ? { watermarkProfile } : {}) };
 }
 
 export async function sync(source, root, report, log = console.log) {

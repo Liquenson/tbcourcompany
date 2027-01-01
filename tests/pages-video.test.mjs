@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readdir, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import sharp from 'sharp';
 import { pagesLimit, sync, verifyPrepared, videoBudget } from '../scripts/media/derive.mjs';
 import { hash, init, json, save } from '../scripts/media/files.mjs';
 import { reviewItem } from '../scripts/media/review.mjs';
@@ -18,6 +19,31 @@ test('el presupuesto reserva AAC y margen y detiene los casos sin calidad sufici
   assert.equal(videoBudget({ ...clip, duration:32 }).edge,1920);
   for (const change of [{duration:600}, {fps:'0/0'}, {duration:NaN}, {fps:'240/1'}])
     assert.throws(() => videoBudget({ ...clip,...change }), {code:'VIDEO_REVIEW_REQUIRED'});
+});
+
+test('el derivado fotográfico aplica Inter Light sin tocar el original y conserva el encuadre', async () => {
+  const dir=await mkdtemp(join(tmpdir(),'tbc-watermarked-photo-'));
+  const root=join(dir,'state'), source=join(dir,'source');
+  await init(root);
+  const input=join(source,'portadas','landscape.png');
+  await mkdir(join(source,'portadas'),{recursive:true});
+  await sharp({create:{width:720,height:480,channels:3,background:'#25384a'}}).png().toFile(input);
+  const before=await hash(input);
+  const report={originals:await inventory(source,false)};
+  assert.deepEqual(await sync(source,root,report,()=>{}),{prepared:1,reused:0});
+  const [item]=(await json(join(root,'prepared.json'))).items;
+  assert.equal(item.watermarkProfile,'tbc-watermark-v2');
+  assert.equal(item.width,720);
+  assert.equal(item.height,480);
+  assert.equal(await hash(input),before);
+  const result=await sharp(join(root,item.src)).raw().toBuffer({resolveWithObject:true});
+  const region=[];
+  for(let y=420;y<470;y++)for(let x=650;x<705;x++){
+    const at=(y*result.info.width+x)*result.info.channels;
+    region.push(result.data[at],result.data[at+1],result.data[at+2]);
+  }
+  assert.ok(region.some((value,index)=>index%3===0&&value>150),'el watermark appears near the lower-right safe margin');
+  assert.deepEqual(await sync(source,root,report,()=>{}),{prepared:1,reused:1});
 });
 
 test('el MP4 excedido se rehace desde la fuente, se conserva su respaldo y se reutiliza el nuevo', async () => {

@@ -9,6 +9,7 @@ on:
       - main
       - proyectos
       - agentes-tbcweb
+      - tbc-cms-dinamico
 
 permissions:
   contents: read
@@ -33,7 +34,7 @@ jobs:
           persist-credentials: false
 
       - name: Guard public artwork on TBC management pull requests
-        if: github.event_name == 'pull_request' && (github.head_ref == 'tbc-plug-and-publish' || github.head_ref == 'tbc-empty-cms-release')
+        if: github.event_name == 'pull_request' && (github.head_ref == 'tbc-plug-and-publish' || github.head_ref == 'tbc-empty-cms-release' || github.head_ref == 'tbc-cms-dinamico')
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -66,13 +67,15 @@ jobs:
             const emptyCatalog = Array.isArray(catalog.items) && catalog.items.length === 0 &&
               catalog.version === 1 && Object.keys(catalog).sort().join(",") === "items,version";
             const itemKeys = "height,id,orientation,src,thumb,title,type,width";
+            const featuredItemKeys = "featured,height,id,orientation,src,thumb,title,type,width";
             const expected = new Set();
-            const validItems = Array.isArray(catalog.items) && catalog.items.length === 25 && catalog.items.every(item => {
-              if (!item || Object.keys(item).sort().join(",") !== itemKeys ||
+            const validItems = Array.isArray(catalog.items) && catalog.items.length > 0 && catalog.items.length <= 5000 && catalog.items.every(item => {
+              if (!item || ![itemKeys, featuredItemKeys].includes(Object.keys(item).sort().join(",")) ||
                   !/^[a-f0-9]{64}$/.test(item.id || "") ||
                   !["photo","video"].includes(item.type) || !["vertical","horizontal"].includes(item.orientation) ||
                   !Number.isSafeInteger(item.width) || !Number.isSafeInteger(item.height) ||
                   !(item.width > 0 && item.height > 0) || !item.title?.trim() || item.title.length > 256 ||
+                  (item.featured !== undefined && (typeof item.featured !== "boolean" || (item.featured && item.type !== "photo"))) ||
                   item.src !== `objects/${item.id}.${item.type === "photo" ? "webp" : "mp4"}` ||
                   !/^objects\/[a-f0-9]{64}\.webp$/.test(item.thumb)) return false;
               expected.add(`public/media/${item.src}`);
@@ -96,8 +99,16 @@ jobs:
               catalogDigest === process.env.TBC_PAGES_APPROVED_CATALOG_SHA256;
             const mediaChanges = changes.filter(change => !legacyDelete(change) && !safeRetirements.has(change.path) &&
               (mediaFile.test(change.path) || /^public\/media\/objects(?:\/|$)/.test(change.path)));
-            const unexpectedMedia = mediaChanges.some(change => !/^public\/media\/objects\/[a-f0-9]{64}\.(?:webp|mp4)$/.test(change.path) ||
-              !expected.has(change.path));
+            const profilePath = "src/assets/cheo-smoke-profile.webp";
+            const profileDigest = "b918f7338eb7d6bc3be53c05199a6510b6d6671832da56e2f8238c103cbedce1";
+            const approvedProfile = change => change.path === profilePath && change.status !== "D" && (() => {
+              try {
+                const bytes = execFileSync("git", ["show", `${head}:${profilePath}`]);
+                return createHash("sha256").update(bytes).digest("hex") === profileDigest;
+              } catch { return false; }
+            })();
+            const unexpectedMedia = mediaChanges.some(change => !approvedProfile(change) &&
+              (!/^public\/media\/objects\/[a-f0-9]{64}\.(?:webp|mp4)$/.test(change.path) || !expected.has(change.path)));
             const legacyWrite = changes.some(change => /^public\/galeria(?:\/|$)/.test(change.path) && !legacyDelete(change));
             if (legacyWrite || unexpectedMedia || (!emptyCatalog && !attested)) {
               console.error("Bloqueado: la PR modifica medios o datos de catálogo públicos.");

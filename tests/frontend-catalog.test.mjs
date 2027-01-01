@@ -11,6 +11,10 @@ const parse = items => parseCatalog({ version: 1, items }, url);
 test('contrato de catálogo público, identidad, duplicados y orientación', () => {
   assert.deepEqual(parse([]), []);
   assert.equal(parse([photo])[0].src, url.origin + '/' + photo.src);
+  assert.equal(parse([{ ...photo, featured:true }])[0].featured, true);
+  assert.throws(() => parse([{ ...photo, featured:'yes' }]));
+  assert.throws(() => parse([{ ...photo, type:'video', orientation:'horizontal', width:640, height:320, featured:true,
+    src:'objects/'+id+'.mp4' }]));
   for (const change of [{ id: 'b'.repeat(64) }, { title: '' }, { orientation: 'horizontal' },
     { thumb: '//example.org/x.webp' }, { src: '../x.webp' }, { path: 'privado' },
     { replaces: '/galeria/videos/vertical/x.mp4' }]) {

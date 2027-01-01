@@ -65,7 +65,7 @@ async function waitForImage(page, selector, expected) {
   await page.locator(selector).evaluate(img => img.decode());
 }
 
-async function home(page, dynamic) {
+async function home(page, dynamic, verifyCoverAutoplay = false) {
   await page.click('.menu-toggle');
   assert.equal(await page.getAttribute('.menu-toggle', 'aria-expanded'), 'true');
   await page.keyboard.press('Tab');
@@ -73,12 +73,32 @@ async function home(page, dynamic) {
   await page.keyboard.press('Escape');
   assert.equal(await page.getAttribute('.menu-toggle', 'aria-expanded'), 'false');
   assert.ok(await page.locator('.menu-toggle').evaluate(el => el === document.activeElement));
-  assert.ok(await page.locator('#inquiry-form').isVisible());
+  assert.ok(await page.locator('.contact-email[href^="mailto:"]').isVisible());
+  const featured = compiled.filter(item => item.featured === true);
+  assert.equal(await page.locator('[data-hero-cover]').count(), featured.length);
+  if (featured.length > 1) {
+    assert.ok(await page.locator('[data-hero-next]').isVisible());
+    assert.equal(await page.locator('[data-hero-count]').textContent(), '01 / ' + String(featured.length).padStart(2, '0'));
+    await page.click('[data-hero-next]');
+    assert.equal(await page.locator('[data-hero-count]').textContent(), '02 / ' + String(featured.length).padStart(2, '0'));
+    if (verifyCoverAutoplay) {
+      await page.emulateMedia({ reducedMotion:'no-preference' });
+      await page.waitForTimeout(3200);
+      assert.equal(await page.locator('[data-hero-count]').textContent(), '03 / ' + String(featured.length).padStart(2, '0'));
+      await page.click('[data-hero-toggle]');
+    }
+  }
   if (!dynamic) {
-    assert.equal(await page.locator('.editorial-empty').count(), 1);
-    assert.equal(await page.locator('.slide-next').count(), 0);
-    assert.equal(await page.locator('.showreel-slide, .photo-slide, .video-card, [data-media-id]').count(), 0);
-    assert.equal(await page.locator('.video-gallery').count(), 2);
+    if (!compiled.length) {
+      assert.equal(await page.locator('.editorial-empty').count(), 1);
+      assert.equal(await page.locator('.slide-next').count(), 0);
+      assert.equal(await page.locator('.showreel-slide, .photo-slide, .video-card, [data-media-id]').count(), 0);
+      assert.equal(await page.locator('.video-gallery').count(), 2);
+    } else {
+      assert.equal(await page.locator('.editorial-empty').count(), 0);
+      assert.equal(await page.locator('.photo-slide').count(), compiled.filter(item => item.type === 'photo').length);
+      assert.equal(await page.locator('.hero-cover-carousel').count(), featured.length ? 1 : 0);
+    }
     return 0;
   }
   assert.ok(await page.locator('.video-gallery').first().evaluate(el =>
@@ -171,8 +191,7 @@ async function checkWithoutScripts(browser, baseURL) {
   await page.route('**/*', route => route.request().url().startsWith(baseURL) ? route.continue() : route.abort());
   await page.goto('/');
   assert.ok(await page.locator('#main-nav a').first().isVisible());
-  assert.ok(await page.locator('#inquiry-form').isHidden());
-  assert.equal(await page.getAttribute('#inquiry-form', 'method'), 'dialog');
+  assert.equal(await page.locator('#inquiry-form').count(), 0);
   assert.ok(await page.locator('.contact-email[href^="mailto:"]').isVisible());
   await page.goto('/proyectos/');
   assert.ok(await page.locator('.toolbar').isHidden());
@@ -263,11 +282,11 @@ async function run(browser, baseURL) {
       if (mode !== 'invalid') await audit(page);
       const expected = original + (dynamic ? items.length : 0);
       if (path === '/') {
-        const count = await home(page, dynamic);
-        if (mode === 'unavailable') original = count;
-        else assert.equal(count, expected);
+        const count = await home(page, dynamic, mode === 'unavailable' && path === '/');
+        if (mode === 'unavailable') original = compiled.length;
+        else assert.equal(count, dynamic ? expected : 0);
       } else {
-        if (mode === 'unavailable') await checkDetails(page, expected);
+        if (mode === 'unavailable') await checkDetails(page, compiled.length);
         await archive(page, expected, dynamic);
       if (mode === 'invalid') {
         await page.click('button[data-type="all"]');
