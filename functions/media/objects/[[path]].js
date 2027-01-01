@@ -1,6 +1,6 @@
-import retired from "../../../workers/legacy-gallery-block/retired-media-paths.json" with { type: "json" };
+import { retiredPaths } from "../../../workers/legacy-gallery-block/retired-media-paths.js";
 
-const retiredPaths = new Set(retired.paths);
+const retiredPathSet = new Set(retiredPaths);
 
 function gone() {
   return new Response("Gone", {
@@ -16,5 +16,5 @@ function gone() {
 
 export function onRequest({ request, next }) {
   const { pathname } = new URL(request.url);
-  return retiredPaths.has(pathname) ? gone() : next();
+  return retiredPathSet.has(pathname) ? gone() : next();
 }

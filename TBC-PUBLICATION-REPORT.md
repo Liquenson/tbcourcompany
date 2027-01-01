@@ -52,9 +52,9 @@ Fecha de comprobación: 2027-01-01 (hora local del equipo).
 
 - La rama `tbc-cms-dinamico` parte del `main` actualizado e integra los cuatro commits del perfil, la protección Worker y el candidato de portadas. El worktree de integración está limpio en el último commit comprobado.
 - El worktree original `tbc-plug-and-publish` conserva íntegros sus cambios previos; no se hizo push ni se alteró ese worktree.
-- PR #28 está abierta contra `main`. El CI de GitHub pasó en ambos pushes registrados.
-- El primer Workers Build falló por el pin SHA ausente en la configuración del Preview. Se corrigieron los entornos del Preview de Workers y de Pages con el digest autorizado y el Workers Build manual posterior terminó correctamente. El check de GitHub asociado al primer build conserva su fallo; el API de re-ejecución no admite ese check. Antes del merge queda un check nuevo verde en el SHA más reciente.
-- Quedan pendientes la consolidación del estado de Preview en el SHA más reciente, merge a `main`, despliegue Pages en producción y verificación individual de las 4 portadas en producción.
+- PR #28 se fusionó en `main` como `461ddc2e0f66685258a65dd342e6f9ea16965a15`; los dos CI de GitHub y Workers Builds pasaron en el SHA final de la rama.
+- El despliegue Pages que inició el merge falló al compilar la Function porque el bundler de Cloudflare no acepta importaciones JSON con `with { type: "json" }`. La producción permaneció en el deployment anterior y el catálogo siguió vacío. La causa quedó corregida localmente mediante un módulo JavaScript compartido; `npm run check`, `npm run build`, 88 pruebas y compilación local con Wrangler pasaron.
+- Quedan pendientes publicar y validar la corrección de Pages, un despliegue de producción satisfactorio y verificar individualmente las 4 portadas en los dos dominios.
 - No se han declarado operativos individualmente los 32 agentes. La cola informa sus estados agregados, y los controles de software prueban componentes concretos.
 
 ## Recuperación

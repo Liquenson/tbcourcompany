@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from './index.js';
-import retired from './retired-media-paths.json' with { type: 'json' };
+import { retiredPaths } from './retired-media-paths.js';
 
 test('all 50 retired URLs return 410 with no-store headers', async () => {
-  assert.equal(retired.pathCount, 50);
-  assert.equal(retired.paths.length, 50);
+  assert.equal(retiredPaths.length, 50);
+  assert.equal(new Set(retiredPaths).size, 50);
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => { throw new Error('retired route reached origin'); };
   try {
-    for (const pathname of retired.paths) {
+    for (const pathname of retiredPaths) {
       const response = await worker.fetch(new Request(`https://tbcourcompany.com${pathname}`));
       assert.equal(response.status, 410, pathname);
       assert.equal(response.headers.get('cache-control'), 'no-store, max-age=0');
