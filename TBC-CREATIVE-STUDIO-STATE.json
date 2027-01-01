@@ -5,6 +5,14 @@
   "worktree": "/home/liquenson/Documentos/workspace/tbc-control-center",
   "branch": "tbc-plug-and-publish",
   "headAtCheckpointStart": "84c6bd9684718ba91584559551bb0e65c7b1d82f",
+  "latestVerifiedMainCommit": "1989b368e4b599a2623665c1238ac16f865d9fad",
+  "latestRemoteWorkBranchHead": "11af573e2c20fe50ae7e39752f8553fd2d923a5f",
+  "pullRequest": {
+    "number": 25,
+    "state": "MERGED",
+    "head": "11af573e2c20fe50ae7e39752f8553fd2d923a5f",
+    "mergeCommit": "1989b368e4b599a2623665c1238ac16f865d9fad"
+  },
   "phase": "creative-studio-v3-progressive-validation",
   "costAdditionalEuros": 0,
   "sourceOriginalsModified": false,
@@ -36,11 +44,27 @@
     "physicalSafariIphone": "not verified; local WebKit blocked by missing libraries",
     "loopbackHttp": "passed",
     "tailscaleHttps": "passed",
-    "npmPagesPrepush": "pending",
-    "githubCi": "pending",
-    "push": "pending",
-    "merge": "pending",
-    "deployment": "not run"
+    "npmPagesPrepush": "passed; unchanged 25-item catalog SHA pin",
+    "githubCi": "passed on PR head and main merge commit",
+    "cloudflarePagesPreview": "passed",
+    "cloudflareWorkersPreview": "passed",
+    "push": "passed for code-only commit 11af573",
+    "merge": "PR 25 merged by standard merge",
+    "pagesProductionDeployment": {
+      "status": "success",
+      "id": "193feebc-4328-4b37-92d9-49e5c95d2916",
+      "commit": "1989b368e4b599a2623665c1238ac16f865d9fad",
+      "apexHttp": 200,
+      "wwwHttp": 200
+    },
+    "workersProductionBuildFirstAttempt": "failed closed with MEDIA_APPROVAL_REQUIRED; check remains an accurate failure",
+    "workersProductionBuildRetry": {
+      "status": "success",
+      "id": "654cddda-3e41-434d-8efb-ac10477d2bbe",
+      "branch": "main",
+      "activeTrafficPercent": 100,
+      "commitMetadata": "not supplied by manual hook build"
+    }
   },
   "services": {
     "tbc-control-center.service": "active",
@@ -58,6 +82,15 @@
     "filesystemAvailableGiB": 271,
     "swapoffExecuted": false
   },
+  "cloudflareUsageForTbcourcompanyThisMonth": {
+    "workersBuilds": 2,
+    "workersBuildMinutesApprox": 0.79,
+    "pagesDeploymentsInReturnedHistoryPage": 2,
+    "freeWorkersBuildMinuteLimit": 3000,
+    "freePagesBuildLimit": 500,
+    "accountWideUsageVerified": false,
+    "additionalCostEuros": 0
+  },
   "completedThisPhase": [
     "scoped AGENTS.md instruction update",
     "AppleDouble and malformed-media planning fix",
@@ -65,15 +98,17 @@
     "private watermarked derivatives and credits SHA verified",
     "direct creative module import fixed",
     "individual and batch review UI verified in Chromium phone emulation",
-    "loopback and private Tailscale service smoke checks"
+    "loopback and private Tailscale service smoke checks",
+    "code-only PR 25 passed CI, Cloudflare Preview and was merged",
+    "Pages production deployment verified against exact merge commit",
+    "Workers production build guard repaired with existing catalog digest and successful one-time rebuild"
   ],
   "pending": [
-    "finish pages:prepush and staged content audit",
-    "commit and push authorized code after checks",
-    "review CI and integrate code only after passing controls",
+    "confirm exact source SHA for hook-triggered Workers build if Cloudflare exposes it",
+    "sync remote tbc-plug-and-publish branch to local fast-forward merge commit if needed",
     "continue V3 audio, advanced color/effects, local visual AI and preset catalog capabilities",
     "physical iPhone Safari verification",
     "artistic and rights/editorial decisions for each of the 30 new works"
   ],
-  "nextAction": "Run syntax/security and pages:prepush checks; inspect exact candidate diff and ensure private media/state are excluded before commit or push."
+  "nextAction": "Continue only V3 phases that can be implemented and verified without weakening approval gates; keep the 30 new works private."
 }

@@ -6,7 +6,9 @@ El estado actualizado de Creative Studio está en [TBC-CREATIVE-STUDIO-REPORT.md
 
 La generación de crédito/marca quedó idempotente y aislada: 60 variantes privadas, todas con revisión requerida y ninguna publicada. Se corrigió además el import local de `worker` para pruebas directas de `creative_media.py`. La contabilidad de derechos y la decisión editorial siguen independientes. Esta nota no certifica Safari físico, publicación, push, CI, merge ni despliegue. Los módulos de audio, color avanzado, efectos, IA visual, herramientas editoriales completas y capacidades externas permanecen parciales o pendientes según el informe de estado.
 
-En esta fase no hubo actividad de subagentes ni coste externo. La rama candidata conserva el cambio local de `origin/main` que introdujo los siete iconos SVG sociales. La sincronización del código sigue condicionada a `pages:prepush`, revisión del staging y controles CI; no debe incluirse ningún medio o estado privado.
+En esta fase no hubo actividad de subagentes ni coste externo. La rama candidata conservó el cambio local de `origin/main` que introdujo los siete iconos SVG sociales. En el checkpoint previo al cierre, la sincronización quedaba condicionada a `pages:prepush`, revisión del staging y CI; el cierre siguiente registra la integración completada. No debe incluirse ningún medio o estado privado.
+
+**Cierre de integración:** `pages:prepush` pasó con el SHA exacto del catálogo sin cambios. PR #25 (`11af573`) superó CI y los checks de Preview, y se fusionó como `1989b368`. Pages producción devolvió `success` para ese SHA; apex y `www` dieron 200. El primer build de Workers falló por faltar el pin de catálogo en la configuración de producción; se respaldó esa configuración, se agregó solo el pin exacto del catálogo existente y un build manual posterior terminó `success`. El check original de fallo se conserva como evidencia; el build manual exitoso no expone su commit hash. Detalle y límites en el informe enlazado.
 
 ## Auditoría independiente y preparación de producción · 21 de diciembre de 2026
 
