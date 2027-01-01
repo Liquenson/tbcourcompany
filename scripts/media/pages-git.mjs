@@ -41,9 +41,9 @@ export function history(cwd, git, bytes, tips = []) {
   return checkHistory(sizes(cwd,objects), bytes);
 }
 
-function repository(git) {
+function repository(git, allowProfile=false) {
   const current=git('branch','--show-current');
-  check([branch,'tbc-plug-and-publish','tbc-empty-cms-release','tbc-profile-about'].includes(current) && git('remote','get-url','--all','origin') === origin &&
+  check(([branch,'tbc-plug-and-publish','tbc-empty-cms-release'].includes(current) || (allowProfile && current==='tbc-profile-about')) && git('remote','get-url','--all','origin') === origin &&
     git('remote','get-url','--push','--all','origin') === origin, 'WRONG_REPOSITORY');
   return current;
 }
@@ -57,7 +57,7 @@ function remoteRefs(git, targetBranch=branch) {
 
 // Un envío de código tampoco debe transportar medios en commits intermedios.
 export function softwarePreflight(cwd, git, approvedCatalogDigest=process.env.TBC_PAGES_APPROVED_CATALOG_SHA256) {
-  const currentBranch=repository(git);
+  const currentBranch=repository(git,true);
   check(!git('status','--porcelain','--untracked-files=all'), 'DIRTY_WORKTREE');
   const releaseBase=['tbc-plug-and-publish','tbc-empty-cms-release','tbc-profile-about'].includes(currentBranch)?'main':branch;
   const { base, tips } = remoteRefs(git,releaseBase);
@@ -114,7 +114,7 @@ export function softwarePreflight(cwd, git, approvedCatalogDigest=process.env.TB
    const approvedProfileDigest = 'b918f7338eb7d6bc3be53c05199a6510b6d6671832da56e2f8238c103cbedce1';
    check(writtenMedia.every(path => {
      if (publicObjects.has(path)) return true;
-     if (path !== approvedProfile) return false;
+     if (currentBranch !== 'tbc-profile-about' || path !== approvedProfile) return false;
      const commits = git('log','--format=%H','--full-history',
        '--diff-filter=ACMRT',range,'--',path).split('\n').filter(Boolean);
      return commits.length > 0 && commits.every(commit =>
