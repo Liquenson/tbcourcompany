@@ -1596,6 +1596,12 @@ const steps = [
   .socials a { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: 0 0 44px; }
   .socials a svg { display: block; width: 24px; height: 24px; }
   .socials a:hover { opacity: .8; }
+
+  /* Compact contact section: prioritise the visual archive. */
+  #contacto.contact-section { padding: clamp(36px, 4vw, 64px) var(--page-gutter, 24px); min-height: 0; }
+  #contacto .contact-inner h2 { font-size: clamp(38px, 4.5vw, 68px); margin: 18px 0 14px; }
+  #contacto .contact-inner > p:not(.eyebrow) { margin-bottom: 12px; }
+  #contacto .contact-email { margin-top: 12px; }
 </style>
 
 <style is="global">
