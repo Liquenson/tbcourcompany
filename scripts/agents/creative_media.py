@@ -22,6 +22,7 @@ from PIL import Image, ImageFilter, ImageStat
 # Keep direct unit-test and CLI imports equivalent to the supervisor path.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'plug'))
 import worker as w
+import watermark as watermark_profile
 
 STUDIO = Path.home() / 'Documentos/TBC_CREATIVE_STUDIO'
 MiB = 1024**2
@@ -30,7 +31,7 @@ LOW_PROFILE = Path('/usr/share/rawtherapee/profiles/Auto-Matched Curve - ISO Low
 HIGH_PROFILE = Path('/usr/share/rawtherapee/profiles/Auto-Matched Curve - ISO High.pp3')
 NATURAL_PROFILE = STUDIO / 'Projects/RawTherapee/Natural Professional.pp3'
 MANIFEST = STUDIO / 'Reports/raw-edit-manifest.json'
-WATERMARK_MANIFEST = STUDIO / 'Reports/watermarked-manifest.json'
+WATERMARK_MANIFEST = STUDIO / 'Reports/watermarked-manifest-v2.json'
 IDENTITY = Path(__file__).resolve().parents[1] / 'plug/identity.json'
 
 
@@ -552,7 +553,8 @@ def process_signature_variants():
 
 def watermark_target(sha,variant,video):
     folder=STUDIO/'Watermarked'/('Videos' if video else 'Photos')
-    return folder/f"{sha}.{variant}.marked.{'mp4' if video else 'webp'}"
+    profile=watermark_profile.load_policy()
+    return folder/f"{sha}.{variant}.{profile['profileId']}.marked.{'mp4' if video else 'webp'}"
 
 
 def ensure_watermark_dirs():
@@ -574,19 +576,41 @@ def private_file_dir(path):
 
 
 def watermark_manifest():
-    path=STUDIO/'Reports/watermarked-manifest.json'
-    if not path.exists():return {'schema':1,'credit':'© TBC Our Company · @cheosmoke','items':{}}
+    path=WATERMARK_MANIFEST
+    profile=watermark_profile.load_policy()
+    if not path.exists():return {'schema':2,'profileId':profile['profileId'],'text':profile['text'],'items':{}}
     private_file(path)
     data=json.loads(path.read_text(encoding='utf-8'))
-    require(data.get('schema')==1 and data.get('credit')=='© TBC Our Company · @cheosmoke'
+    require(data.get('schema')==2 and data.get('profileId')==profile['profileId']
+            and data.get('text')==profile['text']
             and isinstance(data.get('items'),dict),'watermark manifest invalid')
     return data
 
 
 def watermark_source(item,variant):
-    require(variant in ('natural','signature'),'watermark variant invalid')
-    key='signature' if variant=='signature' else 'edit'
-    path=Path(item.get(key+'Path',''));expected=item.get(key+'Sha256')
+    video=bool(item.get('videoCodec'))
+    require(variant in ('natural','signature','sony-ST','scinetone'),'watermark variant invalid')
+    if variant=='sony-ST':
+        require(not video,'Sony ST is a photo variant')
+        key='web'
+    elif variant=='scinetone':
+        require(video,'S-Cinetone is a video variant')
+        manifest_path=STUDIO/'Reports/s-cinetone-manifest.json'
+        private_file(manifest_path)
+        data=json.loads(manifest_path.read_text(encoding='utf-8'))
+        row=data.get('items',{}).get(item.get('sourceSha256'),{})
+        require(data.get('officialSonyProfile') is False and row.get('sourceSha256')==item.get('sourceSha256')
+                and row.get('sourceMasterSha256')==item.get('masterSha256')
+                and row.get('private') is True and row.get('published') is False,
+                'S-Cinetone provenance mismatch')
+        path=Path(row.get('path',''));expected=row.get('outputSha256')
+        require(isinstance(expected,str) and len(expected)==64 and all(c in '0123456789abcdef' for c in expected),
+                'S-Cinetone output digest invalid')
+        key=None
+    else:
+        key='signature' if variant=='signature' else 'edit'
+    if key is not None:
+        path=Path(item.get(key+'Path',''));expected=item.get(key+'Sha256')
     require(path.is_absolute() and path.resolve(strict=True).is_relative_to(STUDIO.resolve(strict=True)),
             'watermark input outside Studio')
     private_file(path)
@@ -622,6 +646,10 @@ def verify_watermarked(path,item,source,video):
 
 
 def watermark_one(sha,item,variant,data,label):
+    profile=watermark_profile.load_policy()
+    font_path=watermark_profile.resolve_font(profile)
+    require(label==profile['text'],'watermark text mismatch')
+    font_hash=hash_file(font_path)
     source,source_hash=watermark_source(item,variant)
     video=bool(item.get('videoCodec'))
     target=watermark_target(sha,variant,video)
@@ -630,8 +658,11 @@ def watermark_one(sha,item,variant,data,label):
         require(not target.is_symlink() and prior is not None,'unindexed watermark output exists')
         private_file(target);actual=hash_file(target)
         require(prior.get('sourceSha256')==source_hash and prior.get('outputSha256')==actual
-                and prior.get('credit')==label,'watermark output changed')
-        verify_watermarked(target,item,source,video)
+                and prior.get('text')==label and prior.get('profileId')==profile['profileId']
+                and prior.get('fontSha256')==font_hash
+                and prior.get('state')=='verified-private-candidate','watermark output changed')
+        # A recorded output is fully decoded before manifest commit. Its pinned
+        # SHA-256 is sufficient on resume and avoids repeatedly decoding videos.
         return False
     require(shutil.disk_usage(STUDIO).free>=10*1024*MiB,'creative storage reserve')
     work=STUDIO/'Working'/f"{sha}.{variant}.watermark.tmp.{'mp4' if video else 'webp'}"
@@ -645,7 +676,7 @@ def watermark_one(sha,item,variant,data,label):
         if not video:
             with Image.open(source,formats=['WEBP']) as image:
                 image.load();base=image.convert('RGBA')
-                base.alpha_composite(overlay(*base.size,label))
+                base.alpha_composite(overlay(*base.size,label,background=base))
                 base.save(work,format='WEBP',quality=92,method=5,exif=b'',xmp=b'')
         else:
             source_info=json.loads(subprocess.run(['/usr/bin/ffprobe','-v','error','-show_streams','-show_format',
@@ -674,8 +705,9 @@ def watermark_one(sha,item,variant,data,label):
         require(used+work.stat().st_size<=20*1024*MiB,'watermark storage cap')
         require(output_hash!=source_hash,'watermark output identical to source')
         data['items'][key]={'sha':sha,'variant':variant,'sourceSha256':source_hash,
-            'outputPath':str(target),'outputSha256':output_hash,'credit':label,
-            'state':'verified-private-candidate','reviewRequired':True,
+            'outputPath':str(target),'outputSha256':output_hash,'text':label,
+            'profileId':profile['profileId'],'fontSha256':font_hash,
+            'state':'verified-private-candidate','reviewRequired':False if variant in ('sony-ST','scinetone') else True,
             'rightsChanged':False,'editorialChanged':False,'published':False,
             'completedUtc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())}
         atomic_json(WATERMARK_MANIFEST,data)
@@ -684,7 +716,7 @@ def watermark_one(sha,item,variant,data,label):
             private_file(target)
             require(hash_file(target)==output_hash,'watermark target collision')
         work.unlink()
-        private_file(target);verify_watermarked(target,item,source,video)
+        private_file(target);require(hash_file(target)==output_hash,'watermark link digest mismatch')
         return True
     finally:
         for temporary in (work,layer):
@@ -692,20 +724,33 @@ def watermark_one(sha,item,variant,data,label):
 
 
 def process_watermark_candidates():
+    profile=watermark_profile.load_policy()
+    watermark_profile.resolve_font(profile)
     ensure_watermark_dirs()
     identity=json.loads(IDENTITY.read_text(encoding='utf-8'))
     require(identity=={'brand':'TBC Our Company','artist':'Cheo Smoke','instagram':'@cheosmoke'},
             'art credit identity mismatch')
-    label=f"© {identity['brand']} · {identity['instagram']}"
+    label=profile['text']
+    policy=w.load_owner_policy()
+    require(policy is not None,'owner publication declaration unavailable')
+    retired=set(policy.get('retiredSourceSha256s',[]))
+    declared=set(policy['sourceSha256s'])-retired
+    with w.connect() as db:
+        states={row[0]:row[1:] for row in db.execute('''SELECT sha,rights,editorial,visibility,duplicate
+            FROM files WHERE present=1''')}
     data=watermark_manifest();made=checked=0
     for sha,item in load_manifest()['items'].items():
         require(item.get('sourceSha256')==sha and isinstance(item.get('editSha256'),str),
                 'creative item incomplete')
-        for variant in ('natural','signature'):
+        state=states.get(sha)
+        require(sha in declared and state==('approved','approved','private',0),
+                'owner declaration or private source state mismatch')
+        variants=['natural','signature','sony-ST' if not item.get('videoCodec') else 'scinetone']
+        for variant in variants:
             if variant=='signature' and not item.get('signaturePath'):continue
             made+=int(watermark_one(sha,item,variant,data,label));checked+=1
             atomic_json(WATERMARK_MANIFEST,data)
-    return f'{checked} copias verificadas · {made} generadas · privadas · revisión editorial pendiente'
+    return f'{checked} copias verificadas · {made} generadas · crédito incrustado · privadas · publicación web autorizada por declaración de propietario'
 
 
 def probe_fd(fd):

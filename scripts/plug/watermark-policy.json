@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "profileId": "tbc-watermark-v2",
+  "enabled": true,
+  "blockedReason": null,
+  "text": "© TBC Our Company",
+  "font": {
+    "family": "Inter",
+    "style": "Light",
+    "weight": 300,
+    "source": "https://github.com/rsms/inter/releases/tag/v4.1",
+    "licenseStatus": "verified",
+    "sha256": "164414f0aacbe98a7e64addc43f7b3bfd2e32f7b90e101feeab227f14c371bda",
+    "assetPath": "scripts/plug/assets/Inter-Light.ttf",
+    "licenseFile": "docs/licenses/Inter-OFL-1.1.txt",
+    "licenseSha256": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a"
+  },
+  "color": "#EEE9E1",
+  "opacity": 0.65,
+  "position": "bottom-right",
+  "horizontalMargin": 0.025,
+  "verticalMargin": 0.025,
+  "trackingEm": 0.025,
+  "fontSizeShortEdge": 0.024,
+  "background": "transparent",
+  "shadow": {
+    "conditional": true,
+    "color": "#000000",
+    "opacity": 0.3,
+    "blurPixels": 1.2,
+    "offsetPixels": 1
+  }
+}

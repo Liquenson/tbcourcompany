@@ -6,10 +6,11 @@ import { pathToFileURL } from 'node:url';
 import { state, project, json, save } from '../media/files.mjs';
 import { classify, publicationPlan } from '../dam/catalog.mjs';
 import { reconcile } from '../dam/inventory.mjs';
-import { artisticCredit, webDraft } from '../copyright/credits.mjs';
+import { artisticCredit } from '../copyright/credits.mjs';
 import { channels, planSocial, socialDraft } from '../social/planner.mjs';
 import { reviewCatalog } from '../../monetization/readiness.mjs';
 import { parseCatalog } from '../../src/lib/catalog.ts';
+import { publishPrepared } from '../media/owner-declared.mjs';
 
 const folder=join(state,'agents');
 const root='https://tbcourcompany.com/';
@@ -77,12 +78,10 @@ async function inventory(){
     const rows=db.prepare(`SELECT name,files.sha AS sha,duplicate,visibility,rights,editorial,
         brand,artist,instagram,status,
         json_extract(meta,'$.shape') AS orientation,json_extract(meta,'$.w') AS width,
-        json_extract(meta,'$.h') AS height,json_extract(meta,'$.duration') AS duration
+        json_extract(meta,'$.h') AS height,json_extract(meta,'$.duration') AS duration,
+        json_extract(meta,'$.categoryId') AS categoryId,json_extract(meta,'$.categoryPath') AS categoryPath
       FROM files JOIN attribution USING(sha) LEFT JOIN jobs j ON files.sha=j.sha AND j.profile=720
       WHERE present=1 ORDER BY files.sha`).all();
-    if(!rows.length && !(managed(db) && db.prepare(
-      "SELECT 1 FROM managed WHERE state IN ('archived','trash','deleted') LIMIT 1").get()))
-      throw Error('empty-catalog');
     const previous=await json(join(state,'dam-catalog.json'),[]);
     const assets=reconcile({originals:rows.map(r=>({...r,id:r.sha,type:classify(r.name),
       skip:r.duplicate || r.status!=='done'}))},previous);
@@ -93,6 +92,8 @@ async function inventory(){
       if(r.visibility!=='public') a.visibility='private';
       if(r.editorial!=='approved') a.status='pending-review';
       if(r.rights!=='approved') a.rights=null;
+      a.categoryId=r.categoryId;
+      try{a.categoryPath=JSON.parse(r.categoryPath||'[]');}catch{a.categoryPath=[];}
       a.credit={brand:r.brand,artist:r.artist,instagram:r.instagram};
     }
     return restrict(db,assets);
@@ -103,14 +104,18 @@ function gate(assets,channel){
   return publicationPlan(assets,channel,channel!=='web').map(({reasons},i)=>{
     const a=assets[i];
     if(a.blocked||a.sourceCount!==1) reasons.push('source-blocked');
+    if(!a.categoryId) reasons.push('category-unassigned');
     if(a.managementHold) reasons.push('management-hold');
     return {sha256:a.sha256,eligible:!reasons.length,reasons};
   });
 }
 
-function copyright(assets){
+async function copyright(assets){
   const checks=gate(assets,'web');
-  return {summary:`${checks.length} SHA revisados · ${checks.filter(c=>!c.eligible).length} bloqueados para web`,checks};
+  const watermark=JSON.parse(await source('scripts/plug/watermark-policy.json'));
+  return {summary:`${checks.length} SHA revisados · ${checks.filter(c=>!c.eligible).length} bloqueados para web`,checks,
+    watermark:{profileId:watermark.profileId,text:watermark.text,font:watermark.font,
+      enabled:watermark.enabled===true,blockedReason:watermark.blockedReason}};
 }
 
 function editorial(assets){
@@ -132,6 +137,7 @@ function licensing(assets){
 }
 
 async function planner(assets){
+  const watermark=JSON.parse(await source('scripts/plug/watermark-policy.json'));
   const requests=await json(join(state,'social-requests.json'),[]);
   const history=await json(join(state,'social-history.json'),[]);
   const checks=planSocial(assets,requests,history).map(({sha256,channel,allowed,reasons})=>{
@@ -143,15 +149,18 @@ async function planner(assets){
     const candidates=gate(assets,channel).filter((row,i)=>row.eligible&&compatible(assets[i],channel));
     return {channel,eligible:candidates.length,manualReview:checks.filter(c=>c.channel===channel&&c.allowed).length};
   });
-  return {summary:`${schedule.length} canales · ${checks.length} solicitudes revisadas · ${schedule.reduce((n,c)=>n+c.eligible,0)} opciones elegibles`,schedule,checks};
+  return {summary:`${schedule.length} canales · ${checks.length} solicitudes revisadas · ${schedule.reduce((n,c)=>n+c.eligible,0)} opciones elegibles`,schedule,checks,
+    watermark:{profileId:watermark.profileId,status:watermark.enabled?'ready':'blocked',text:watermark.text}};
 }
 
 async function website(assets){
+  const result=await publishPrepared({apply:true});
   const publicItems=parseCatalog(JSON.parse(await source('public/media/catalog.json')),new URL('media/',root));
   const checks=gate(assets,'web');
-  const drafts=assets.flatMap((a,i)=>checks[i].eligible?[{sha256:a.sha256,caption:webDraft(a.credit)}]:[]);
-  return {summary:`Catálogo público válido · ${publicItems.length} entradas · ${drafts.length} borradores elegibles`,checks,drafts,
-    blocked:'Publicación deshabilitada. Requiere derechos, revisión y autorización de despliegue.'};
+  return {summary:`Derivados autorizados preparados localmente · ${publicItems.length} entradas · ${result.additions} altas`,
+    checks,publication:{status:result.status,items:result.items,photos:result.photos,videos:result.videos,
+      additions:result.additions,newObjects:result.newObjects??0,additionalBytes:result.additionalBytes??0},
+    blocked:result.status==='prepared-locally'?'Pendiente de CI, Preview y sincronización remota.':undefined};
 }
 
 function compatible(asset,channel){
@@ -161,7 +170,8 @@ function compatible(asset,channel){
   return ['photo','video'].includes(asset.type);
 }
 
-function social(assets,id,identity){
+async function social(assets,id,identity){
+  const watermark=JSON.parse(await source('scripts/plug/watermark-policy.json'));
   const [channel,format,w,h,copy]=profiles[id];
   const checks=gate(assets,channel);
   const analysis=assets.flatMap((a,i)=>{
@@ -174,6 +184,7 @@ function social(assets,id,identity){
   const eligible=analysis.filter(row=>row.eligible);
   const text=socialDraft(identity,copy);
   const draft={channel,format,text,url:root+'proyectos',approval:'pending',assets:eligible.map(r=>r.sha256)};
+  draft.watermark={profileId:watermark.profileId,text:watermark.text,status:watermark.enabled?'ready':'blocked'};
   if(channel==='youtube') draft.title=identity.brand+' · Vídeo en Gran Canaria';
   if(channel==='pinterest') draft.destination=root+'proyectos#fotografia-vertical';
   if(channel==='x') draft.characters=Array.from(text).length;

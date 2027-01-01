@@ -7,23 +7,23 @@ PLUG = BASE.parent/'plug'
 DAY = 86400
 # Name, department, prerequisites, local permission, interval in seconds.
 SPECS = [
- ('Media Scanner','Medios',[], 'Leer fuente y conciliar huellas',900),
- ('Media Inventory','Medios',[1], 'Contabilizar archivos, cambios y bytes',0),
+ ('Media Scanner','Medios',[], 'Escanear la fuente vigente sin recuperar SHA retirados',900),
+ ('Media Inventory','Medios',[1], 'Contabilizar archivos, categorías, cambios y bytes',0),
  ('Metadata','Medios',[2], 'Extraer y comprobar metadatos técnicos',0),
- ('Classification','Medios',[3], 'Clasificar formato y orientación',0),
+ ('Classification','Medios',[3], 'Clasificar orientación y taxonomía editable desde el CMS privado',0),
  ('Duplicate Detection','Medios',[2], 'Comprobar retenciones por SHA-256',0),
  ('Thumbnail','Medios',[4,5], 'Preparar o verificar carteles WebP',0),
  ('Photo Optimization','Medios',[6], 'Gestionar derivados fotográficos WebP',0),
  ('Video Optimization','Medios',[6], 'Gestionar vídeo H.264 y audio',0),
  ('RAW Processing','Medios',[6], 'Procesar previsualizaciones RAW',0),
- ('DAM Manager','Medios',[7,8,9], 'Conciliar catálogo privado y derivados',0),
+ ('DAM Manager','Medios',[7,8,9], 'Conciliar categorías privadas, permisos, catálogo y derivados',0),
  ('Visual AI','Medios',[10], 'Medir imágenes localmente, sin inferencia semántica',0),
  ('Copyright','Derechos',[5], 'Evaluar evidencias sin aprobar derechos',0),
  ('Watermark','Derechos',[10,12], 'Crear y verificar marcas privadas por encargo',0),
  ('Editorial','Derechos',[10,12], 'Preparar revisión y créditos',0),
  ('Licensing','Derechos',[12], 'Revisar restricciones de licencia',0),
  ('Social Media Planner','Canales',[12,14,15], 'Planificar sin enviar',0),
- ('Website Publishing','Canales',[12,14,15], 'Prevalidar web privada sin desplegar',0),
+ ('Website Publishing','Canales',[12,13,14,15], 'Mantener catálogo vacío hasta que cada obra vigente tenga derechos, marca y revisión',0),
  *[(name,'Canales',[12,16], 'Preparar y validar borrador privado de '+name,0)
    for name in ('Instagram','Facebook','YouTube','TikTok','X','Pinterest','Threads')],
  ('Marketing','Negocio',[14], 'Preparar campaña local, Ollama opcional',DAY),
