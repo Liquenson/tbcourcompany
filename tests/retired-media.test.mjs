@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { onRequest } from '../functions/media/objects/[[path]].js';
-import retired from '../workers/legacy-gallery-block/retired-media-paths.json' with { type: 'json' };
+import { retiredPaths } from '../workers/legacy-gallery-block/retired-media-paths.js';
 
 test('Pages devuelve 410 para las 50 URL retiradas y no-cache', async () => {
-  assert.equal(retired.pathCount, 50);
-  assert.equal(retired.paths.length, 50);
-  for (const pathname of retired.paths) {
+  assert.equal(retiredPaths.length, 50);
+  assert.equal(new Set(retiredPaths).size, 50);
+  for (const pathname of retiredPaths) {
     let nextCalled = false;
     const response = await onRequest({
       request: new Request(`https://tbcourcompany.com${pathname}`),

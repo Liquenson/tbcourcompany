@@ -1,6 +1,6 @@
-import retired from "./retired-media-paths.json" with { type: "json" };
+import { retiredPaths } from "./retired-media-paths.js";
 
-const retiredMediaPaths = new Set(retired.paths);
+const retiredMediaPathSet = new Set(retiredPaths);
 
 function gone() {
   return new Response("Gone", {
@@ -18,7 +18,7 @@ export default {
   fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === "/galeria" || url.pathname.startsWith("/galeria/")) return gone();
-    if (retiredMediaPaths.has(url.pathname)) return gone();
+    if (retiredMediaPathSet.has(url.pathname)) return gone();
     return fetch(request);
   },
 };
