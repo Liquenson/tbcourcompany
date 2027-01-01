@@ -15,22 +15,30 @@ const profile = 'https://www.instagram.com/cheosmoke/';
     <title>Sobre nosotros | TBC Our Company</title>
   </head>
   <body>
-    <header><a class="brand" href="/" aria-label="TBC Our Company, inicio"><img src="/images/tbc-logo.svg" alt="" /><span>TBC <b>OUR COMPANY</b></span></a><nav aria-label="Navegación"><a href="/about/">About</a><a href="/proyectos/">Visual Archive</a><a href="/copyright/">Copyright</a><a href="/contacto/">Contacto</a></nav></header>
+    <header><a class="brand" href="/" aria-label="TBC Our Company, inicio"><img src="/images/tbc-logo.svg" alt="" /><span>TBC <b>OUR COMPANY</b></span></a><nav aria-label="Navegación"><a href="/about/">Sobre nosotros</a><a href="/proyectos/">Archivo visual</a><a href="/copyright/">Copyright</a><a href="/contacto/">Contacto</a></nav></header>
     <main>
       <p class="eyebrow">TBC OUR COMPANY · CREATIVE &amp; MULTIMEDIA STUDIO</p>
       <h1>Sobre <em>nosotros.</em></h1>
-      <p class="intro">Todo el contenido fotográfico, audiovisual y creativo publicado en esta plataforma es de autoría de TBC Our Company.</p>
-      <section class="credit" aria-labelledby="credit-title">
-        <span id="credit-title">CRÉDITO VISUAL</span>
-        <p>© TBC Our Company</p>
+
+      <p class="intro">Somos un estudio creativo especializado en fotografía, vídeo y producción audiovisual.</p>
+      <p class="intro">Desde Gran Canaria, transformamos ideas en historias visuales, combinando creatividad, sensibilidad y atención al detalle.</p>
+
+      <section class="about-profile">
+        <img class="about-photo" src={profilePhoto.src}
+             alt="Cheo Smoke" width="400" height="400" />
+        <div>
+          <h2 class="about-name">Cheo Smoke <a class="owner-instagram" href={profile} target="_blank" rel="noopener noreferrer" aria-label="Instagram de Cheo Smoke" title="Instagram · @cheosmoke"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="#E4405F"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077" /></svg></a></h2>
+          <p class="about-role">Founder &amp; Creative Director</p>
+          <p class="about-description">Una pasión por la imagen y una forma personal de contar historias.</p>
+        </div>
       </section>
-      <p class="rights">La atribución artística individual, cuando corresponda, se mantiene separada de la titularidad legal y de las autorizaciones comerciales. El reconocimiento de un crédito artístico no implica por sí mismo la concesión de licencias, la cesión de derechos ni la autorización para utilizar, reproducir, distribuir, modificar o comercializar una obra concreta. Cualquier utilización del contenido requiere la autorización expresa del titular de los derechos correspondientes.</p>
-      <div class="owner-profile">
-        <img class="owner-photo" src={profilePhoto.src}
-          alt="Cheo Smoke" width="180" height="180"
-          decoding="async" />
-        <p class="rights owner">Cheo Smoke <a class="owner-instagram" href={profile} target="_blank" rel="noopener noreferrer" aria-label="Instagram de Cheo Smoke" title="Instagram · @cheosmoke"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="#E4405F"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077" /></svg></a></p>
-      </div>
+
+      <section class="about-contact">
+        <h2>Trabajemos <em>juntos.</em></h2>
+        <p>Cuéntanos tu idea. Nosotros ponemos la creatividad en movimiento.</p>
+        <a class="about-email" href="mailto:tbcourcompanystudio@gmail.com">tbcourcompanystudio@gmail.com</a>
+        <a class="about-button" href="/proyectos/">Ver proyectos →</a>
+      </section>
     </main>
     <footer><span>© {new Date().getFullYear()} TBC OUR COMPANY</span><a href="/copyright/">Copyright</a><a href="/licencias/">Licencias</a><a href="/contacto/">Contacto</a></footer>
   </body>
@@ -70,4 +78,76 @@ const profile = 'https://www.instagram.com/cheosmoke/';
   @media(max-width:520px){
     .owner-photo{width:150px;height:150px}
   }
+
+  main{padding:clamp(48px,8vh,100px) 0 64px}
+  h1{font-size:clamp(64px,11vw,120px)}
+  .intro{font-size:clamp(17px,2vw,22px)}
+  .about-profile{
+    display:grid;
+    grid-template-columns:minmax(0,240px) minmax(0,1fr);
+    align-items:center;
+    gap:clamp(24px,5vw,56px);
+    margin:48px 0;
+  }
+  .about-photo{
+    display:block;
+    width:100%;
+    height:auto;
+    aspect-ratio:1;
+    object-fit:contain;
+    border:1px solid #c9aa8b55;
+    border-radius:4px;
+  }
+  .about-name{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin:0;
+    font:400 42px var(--display);
+  }
+  .about-role{
+    color:var(--gold);
+    font-size:12px;
+    letter-spacing:.08em;
+  }
+  .about-description,.about-contact p{
+    color:var(--muted);
+    line-height:1.7;
+  }
+  .about-contact{
+    padding:32px 0 0;
+    border-top:1px solid #c9aa8b33;
+  }
+  .about-contact h2{
+    margin:0;
+    font:400 clamp(36px,5vw,56px) var(--display);
+  }
+  .about-contact h2 em{color:var(--gold)}
+  .about-email{
+    display:block;
+    color:var(--gold);
+    overflow-wrap:anywhere;
+  }
+  .about-button{
+    display:inline-block;
+    margin-top:24px;
+    padding:14px 24px;
+    border:1px solid var(--gold);
+    color:var(--ivory);
+    text-decoration:none;
+  }
+  .about-button:hover{
+    background:var(--gold);
+    color:var(--black);
+  }
+  @media(max-width:600px){
+    .about-profile{
+      grid-template-columns:1fr;
+      text-align:center;
+      justify-items:center;
+    }
+    .about-photo{max-width:240px}
+    .about-name{justify-content:center}
+  }
+
 </style>
