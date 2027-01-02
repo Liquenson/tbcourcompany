@@ -107,13 +107,14 @@ export async function inventory(root, published, previous = []) {
             record.scanIssue = 'invalid-media';
           }
           if (meta) {
-            const orientation = meta.width > meta.height ? 'horizontal' : 'vertical';
+            const orientation = meta.width === meta.height ? 'square'
+              : meta.width > meta.height ? 'horizontal' : 'vertical';
             record.section = section ?? `${type === 'video' ? 'videos' : 'fotografias'}/${orientation}`;
             Object.assign(record, meta, { orientation });
             if (!meta.width || !meta.height) record.skip = 'review';
             else if (meta.format === 'arw') record.skip = 'raw';
             else if (type === 'photo' && !['heif','png','jpeg','webp','tiff'].includes(meta.format)) record.skip = 'unsupported';
-            else if (meta.pages > 1 || meta.width === meta.height || (section && !section.endsWith(orientation))) record.skip = 'review';
+            else if (meta.pages > 1 || (section && !section.endsWith(orientation))) record.skip = 'review';
           }
         }
         const end = await lstat(absolute);

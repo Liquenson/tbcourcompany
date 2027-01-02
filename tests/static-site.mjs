@@ -49,7 +49,7 @@ try {
     await page.addScriptTag({ content:axe.source });
     assert.deepEqual(await page.evaluate(async ()=>(await axe.run(document)).violations.map(v=>v.id)),[]);
   }
-  assert.equal(await page.locator('[data-group]').count(),4);
+  assert.equal(await page.locator('[data-group]').count(),5);
   assert.equal(await page.locator('[data-item]').count(),expected);
   assert.equal(await page.locator('#viewer[open]').count(),0);
   if (expected) {
@@ -60,7 +60,7 @@ try {
     assert.equal(await credit.getAttribute('href'),'https://www.instagram.com/cheosmoke/');
   }
   assert.deepEqual(errors,[]);
-  console.log('Cuatro secciones, catálogo aprobado y cero medios heredados',expected);
+  console.log('Cinco grupos de orientación, catálogo aprobado y sin medios fuera del catálogo',expected);
 } finally {
   await browser?.close();
   await site?.stop();

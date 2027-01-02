@@ -105,7 +105,9 @@ def overlay(width, height, label, background=None):
     margin_x = round(width * policy['horizontalMargin'])
     margin_y = round(height * policy['verticalMargin'])
     tracking = max(1, round(font_size * policy['trackingEm']))
-    while font_size >= 8:
+    # Keep the brand readable but allow genuinely small synthetic/source assets to fit.
+    # Production-sized images remain at the configured 2.4% short-edge scale.
+    while font_size >= 4:
         font = ImageFont.truetype(str(font_path), font_size)
         advances = [draw.textlength(char, font=font) for char in label]
         text_width = sum(advances) + tracking * max(0, len(label) - 1)

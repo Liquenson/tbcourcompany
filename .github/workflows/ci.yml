@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
 
       - name: Guard public artwork on TBC management pull requests
-        if: github.event_name == 'pull_request' && (github.head_ref == 'tbc-plug-and-publish' || github.head_ref == 'tbc-empty-cms-release' || github.head_ref == 'tbc-cms-dinamico')
+        if: github.event_name == 'pull_request' && (github.head_ref == 'tbc-plug-and-publish' || github.head_ref == 'tbc-empty-cms-release' || github.head_ref == 'tbc-cms-dinamico' || github.head_ref == 'tbc-free-media-infrastructure-2027')
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -66,16 +66,22 @@ jobs:
             }
             const emptyCatalog = Array.isArray(catalog.items) && catalog.items.length === 0 &&
               catalog.version === 1 && Object.keys(catalog).sort().join(",") === "items,version";
-            const itemKeys = "height,id,orientation,src,thumb,title,type,width";
-            const featuredItemKeys = "featured,height,id,orientation,src,thumb,title,type,width";
+            const itemKeys = "categories,height,id,orientation,src,thumb,title,type,width";
+            const featuredItemKeys = "categories,featured,height,id,orientation,src,thumb,title,type,width";
+            const aboutItemKeys = "aboutOnly,categories,height,id,orientation,src,thumb,title,type,width";
+            const featuredAboutItemKeys = "aboutOnly,categories,featured,height,id,orientation,src,thumb,title,type,width";
             const expected = new Set();
             const validItems = Array.isArray(catalog.items) && catalog.items.length > 0 && catalog.items.length <= 5000 && catalog.items.every(item => {
-              if (!item || ![itemKeys, featuredItemKeys].includes(Object.keys(item).sort().join(",")) ||
+              if (!item || ![itemKeys, featuredItemKeys, aboutItemKeys, featuredAboutItemKeys].includes(Object.keys(item).sort().join(",")) ||
                   !/^[a-f0-9]{64}$/.test(item.id || "") ||
-                  !["photo","video"].includes(item.type) || !["vertical","horizontal"].includes(item.orientation) ||
+                  !["photo","video"].includes(item.type) || !["vertical","horizontal","square"].includes(item.orientation) ||
                   !Number.isSafeInteger(item.width) || !Number.isSafeInteger(item.height) ||
                   !(item.width > 0 && item.height > 0) || !item.title?.trim() || item.title.length > 256 ||
                   (item.featured !== undefined && (typeof item.featured !== "boolean" || (item.featured && item.type !== "photo"))) ||
+                  (item.aboutOnly !== undefined && (typeof item.aboutOnly !== "boolean" || item.type !== "photo")) ||
+                  !Array.isArray(item.categories) || item.categories.length < 1 || item.categories.length > 128 ||
+                  item.categories.some(category => typeof category !== "string" || category.length > 180 || !/^[a-z0-9]+(?:[/-][a-z0-9]+)*$/.test(category)) ||
+                  new Set(item.categories).size !== item.categories.length ||
                   item.src !== `objects/${item.id}.${item.type === "photo" ? "webp" : "mp4"}` ||
                   !/^objects\/[a-f0-9]{64}\.webp$/.test(item.thumb)) return false;
               expected.add(`public/media/${item.src}`);

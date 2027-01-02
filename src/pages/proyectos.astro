@@ -3,18 +3,20 @@ import { getArchiveEntries } from '../lib/archive';
 
 const title = 'Archivo creativo | TBC Our Company';
 const description = 'Explora el archivo completo de TBC Our Company: fotografía y videografía organizadas por orientación.';
-const media = getArchiveEntries();
+const media = getArchiveEntries().filter((item) => !item.aboutOnly);
 const photos = media.filter((item) => item.type === 'photo');
 const videos = media.filter((item) => item.type === 'video');
 const verticalPhotos = photos.filter((item) => item.orientation === 'vertical').length;
-const horizontalPhotos = photos.length - verticalPhotos;
+const horizontalPhotos = photos.filter((item) => item.orientation === 'horizontal').length;
+const squarePhotos = photos.filter((item) => item.orientation === 'square').length;
 const verticalVideos = videos.filter((item) => item.orientation === 'vertical').length;
 const horizontalVideos = videos.length - verticalVideos;
 const groups = [
   { id: 'fotografia-vertical', number: '01', title: 'Fotografía', subtitle: 'Formato vertical', items: photos.filter((item) => item.orientation === 'vertical') },
   { id: 'video-vertical', number: '02', title: 'Videografía', subtitle: 'Vídeo vertical', items: videos.filter((item) => item.orientation === 'vertical') },
   { id: 'fotografia-horizontal', number: '03', title: 'Fotografía', subtitle: 'Formato horizontal', items: photos.filter((item) => item.orientation === 'horizontal') },
-  { id: 'video-horizontal', number: '04', title: 'Videografía', subtitle: 'Vídeo horizontal', items: videos.filter((item) => item.orientation === 'horizontal') }
+  { id: 'video-horizontal', number: '04', title: 'Videografía', subtitle: 'Vídeo horizontal', items: videos.filter((item) => item.orientation === 'horizontal') },
+  { id: 'fotografia-square', number: '05', title: 'Fotografía', subtitle: 'Formato cuadrado', items: photos.filter((item) => item.orientation === 'square') }
 ];
 
 ---
@@ -137,7 +139,7 @@ const groups = [
     </section>
     <section class="stats" aria-label="Resumen del archivo">
       <div class="stat"><strong>{media.length.toString().padStart(2,'0')}</strong><span>Piezas en el archivo</span></div>
-      <div class="stat"><strong>{photos.length.toString().padStart(2,'0')}</strong><span>Fotografías · {verticalPhotos} verticales / {horizontalPhotos} horizontales</span></div>
+      <div class="stat"><strong>{photos.length.toString().padStart(2,'0')}</strong><span>Fotografías · {verticalPhotos} verticales / {horizontalPhotos} horizontales / {squarePhotos} cuadradas</span></div>
       <div class="stat"><strong>{videos.length.toString().padStart(2,'0')}</strong><span>Vídeos · {verticalVideos} verticales / {horizontalVideos} horizontales</span></div>
     </section>
     <section aria-label="Archivo de proyectos">
@@ -167,7 +169,7 @@ const groups = [
           </div>
           <div class="grid">
             {group.items.map((item, index) => (
-              <article class:list={['item', item.orientation === 'horizontal' && 'item--horizontal']} data-item data-type={item.type} data-orientation={item.orientation} data-search={item.title.toLocaleLowerCase('es-ES')} data-src={item.src} data-title={item.title} data-kind={item.type} data-index={index}>
+              <article class:list={['item', item.orientation === 'horizontal' && 'item--horizontal']} data-item data-media-id={item.slug} data-type={item.type} data-orientation={item.orientation} data-categories={item.categories?.join(' ')} data-search={[item.title,...(item.categories??[])].join(' ').toLocaleLowerCase('es-ES')} data-src={item.src} data-title={item.title} data-kind={item.type} data-index={index}>
                 <div class="thumb">
                   {item.type === 'photo'
                     ? <img src={item.thumb ?? '/miniaturas/' + item.slug + '.webp'} alt={item.title} loading="lazy" decoding="async" />
@@ -175,7 +177,7 @@ const groups = [
                   <span class="type-tag">{item.type === 'photo' ? 'Fotografía' : 'Vídeo'}</span>
                   <a class="open-item" href={item.src} aria-label={'Abrir ' + item.title} data-open-item></a>
                 </div>
-                <div class="caption"><strong>{item.title}</strong><a class="detail-link" aria-label={'Ver pieza ' + item.title} href={'/proyectos/' + item.slug + '/'}>VER PIEZA ↗</a><span>{item.orientation === 'vertical' ? 'VERTICAL' : 'HORIZONTAL'}</span><a class="artist-credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a></div>
+                <div class="caption"><strong>{item.title}</strong><a class="detail-link" aria-label={'Ver pieza ' + item.title} href={'/proyectos/' + item.slug + '/'}>VER PIEZA ↗</a><span>{item.orientation === 'vertical' ? 'VERTICAL' : item.orientation === 'square' ? 'CUADRADA' : 'HORIZONTAL'}</span>{!!item.categories?.length && <small class="category-label">{item.categories.join(' · ')}</small>}<a class="artist-credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a></div>
               </article>
             ))}
           </div>
@@ -201,7 +203,7 @@ const groups = [
         <span class="type-tag"></span>
         <a class="open-item" data-open-item></a>
       </div>
-      <div class="caption"><strong></strong><a class="detail-link">VER PIEZA ↗</a><span></span><a class="artist-credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a></div>
+      <div class="caption"><strong></strong><a class="detail-link">VER PIEZA ↗</a><span></span><small class="category-label" hidden></small><a class="artist-credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a></div>
     </article>
   </template>
   <script>
@@ -314,17 +316,20 @@ const groups = [
     });
 
     function addCatalog(items: MediaItem[]) {
-      const existing = new Map(cards.map(card => [card.dataset.src, card]));
+      const existing = new Map(cards.map(card => [card.dataset.mediaId, card]));
       for (const item of items) {
+        if (item.aboutOnly) continue;
         const isVideo = item.type === 'video';
         const groupId = (isVideo ? 'video-' : 'fotografia-') + item.orientation;
-        const group = archiveGroups.find(section => section.dataset.group === groupId)!;
-        const previous = item.replaces && existing.get(item.replaces);
+        const group = archiveGroups.find(section => section.dataset.group === groupId);
+        if (!group) continue;
+        const previous = existing.get(item.id) ?? (item.replaces && cards.find(card => card.dataset.src === item.replaces));
         const card = fromTemplate('new-card');
         card.classList.toggle('item--horizontal', item.orientation === 'horizontal');
         Object.assign(card.dataset, {
           mediaId: item.id, src: item.src, type: item.type, kind: item.type,
-          title: item.title, search: item.title.toLocaleLowerCase('es-ES'), orientation: item.orientation,
+          title: item.title, search: [item.title,...(item.categories??[])].join(' ').toLocaleLowerCase('es-ES'),
+          orientation: item.orientation, categories: item.categories?.join(' ') ?? '',
         });
         const image = card.querySelector('img')!;
         image.src = item.thumb;
@@ -338,7 +343,10 @@ const groups = [
         open.href = item.src;
         open.setAttribute('aria-label', 'Abrir ' + item.title);
         card.querySelector('.caption strong')!.textContent = item.title;
-        card.querySelector('.caption span')!.textContent = item.orientation.toUpperCase();
+        card.querySelector('.caption span')!.textContent = item.orientation === 'square' ? 'CUADRADA' : item.orientation.toUpperCase();
+        const categoryLabel=card.querySelector<HTMLElement>('.category-label')!;
+        categoryLabel.textContent=(item.categories??[]).join(' · ');
+        categoryLabel.hidden=!item.categories?.length;
         const link = card.querySelector<HTMLAnchorElement>('.detail-link')!;
         link.href = previous ? previous.querySelector<HTMLAnchorElement>('.detail-link')!.href : item.src;
         link.setAttribute('aria-label', 'Ver pieza ' + item.title);
@@ -352,6 +360,7 @@ const groups = [
         } else {
           group.querySelector('.grid')!.append(card);
         }
+        existing.set(item.id,card);
       }
       cards = Array.from(document.querySelectorAll<HTMLElement>('[data-item]'));
       const stats = document.querySelectorAll('.stat');
@@ -359,10 +368,12 @@ const groups = [
       ['photo', 'video'].forEach((type, i) => {
         const selected = cards.filter(card => card.dataset.type === type);
         const vertical = selected.filter(card => card.dataset.orientation === 'vertical').length;
+        const horizontal = selected.filter(card => card.dataset.orientation === 'horizontal').length;
+        const square = selected.filter(card => card.dataset.orientation === 'square').length;
         const title = type === 'photo' ? 'Fotografías' : 'Vídeos';
         stats[i + 1].querySelector('strong')!.textContent = String(selected.length).padStart(2, '0');
         stats[i + 1].querySelector('span')!.textContent =
-          title + ' · ' + vertical + ' verticales / ' + (selected.length - vertical) + ' horizontales';
+          title + ' · ' + vertical + ' verticales / ' + horizontal + ' horizontales / ' + square + ' cuadradas';
       });
       applyFilters();
     }

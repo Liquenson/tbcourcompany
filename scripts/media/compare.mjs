@@ -19,12 +19,13 @@ async function sample(root, file) {
   return Buffer.concat(frames);
 }
 
-export async function compare(source, gallery, report) {
+export async function compare(source, gallery, report, { types } = {}) {
+  const allowed = types === undefined ? null : new Set(types);
   const refs = new Map();
-  for (const p of report.published) if (!p.skip) refs.set(p, await sample(gallery, p));
+  for (const p of report.published) if (!p.skip && (!allowed || allowed.has(p.type))) refs.set(p, await sample(gallery, p));
   const results = [];
   for (const f of report.originals) {
-    if (f.skip || f.duplicate) continue;
+    if (f.skip || f.duplicate || (allowed && !allowed.has(f.type))) continue;
     const pixels = await sample(source, f);
     const candidates = [];
     for (const [p, other] of refs) {

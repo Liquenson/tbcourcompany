@@ -7,7 +7,7 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const branch = git('branch', '--show-current');
 const args = process.argv.slice(2);
 if (args.length > 1 || args.some(arg => arg !== '--media')) throw Error('Se admite --media');
-if (!['agentes-tbcweb','tbc-plug-and-publish'].includes(branch) ||
+if (!['agentes-tbcweb','tbc-plug-and-publish','tbc-free-media-infrastructure-2027'].includes(branch) ||
     git('remote','get-url','origin') !== 'https://github.com/Liquenson/tbcourcompany.git')
   throw Error('Revisar rama o remoto');
 await init();

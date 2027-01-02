@@ -10,7 +10,7 @@ import { origin, projectBatch, schedule } from './pages.mjs';
 process.umask(0o077);
 const [mode, flag, ...rest] = process.argv.slice(2);
 const git = (...args) => execFileSync('git', args, { cwd: project, encoding: 'utf8' }).trim();
-if (!['agentes-tbcweb','tbc-plug-and-publish','tbc-cms-dinamico'].includes(git('branch','--show-current')) ||
+if (!['agentes-tbcweb','tbc-plug-and-publish','tbc-cms-dinamico','tbc-free-media-infrastructure-2027'].includes(git('branch','--show-current')) ||
     git('remote','get-url','origin') !== origin)
   throw Error('Se requiere una rama autorizada de Liquenson/tbcourcompany');
 if (!['plan','scan','sync','compare','publish','auto'].includes(mode) || rest.length || (flag && flag !== '--full'))

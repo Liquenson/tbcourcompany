@@ -103,7 +103,8 @@ async function home(page, dynamic, verifyCoverAutoplay = false) {
   }
   assert.ok(await page.locator('.video-gallery').first().evaluate(el =>
     el.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, deltaY: 40, cancelable: true }))));
-  assert.equal(await page.locator('[data-media-id]').count(), items.length);
+  assert.equal(await page.locator('[data-media-id]').count(),
+    compiled.filter(item => item.type === 'photo' && !item.aboutOnly).length + items.length);
   assert.equal(await page.locator('.photo-slide').count(), compiled.filter(item => item.type === 'photo').length + 2);
   assert.equal(await page.locator('.video-card').count(), compiled.filter(item => item.type === 'video').length + 2);
   for (const photo of items.filter(item => item.type === 'photo')) {
@@ -126,7 +127,7 @@ async function home(page, dynamic, verifyCoverAutoplay = false) {
 }
 
 async function archive(page, count, dynamic) {
-  assert.equal(await page.locator('[data-group]').count(), 4);
+  assert.equal(await page.locator('[data-group]').count(), 5);
   assert.equal(await page.locator('[data-item]').count(), count);
   assert.equal(Number(await page.textContent('.stat strong')), count);
   const visible = page.locator('[data-item]:not([hidden])');
@@ -268,7 +269,10 @@ async function run(browser, baseURL) {
       // Mismo intervalo de medición que en la auditoría inicial.
       await page.waitForTimeout(1000);
       assert.equal(requests, 1, 'Verifica PUBLIC_MEDIA_CATALOG_URL en la compilación');
-      assert.equal(await page.locator('[data-media-id]').count(), dynamic ? items.length : 0);
+      const staticIds = path === '/'
+        ? compiled.filter(item => item.type === 'photo' && !item.aboutOnly).length
+        : compiled.filter(item => !item.aboutOnly).length;
+      assert.equal(await page.locator('[data-media-id]').count(), staticIds + (dynamic ? items.length : 0));
       const metrics = await page.evaluate(() => {
         const resources = performance.getEntriesByType('resource');
         return {

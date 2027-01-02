@@ -1,5 +1,21 @@
 # Operación del archivo TBC con GitHub y Cloudflare Pages
 
+## Anexo 2027 · infraestructura multimedia estática
+
+El candidato `tbc-free-media-infrastructure-2027` mantiene Pages para el sitio y añade el Worker assets-only `tbcourcompany-media`. Los recursos WebP se copian desde el catálogo público ya validado, se guardan localmente fuera de Git y se publican por Wrangler; futuras compilaciones de Pages no borran esa versión de assets. La página puede leer el catálogo desde el hostname exacto de `workers.dev` o desde `media.tbcourcompany.com` si DNS se habilita con permisos limitados. El preflight interno restringe cada archivo a 24 MiB y el despliegue a 16.000 archivos.
+
+Cloudflare indica que las solicitudes de Workers Static Assets coincidentes se sirven sin ejecutar el Worker y son gratuitas, pero su política de entrega prohíbe usar la red de Free para entregar vídeo. El staging y el control de Pages rechazan MP4, MOV y HLS con `VIDEO_DELIVERY_BLOCKED_ON_FREE`; FFmpeg puede preparar una copia local para revisión, pero no se despliega vídeo a Cloudflare mientras el coste autorizado sea 0 €. La respuesta estática observada a `Range` fue 200 sin `Content-Range`; no se promete reproducción Safari de MP4 en este servicio.
+
+Comandos de la infraestructura:
+
+```sh
+npm run media:worker:stage
+npm run media:worker:check
+npm run media:worker:deploy
+```
+
+El despliegue se bloquea por `flock`, no acepta originales ni rutas no listadas y verifica SHA-256 de objetos WebP. No vacía el almacén local ni borra objetos viejos de forma automática. Mantén la rama candidata separada hasta que sus pruebas, GitHub Preview y revisión del coordinator sean satisfactorias.
+
 Astro incorpora la selección durante la compilación. Pages sirve HTML, fichas, mapas, fotos y vídeos incluso con el equipo de ingesta apagado. Para incorporar cambios hay que volver a compilar. El repositorio y las vistas previas son públicos. La rama permitida es `tbc-plug-and-publish`. El coste adicional previsto es 0 €/mes, sin R2, medios de pago, facturación, Git LFS ni servicios nuevos. Las antiguas instrucciones de R2 quedan sin efecto. Las pruebas heredadas de S3 usan dobles o un servidor de bucle local.
 
 ## Preparación

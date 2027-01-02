@@ -64,7 +64,7 @@ export function appendCatalog(previous,candidates){
   const added=candidates.map(candidate=>{
     const {sha,type,orientation,width,height,duration,src,thumb}=candidate;
     check(hex(sha)&&!sourceIds.has(sha)&&!existingSources.has(sha),'SOURCE_DUPLICATE');
-    check(['photo','video'].includes(type)&&['vertical','horizontal'].includes(orientation),'MEDIA_TYPE');
+    check(['photo','video'].includes(type)&&['vertical','horizontal','square'].includes(orientation),'MEDIA_TYPE');
     check(Number.isSafeInteger(width)&&width>0&&Number.isSafeInteger(height)&&height>0,'MEDIA_DIMENSIONS');
     const srcHash=src.slice(8,72),thumbHash=thumb.slice(8,72);
     check(src.startsWith('objects/')&&thumb.startsWith('objects/')&&hex(srcHash)&&hex(thumbHash), 'OBJECT_KEY');

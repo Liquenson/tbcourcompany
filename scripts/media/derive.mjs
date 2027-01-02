@@ -13,6 +13,8 @@ export const pagesLimit = 25 * 1024 * 1024;
 const target = 24 * 1024 * 1024;
 const audioRate = 128000;
 const watermarkProfile = 'tbc-watermark-v2';
+sharp.concurrency(1);
+sharp.cache({ memory: 128, files: 16, items: 24 });
 
 function renderWatermark(background, output) {
   try {
@@ -61,7 +63,7 @@ export async function verifyObject(root, key) {
       await hash(join(root, key)) !== key.slice(8, 72)) throw Error('Objeto ausente o corrupto');
 }
 
-export async function verifyPrepared(root, item, file) {
+export async function verifyPrepared(root, item, file, categories) {
   const video = file.type === 'video';
   if (item.id !== file.id || item.type !== file.type || item.orientation !== file.orientation ||
       typeof item.src !== 'string' || !item.src.endsWith(video ? '.mp4' : '.webp') ||
@@ -70,7 +72,9 @@ export async function verifyPrepared(root, item, file) {
       item.width <= 0 || item.height <= 0 || item.width > file.width || item.height > file.height ||
       Math.max(item.width, item.height) > (video ? 1920 : 2560) ||
       Math.abs(item.width / item.height - file.width / file.height) > 0.02 ||
-      (!video && item.watermarkProfile !== watermarkProfile)) throw Error('Caché incompatible');
+      (!video && item.watermarkProfile !== watermarkProfile) ||
+      (!video && categories !== undefined && (!Array.isArray(item.categories) ||
+        JSON.stringify(item.categories) !== JSON.stringify(categories)))) throw Error('Caché incompatible');
   await verifyObject(root, item.src);
   await verifyObject(root, item.thumb);
   await checkSize(join(root, item.src));
@@ -95,7 +99,7 @@ async function checkedInput(source, file) {
   return input;
 }
 
-async function convert(source, root, file, optimized) {
+async function convert(source, root, file, optimized, categories = []) {
   const input = await checkedInput(source, file);
   await directory(join(root,'work'));
   await directory(join(root,'objects'));
@@ -144,23 +148,44 @@ async function convert(source, root, file, optimized) {
   const src = await store(root, output, ext);
   const thumb = await store(root, thumbnail, '.webp');
   return { id:file.id, type:file.type, orientation:file.orientation, src, thumb,
-    width:meta.width, height:meta.height, ...(!video ? { watermarkProfile } : {}) };
+    width:meta.width, height:meta.height, ...(!video ? { watermarkProfile, categories } : {}) };
 }
 
-export async function sync(source, root, report, log = console.log) {
+export async function sync(source, root, report, log = console.log, options = {}) {
   const previous = await json(join(root,'prepared.json'), { items: [] });
   if (report.originals.some(f => !/^[a-f0-9]{64}$/.test(f.id))) throw Error('Identificador no válido');
   const previousById = new Map(previous.items.map(item => [item.id,item]));
-  const current = new Set(report.originals.filter(f => (!f.skip || (f.skip === 'raw' && previousById.has(f.id))) && !f.duplicate).map(f => f.id));
-  if (previous.items.some(item => !current.has(item.id)))
+  const types = options.types === undefined ? null : new Set(options.types);
+  const selected = file => !types || types.has(file.type);
+  const current = new Set(report.originals.filter(f => selected(f) &&
+    (!f.skip || (f.skip === 'raw' && previousById.has(f.id))) && !f.duplicate).map(f => f.id));
+  if (previous.items.some(item => selected(item) && !current.has(item.id)))
     throw Object.assign(Error(), { code: 'PREPARED_REMOVAL_BLOCKED' });
-  const items = [];
+  const items = previous.items.filter(item => !selected(item));
   let reused = 0;
+  let generated = 0;
+  const batchLimit = options.batchLimit;
+  if (batchLimit !== undefined && (!Number.isSafeInteger(batchLimit) || batchLimit < 1))
+    throw Error('Límite de lote inválido');
+  const categoriesById = new Map();
   for (const file of report.originals) {
+    if (file.type !== 'photo' || file.skip || !file.id) continue;
+    const category = file.path.split('/').slice(0,-1).map(segment => segment.normalize('NFKD')
+      .replace(/\p{Diacritic}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))
+      .filter(Boolean).join('/');
+    const categories = categoriesById.get(file.id) ?? new Set();
+    categories.add(category || 'fotografias');
+    categoriesById.set(file.id,categories);
+  }
+  for (const file of report.originals) {
+    if (!selected(file)) continue;
+    const categories = file.type === 'photo' ? [...(categoriesById.get(file.id) ?? [])].sort() : [];
     if (file.skip === 'raw' && previousById.has(file.id) && !file.duplicate) {
-      const item = previousById.get(file.id);
+      const cached = previousById.get(file.id);
+      const item = file.type === 'photo' && Array.isArray(cached.categories)
+        ? cached : { ...cached, categories };
       await checkedInput(source,file);
-      await verifyPrepared(root,item,file);
+      await verifyPrepared(root,item,file,categories);
       items.push(item);
       reused++;
       continue;
@@ -173,13 +198,21 @@ export async function sync(source, root, report, log = console.log) {
     let item;
     try {
       item = await json(path, null) ?? await json(legacy);
-      await verifyPrepared(root, item, file);
+      await verifyPrepared(root, item, file, categories);
       reused++;
     } catch (error) {
+      const old = previousById.get(file.id);
+      if (old) {
+        try { await verifyPrepared(root,old,file,categories); item=old; reused++; }
+        catch { item=null; }
+      }
+      if (item) { items.push(item); continue; }
+      if (batchLimit !== undefined && generated >= batchLimit) continue;
       const optimized = error.code === 'PAGES_SIZE_LIMIT';
-      item = await retry(() => convert(source, root, file, optimized), 2,
+      item = await retry(() => convert(source, root, file, optimized, categories), 2,
         e => !['VIDEO_REVIEW_REQUIRED','PAGES_SIZE_LIMIT','UNSAFE_SOURCE','STALE_SOURCE'].includes(e.code));
       await save(path, item);
+      generated++;
       log('Derivado verificado ' + (items.length + 1));
     }
     items.push(item);
@@ -188,5 +221,5 @@ export async function sync(source, root, report, log = console.log) {
     if (previous.items.length) await save(join(root,'reports',randomUUID() + '-prepared.json'), previous);
     await save(join(root,'prepared.json'), { version: 1, items });
   }
-  return { prepared: items.length, reused };
+  return { prepared: items.length, reused, ...(batchLimit === undefined ? {} : { generated }) };
 }

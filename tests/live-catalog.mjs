@@ -15,7 +15,9 @@ import { sync } from '../scripts/media/derive.mjs';
 import { approved } from '../scripts/media/approval.mjs';
 
 const origin = 'http://127.0.0.1:4891';
-const compiledCount = JSON.parse(await readFile('dist/media/catalog.json','utf8')).items.length;
+const compiled = JSON.parse(await readFile('dist/media/catalog.json','utf8')).items;
+const compiledPublic = compiled.filter(item => !item.aboutOnly);
+const compiledHomePhotos = compiledPublic.filter(item => item.type === 'photo');
 const scratch = await mkdtemp(join(tmpdir(), 'tbc-live-'));
 const watchdog = setTimeout(() => {
   console.error('Timeout de integración: live-catalog superó 120 segundos.');
@@ -100,7 +102,8 @@ try {
     pages.set(path, page);
     await page.goto(path);
     await page.waitForSelector('[data-media-id]', { state: 'attached' });
-    assert.equal(await page.locator('[data-media-id]').count(), 1);
+    assert.equal(await page.locator('[data-media-id]').count(),
+      (path === '/' ? compiledHomePhotos.length : compiledPublic.length) + 1);
   }
   console.log('Portada y archivo con primera pieza listos.');
 
@@ -126,7 +129,8 @@ try {
     assert.equal((await page.reload()).status(), 200);
     const card = page.locator('[data-media-id="' + newItem.id + '"]');
     await card.waitFor({ state: 'attached' });
-    assert.equal(await page.locator('[data-media-id]').count(), 2);
+    assert.equal(await page.locator('[data-media-id]').count(),
+      (path === '/' ? compiledHomePhotos.length : compiledPublic.length) + 2);
     if (path === '/') {
       assert.equal(await card.locator('img').getAttribute('alt'), newItem.title);
     } else {
@@ -154,14 +158,15 @@ try {
     const failed = page.waitForEvent('requestfailed', req => req.url() === origin + '/catalog.json');
     assert.equal((await page.reload()).status(), 200);
     await failed;
-    assert.equal(await page.locator('[data-media-id]').count(), 0);
+    assert.equal(await page.locator('[data-media-id]').count(),
+      path === '/' ? compiledHomePhotos.length : compiledPublic.length);
     if (path === '/') {
-      assert.equal(await page.locator('.editorial-empty').count(), compiledCount ? 0 : 1);
-      assert.equal(await page.locator('.photo-slide, .video-card').count(), compiledCount);
-      assert.equal(await page.locator('.slideshow--vertical [data-next]').count(), compiledCount ? 1 : 0);
+      assert.equal(await page.locator('.editorial-empty').count(), compiledHomePhotos.length ? 0 : 1);
+      assert.equal(await page.locator('.photo-slide, .video-card').count(), compiledPublic.length);
+      assert.equal(await page.locator('.slideshow--vertical [data-next]').count(), compiledHomePhotos.length ? 1 : 0);
     } else {
-      assert.equal(await page.locator('[data-item]').count(), compiledCount);
-      assert.equal(await page.locator('#empty.is-visible').count(), compiledCount ? 0 : 1);
+      assert.equal(await page.locator('[data-item]').count(), compiledPublic.length);
+      assert.equal(await page.locator('#empty.is-visible').count(), compiledPublic.length ? 0 : 1);
     }
     console.log('Degradación verificada:', path);
   }
