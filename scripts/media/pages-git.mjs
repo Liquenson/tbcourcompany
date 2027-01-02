@@ -43,7 +43,7 @@ export function history(cwd, git, bytes, tips = []) {
 
 function repository(git, allowProfile=false) {
   const current=git('branch','--show-current');
-  check(([branch,'tbc-plug-and-publish','tbc-empty-cms-release','tbc-cms-dinamico'].includes(current) ||
+  check(([branch,'tbc-plug-and-publish','tbc-empty-cms-release','tbc-cms-dinamico','tbc-free-media-infrastructure-2027'].includes(current) ||
     (allowProfile && current==='tbc-profile-about')) && git('remote','get-url','--all','origin') === origin &&
     git('remote','get-url','--push','--all','origin') === origin, 'WRONG_REPOSITORY');
   return current;
@@ -60,7 +60,7 @@ function remoteRefs(git, targetBranch=branch) {
 export function softwarePreflight(cwd, git, approvedCatalogDigest=process.env.TBC_PAGES_APPROVED_CATALOG_SHA256) {
   const currentBranch=repository(git,true);
   check(!git('status','--porcelain','--untracked-files=all'), 'DIRTY_WORKTREE');
-  const releaseBase=['tbc-plug-and-publish','tbc-empty-cms-release','tbc-profile-about'].includes(currentBranch)
+  const releaseBase=['tbc-plug-and-publish','tbc-empty-cms-release','tbc-profile-about','tbc-free-media-infrastructure-2027'].includes(currentBranch)
     ? 'main' : currentBranch;
   const { base, tips } = remoteRefs(git,releaseBase);
   const bytes = history(cwd,git,0,tips);
@@ -86,6 +86,7 @@ export function softwarePreflight(cwd, git, approvedCatalogDigest=process.env.TB
   };
   safeJson('public/media/catalog.json',(catalog,body)=>{
     try { validateCatalog(catalog); } catch { return false; }
+    if (catalog.items.some(item=>item.type!=='photo')) return false;
     return catalog.items.length===0 ||
       (/^[a-f0-9]{64}$/.test(approvedCatalogDigest??'') && checksum(body)===approvedCatalogDigest);
   });

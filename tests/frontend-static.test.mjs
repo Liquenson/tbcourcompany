@@ -6,16 +6,19 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { getArchiveEntries } from '../src/lib/archive.ts';
-import { allowCatalog } from '../src/lib/catalog.ts';
+import { allowCatalog, defaultMediaCatalogUrl } from '../src/lib/catalog.ts';
 import { checkBuild, checkLegacy, preparePublic, requireCatalogApproval } from '../scripts/media/pages-check.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
-test('solo se permite el simulador de catálogo en bucle local', () => {
+test('solo se permite el catálogo remoto desde los orígenes multimedia explícitos o el bucle local', () => {
   const url = new URL('https://media.tbcourcompany.com/catalog.json');
+  const worker = new URL(defaultMediaCatalogUrl);
   const local = new URL('http://127.0.0.1:4891/catalog.json');
-  assert.equal(allowCatalog(url, 'tbcourcompany.com'), false);
+  assert.equal(allowCatalog(url, 'tbcourcompany.com'), true);
+  assert.equal(allowCatalog(worker, 'tbcourcompany.com'), true);
   assert.equal(allowCatalog(new URL('https://example.org/catalog.json'), 'tbcourcompany.com'), false);
+  assert.equal(allowCatalog(new URL(defaultMediaCatalogUrl + '?x=1'), 'tbcourcompany.com'), false);
   assert.equal(allowCatalog(local, 'tbcourcompany.com'), false);
   assert.equal(allowCatalog(local, '127.0.0.1'), true);
 });

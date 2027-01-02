@@ -25,7 +25,10 @@
     "media:auto": "flock -n -E 75 . node scripts/media/cli.mjs auto",
     "pages:history": "node scripts/media/pages-git.mjs",
     "pages:prepush": "node scripts/media/pages-git.mjs --prepush",
-    "pages:check": "node scripts/media/pages-check.mjs"
+    "pages:check": "node scripts/media/pages-check.mjs",
+    "media:worker:stage": "flock -n -E 75 . node scripts/media/worker-stage.mjs",
+    "media:worker:check": "node scripts/media/worker-assets-check.mjs workers/tbcourcompany-media/public --production",
+    "media:worker:deploy": "flock -n -E 75 . node scripts/media/worker-deploy.mjs"
   },
   "dependencies": {
     "@astrojs/check": "0.9.12",

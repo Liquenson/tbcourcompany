@@ -29,6 +29,7 @@ export async function checkMedia(dir, pending = new Set()) {
   check((await lstat(index)).size <= catalogLimit, 'CATALOG_SIZE');
   const catalog = await json(index);
   validateCatalog(catalog);
+  check(catalog.items.every(item => item.type === 'photo'), 'VIDEO_DELIVERY_BLOCKED_ON_FREE');
   const expected = keys(catalog);
   for (const entry of await readdir(dir, { withFileTypes:true })) {
     if (entry.name === 'catalog.json') continue;

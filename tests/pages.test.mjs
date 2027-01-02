@@ -361,6 +361,24 @@ test('el preflight autoriza el perfil solo por SHA exacto y en tbc-cms-dinamico'
   assert.throws(()=>softwarePreflight(cwd,local),{code:'MEDIA_IN_SOFTWARE_PUSH'});
 });
 
+test('el nuevo candidato de infraestructura usa main como base y supera el preflight de software',async()=>{
+  const {cwd,git,grant}=await fixture();
+  const local=(...args)=>{
+    if(args[0]==='branch') return 'tbc-free-media-infrastructure-2027';
+    if(args[0]==='ls-remote') return grant.base+'\trefs/heads/main';
+    return git(...args);
+  };
+  assert.doesNotThrow(()=>softwarePreflight(cwd,local));
+});
+
+test('el catálogo público de Pages bloquea vídeo en plan Free aunque los derivados estén aprobados',async()=>{
+  const {media}=await fixture();
+  await save(join(media,'catalog.json'),{version:1,items:[{id:'a'.repeat(64),type:'video',orientation:'horizontal',
+    width:1920,height:1080,title:'Vídeo aprobado',src:'objects/'+ 'a'.repeat(64)+'.mp4',
+    thumb:'objects/'+ 'b'.repeat(64)+'.webp'}]});
+  await assert.rejects(checkMedia(media),{code:'VIDEO_DELIVERY_BLOCKED_ON_FREE'});
+});
+
 test('el preflight permite retirar copias heredadas sin permitir altas multimedia',async()=>{
   const {cwd,git,grant}=await fixture();
   git('rm','public/galeria/legacy.webp');

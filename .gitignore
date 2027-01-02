@@ -15,3 +15,9 @@ dist/
 /public/media/objects/*
 !/public/media/objects/*.webp
 !/public/media/objects/*.mp4
+
+# Worker static assets are the local deployment mirror, never Git history.
+/workers/tbcourcompany-media/public/catalog.json
+/workers/tbcourcompany-media/public/probe.txt
+/workers/tbcourcompany-media/public/objects/
+/workers/tbcourcompany-media/public/hls/

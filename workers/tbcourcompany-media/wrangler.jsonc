@@ -1,0 +1,10 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4.177.0/config-schema.json",
+  "name": "tbcourcompany-media",
+  "compatibility_date": "2027-01-02",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "none"
+  }
+}
