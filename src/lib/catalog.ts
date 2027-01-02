@@ -2,7 +2,7 @@
 export type MediaItem = {
   id: string;
   type: 'photo' | 'video';
-  orientation: 'vertical' | 'horizontal';
+  orientation: 'vertical' | 'horizontal' | 'square';
   width: number;
   height: number;
   title: string;
@@ -10,9 +10,11 @@ export type MediaItem = {
   thumb: string;
   replaces?: string;
   featured?: boolean;
+  categories?: string[];
+  aboutOnly?: boolean;
 };
 
-const fields = new Set(['id', 'type', 'orientation', 'width', 'height', 'title', 'src', 'thumb', 'replaces', 'featured']);
+const fields = new Set(['id', 'type', 'orientation', 'width', 'height', 'title', 'src', 'thumb', 'replaces', 'featured', 'categories', 'aboutOnly']);
 export const catalogLimit = 8 * 1024 * 1024;
 export const defaultMediaCatalogUrl = 'https://tbcourcompany-media.liquenson-cloud.workers.dev/catalog.json';
 const productionSiteHosts = new Set(['tbcourcompany.com', 'www.tbcourcompany.com']);
@@ -27,13 +29,19 @@ function isItem(value: unknown): value is MediaItem {
   const dimension = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
   if (item.type !== 'photo' && item.type !== 'video') return false;
   if (item.featured !== undefined && (typeof item.featured !== 'boolean' || (item.featured && item.type !== 'photo'))) return false;
-  if (item.orientation !== 'vertical' && item.orientation !== 'horizontal') return false;
+  if (item.orientation !== 'vertical' && item.orientation !== 'horizontal' && item.orientation !== 'square') return false;
+  if (item.categories !== undefined && (!Array.isArray(item.categories) || item.categories.length > 128 ||
+    item.categories.some(category => typeof category !== 'string' || category.length > 180 ||
+      !/^[a-z0-9]+(?:[/-][a-z0-9]+)*$/.test(category)) || new Set(item.categories).size !== item.categories.length)) return false;
+  if (item.aboutOnly !== undefined && (typeof item.aboutOnly !== 'boolean' ||
+    (item.aboutOnly && (item.type !== 'photo' || !item.categories?.includes('sobre-nosotros'))))) return false;
   const folder = item.type === 'photo' ? 'fotografias' : 'videos';
   const prefix = '/galeria/' + folder + '/' + item.orientation + '/';
   return typeof item.id === 'string' && /^[a-f0-9]{64}$/.test(item.id)
     && typeof item.title === 'string' && !!item.title.trim() && item.title.length <= 256
     && dimension(item.width) && dimension(item.height)
-    && (item.orientation === 'vertical' ? item.height > item.width : item.width > item.height)
+    && (item.orientation === 'vertical' ? item.height > item.width
+      : item.orientation === 'horizontal' ? item.width > item.height : item.width === item.height)
     && typeof item.thumb === 'string' && /^objects\/[a-f0-9]{64}\.webp$/.test(item.thumb)
     && item.src === 'objects/' + item.id + (item.type === 'photo' ? '.webp' : '.mp4')
     && (item.replaces === undefined || (typeof item.replaces === 'string'

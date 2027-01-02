@@ -10,17 +10,18 @@ const pinterestUrl = 'https://pin.it/7oQaM6yHl';
 const contactEmail = 'tbcourcompanystudio@gmail.com';
 import { getArchiveEntries } from '../lib/archive';
 
-const media = getArchiveEntries();
+const media = getArchiveEntries().filter(item => !item.aboutOnly);
 const photos = media.filter(item => item.type === 'photo');
 const coverPhotos = photos.filter(item => item.featured).slice(0, 4);
 const reelItems = media.slice(0, 3);
 const videos = media.filter(item => item.type === 'video');
-function photographs(orientation: 'horizontal' | 'vertical') {
+function photographs(orientation: 'horizontal' | 'vertical' | 'square') {
   return photos.filter(photo => photo.orientation === orientation)
-    .map((photo, index) => ({ ...photo, label: `${String(index + 1).padStart(2, '0')} — ${orientation.toUpperCase()}` }));
+    .map((photo, index) => ({ ...photo, label: `${String(index + 1).padStart(2, '0')} — ${orientation.toUpperCase()}${photo.categories?.length ? ' · ' + photo.categories.join(' · ') : ''}` }));
 }
 const verticalPhotographs = photographs('vertical');
 const horizontalPhotographs = photographs('horizontal');
+const squarePhotographs = photographs('square');
 const verticalVideos = videos.filter(video => video.orientation === 'vertical');
 const horizontalVideos = videos.filter(video => video.orientation === 'horizontal');
 const services = [
@@ -153,7 +154,7 @@ const steps = [
           <div class="media-subheading"><span>01 / FORMATO VERTICAL</span><p>Fotografía vertical</p></div>
           <div class="photo-slideshow slideshow--vertical" role="region" data-slideshow aria-label="Presentación automática de fotografía vertical">
             {verticalPhotographs.map((photo, index) => (
-              <figure data-src={photo.src} class:list={['photo-slide', index === 0 && 'is-active']}>
+              <figure data-media-id={photo.slug} data-src={photo.src} class:list={['photo-slide', index === 0 && 'is-active']}>
                 <img src={photo.src} alt={photo.title} loading="lazy" decoding="async" />
                 <figcaption><span>{photo.label}</span><a class="media-credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a></figcaption>
               </figure>
@@ -174,7 +175,7 @@ const steps = [
           <div class="media-subheading"><span>02 / FORMATO HORIZONTAL</span><p>Fotografía horizontal</p></div>
           <div class="photo-slideshow slideshow--horizontal" role="region" data-slideshow aria-label="Presentación automática de fotografía horizontal">
             {horizontalPhotographs.map((photo, index) => (
-              <figure data-src={photo.src} class:list={['photo-slide', index === 0 && 'is-active']}>
+              <figure data-media-id={photo.slug} data-src={photo.src} class:list={['photo-slide', index === 0 && 'is-active']}>
                 <img src={photo.src} alt={photo.title} loading="lazy" decoding="async" />
                 <figcaption><span>{photo.label}</span><a class="media-credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a></figcaption>
               </figure>
@@ -188,6 +189,24 @@ const steps = [
               <button type="button" data-toggle aria-pressed="true" aria-label="Pausar presentación">Ⅱ</button>
             </div>
             </>}
+          </div>
+        </div>
+        <div class="media-subsection reveal">
+          <div class="media-subheading"><span>03 / FORMATO CUADRADO</span><p>Fotografía cuadrada</p></div>
+          <div class="photo-slideshow slideshow--square" role="region" data-slideshow aria-label="Presentación automática de fotografía cuadrada">
+            {squarePhotographs.map((photo, index) => (
+              <figure data-media-id={photo.slug} data-src={photo.src} class:list={['photo-slide', index === 0 && 'is-active']}>
+                <img src={photo.src} alt={photo.title} loading="lazy" decoding="async" />
+                <figcaption><span>{photo.label}</span><a class="media-credit" href="https://www.instagram.com/cheosmoke/" target="_blank" rel="noopener noreferrer">© TBC Our Company · @cheosmoke</a></figcaption>
+              </figure>
+            ))}
+            {!squarePhotographs.length && <div class="gallery-empty"><span>ARCHIVO EN PREPARACIÓN</span><p>Fotografías cuadradas autorizadas aparecerán aquí.</p></div>}
+            <div class="slideshow-controls" hidden={!squarePhotographs.length}>
+              <button type="button" data-prev aria-label="Fotografía cuadrada anterior">←</button>
+              <span data-slide-count>01 / {squarePhotographs.length}</span>
+              <button type="button" data-next aria-label="Fotografía cuadrada siguiente">→</button>
+              <button type="button" data-toggle aria-pressed="true" aria-label="Pausar presentación">Ⅱ</button>
+            </div>
           </div>
         </div>
         <p class="gallery-note"><span data-photo-count>{photos.length}</span> FOTOGRAFÍAS · CAMBIO AUTOMÁTICO CADA 3 SEGUNDOS</p>
@@ -494,24 +513,30 @@ const steps = [
 
       void loadCatalog().then(items => {
         if (!items.length) return;
-        const existing = new Map(Array.from(document.querySelectorAll<HTMLElement>('[data-src]'),
-          element => [element.dataset.src, element]));
+        const existing = new Map(Array.from(document.querySelectorAll<HTMLElement>('[data-media-id]'),
+          element => [element.dataset.mediaId, element]));
         for (const item of items) {
-          const previous = item.replaces && existing.get(item.replaces);
+          if (item.aboutOnly) continue;
+          const previous = existing.get(item.id) ?? (item.replaces && Array.from(document.querySelectorAll<HTMLElement>('[data-src]'))
+            .find(element => element.dataset.src === item.replaces));
           const card = previous || fromTemplate('new-' + item.type);
           card.dataset.mediaId = item.id;
           card.dataset.src = item.src;
           if (item.type === 'photo') {
-            const track = document.querySelector('.slideshow--' + item.orientation)!;
+            const track = document.querySelector<HTMLElement>('.slideshow--' + item.orientation);
+            if (!track) continue;
             const image = card.querySelector('img')!;
             if (previous) {
               const fallback = image.src;
               image.addEventListener('error', () => { image.src = fallback; }, { once: true });
             } else {
               const index = track.getElementsByClassName('photo-slide').length + 1;
-              card.querySelector('figcaption span')!.textContent = String(index).padStart(2, '0') + ' — ' + item.orientation.toUpperCase();
+              const orientationLabel=item.orientation==='square'?'CUADRADA':item.orientation.toUpperCase();
+              card.querySelector('figcaption span')!.textContent = String(index).padStart(2, '0') + ' — ' + orientationLabel + (item.categories?.length?' · '+item.categories.join(' · '):'');
               track.querySelector('.gallery-empty')?.remove();
               const controls = track.querySelector('.slideshow-controls');
+              if (controls) controls.removeAttribute('hidden');
+              if (!track.querySelector('.photo-slide.is-active')) card.classList.add('is-active');
               if (controls) controls.before(card); else track.append(card);
             }
             image.alt = item.title;
@@ -533,6 +558,7 @@ const steps = [
               previews.observe(video);
             }
           }
+          existing.set(item.id,card);
         }
         refreshSlides.forEach(refresh => refresh());
         document.querySelector('[data-photo-count]')!.textContent = String(document.querySelectorAll('.photo-slide').length);
@@ -748,6 +774,7 @@ const steps = [
   .photo-slideshow{position:relative;isolation:isolate;overflow:hidden;background:#070a10;border:1px solid rgba(93,111,137,.28);margin:0 auto}
   .slideshow--vertical{width:min(100%,560px);aspect-ratio:3/4}
   .slideshow--horizontal{width:100%;aspect-ratio:16/9}
+  .slideshow--square{width:min(100%,760px);aspect-ratio:1/1}
   .photo-slide{position:absolute;inset:0;margin:0;display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity 1.1s ease,visibility 1.1s ease}
   .photo-slide:not(.is-active):not(.was-active) img{display:none}
   .photo-slide.is-active{opacity:1;visibility:visible}
@@ -770,6 +797,7 @@ const steps = [
     .media-subheading{align-items:flex-start;flex-direction:column;gap:7px}
     .slideshow-controls{right:9px;bottom:9px}
     .slideshow--vertical{width:min(100%,88vw)}
+    .slideshow--square{width:min(100%,88vw)}
     .video-gallery--vertical .video-card{width:72vw}
     .video-gallery--horizontal .video-card{width:88vw}
   }

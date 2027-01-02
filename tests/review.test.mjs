@@ -22,7 +22,7 @@ test('La revisión valida las dimensiones, el contenido y los metadatos de la mi
   const original = { type:'photo',orientation:'vertical',id:'a'.repeat(64),width:80,height:120 };
   const src = await store(image.clone());
   const thumb = await store(image.clone().resize(40));
-  const item = { ...original,src,thumb };
+  const item = { ...original,src,thumb,watermarkProfile:'tbc-watermark-v2' };
   assert.equal((await reviewItem(root,item,original)).thumb.width,40);
   await assert.rejects(reviewItem(root,{ ...item, width:78 },original),{ code:'CATALOG_DIMENSIONS' });
   const privateThumb = await store(image.clone().resize(40).withMetadata());

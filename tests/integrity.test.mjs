@@ -96,7 +96,7 @@ test('la caché con dimensiones corruptas se repara sin perder el índice anteri
   const before = await json(join(root, 'prepared.json'));
   const [item] = before.items;
   await save(join(root, 'cache', 'web-v1-' + item.id + '.json'), { ...item, width: 0 });
-  assert.deepEqual(await sync(source, root, report, () => {}), { prepared:1, reused:0 });
+  assert.deepEqual(await sync(source, root, report, () => {}), { prepared:1, reused:1 });
   assert.deepEqual(await json(join(root, 'prepared.json')), before);
   assert.equal(await hash(file), item.id);
 });

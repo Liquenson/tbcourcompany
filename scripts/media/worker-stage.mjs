@@ -24,6 +24,17 @@ const catalog = JSON.parse(await readFile(catalogPath, 'utf8'));
 if (!Array.isArray(catalog.items) || catalog.items.some(item => item.type !== 'photo'))
   throw new Error('VIDEO_DELIVERY_BLOCKED_ON_FREE');
 
+const currentCatalogPath = join(destination, 'catalog.json');
+try {
+  const currentStat = await lstat(currentCatalogPath);
+  if (!currentStat.isFile() || currentStat.isSymbolicLink()) throw new Error('CURRENT_CATALOG_UNSAFE');
+  const currentCatalog = JSON.parse(await readFile(currentCatalogPath, 'utf8'));
+  const incoming = new Map(catalog.items.map(item => [item.id, item]));
+  if (!Array.isArray(currentCatalog.items) || currentCatalog.items.some(item =>
+      !incoming.has(item.id) || JSON.stringify(incoming.get(item.id)) !== JSON.stringify(item)))
+    throw new Error('WORKER_CATALOG_REMOVAL_BLOCKED');
+} catch (error) { if (error.code !== 'ENOENT') throw error; }
+
 const references = new Set();
 let bytes = 0;
 for (const item of catalog.items) {
@@ -40,12 +51,17 @@ for (const key of references) {
   const from = join(source, key), to = join(destination, key);
   if (await realpath(from) !== from || await realpath(join(destination, 'objects')) !== join(destination, 'objects'))
     throw new Error('UNSAFE_OBJECT_PATH');
-  const st = await lstat(from);
-  if (!st.isFile() || st.isSymbolicLink() || st.size < 1 || st.size > maxBytes ||
-      await digest(from) !== key.slice(8, 72)) throw new Error('SOURCE_OBJECT_INVALID');
-  try { await copyFile(from, to, constants.COPYFILE_EXCL); }
-  catch (error) {
-    if (error.code !== 'EEXIST' || await digest(to) !== key.slice(8, 72)) throw error;
+  let st;
+  try { st = await lstat(from); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  if (st && (!st.isFile() || st.isSymbolicLink() || st.size < 1 || st.size > maxBytes ||
+      await digest(from) !== key.slice(8, 72))) throw new Error('SOURCE_OBJECT_INVALID');
+  try { if (st) await copyFile(from, to, constants.COPYFILE_EXCL); }
+  catch (error) { if (error.code !== 'EEXIST') throw error; }
+  if (!st) {
+    const existing = await lstat(to);
+    if (!existing.isFile() || existing.isSymbolicLink() || existing.size < 1 || existing.size > maxBytes)
+      throw new Error('WORKER_OBJECT_PRESERVATION_INVALID');
   }
   const copied = await lstat(to);
   if (!copied.isFile() || copied.isSymbolicLink() || copied.size !== st.size ||

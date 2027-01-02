@@ -22,9 +22,10 @@ async function checkedPath(base, file) {
 }
 
 function checkSize({ width, height }, original, limit) {
+  const orientation = width === height ? 'square' : width > height ? 'horizontal' : 'vertical';
   check(width > 0 && height > 0 && Math.max(width, height) <= limit &&
     width <= original.width && height <= original.height &&
-    (width > height ? 'horizontal' : 'vertical') === original.orientation &&
+    orientation === original.orientation &&
     Math.abs(width / height - original.width / original.height) < 0.02, 'INVALID_DIMENSIONS');
 }
 
@@ -84,6 +85,7 @@ async function videoInfo(path, original) {
 export async function reviewItem(root, item, original) {
   check(item.id === original.id && item.type === original.type && item.orientation === original.orientation, 'STALE_DERIVATIVE');
   const video = item.type === 'video';
+  if (!video) check(item.watermarkProfile === 'tbc-watermark-v2', 'WATERMARK_PROFILE');
   check(item.src.endsWith(video ? '.mp4' : '.webp') && item.thumb.endsWith('.webp'), 'INVALID_FORMAT');
   await verifyObject(root, item.src);
   await verifyObject(root, item.thumb);
@@ -145,17 +147,19 @@ export async function compareAligned(a,b) {
   return { offset: offset(second) - offset(first), scores, similar: delta < 1 && Math.max(...scores) < 6 };
 }
 
-async function review() {
+async function review({ photosOnly = process.argv.includes('--photos-only') } = {}) {
   const inv = await json(join(state,'inventory.json'));
   const { items } = await json(join(state,'prepared.json'));
   const comparisons = await json(join(state,'comparisons.json'));
   const rawRefs = new Map();
   const results = [];
   const summary = { verified:0, rawPreviews:0, similarRAW:0, similar:0, aligned:0, failed:0 };
-  const usable = inv.originals.filter(f => !f.skip && !f.duplicate);
-  const processedRaw = inv.originals.filter(f=>f.skip==='raw'&&!f.duplicate&&items.some(i=>i.id===f.id));
-  check(usable.length > 0 && usable.length + processedRaw.length === items.length, 'STALE_CATALOG');
-  for (const f of inv.originals) {
+  const sourceRecords = inv.originals.filter(f => !photosOnly || f.type === 'photo');
+  const candidateItems = items.filter(item => !photosOnly || item.type === 'photo');
+  const usable = sourceRecords.filter(f => !f.skip && !f.duplicate);
+  const processedRaw = sourceRecords.filter(f=>f.skip==='raw'&&!f.duplicate&&candidateItems.some(i=>i.id===f.id));
+  check(usable.length > 0 && usable.length + processedRaw.length === candidateItems.length, 'STALE_CATALOG');
+  for (const f of sourceRecords) {
     if (f.duplicate || (f.skip && f.skip !== 'raw')) continue;
     const result = { id:f.id };
     results.push(result);
@@ -166,11 +170,11 @@ async function review() {
         result.raw = await reviewRaw(path,f,inv.published,rawRefs);
         if (result.raw.available) summary.rawPreviews++;
         if (result.raw.similar) summary.similarRAW++;
-        const item = items.find(i=>i.id===f.id);
+      const item = candidateItems.find(i=>i.id===f.id);
         if (item) { result.verified=await reviewItem(state,item,f); summary.verified++; }
         continue;
       }
-      const item = items.find(i => i.id === f.id);
+      const item = candidateItems.find(i => i.id === f.id);
       check(item, 'MISSING_DERIVATIVE');
       result.verified = await reviewItem(state,item,f);
       summary.verified++;

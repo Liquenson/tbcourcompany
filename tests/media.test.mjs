@@ -13,6 +13,7 @@ import { groups, run, scan } from '../scripts/media/scan.mjs';
 import { sync } from '../scripts/media/derive.mjs';
 import { compare } from '../scripts/media/compare.mjs';
 import { approved, publish, upload } from '../scripts/media/publish.mjs';
+import { grantPhotoBatch, mergePhotoCatalog } from '../scripts/media/worker-stage-photos.mjs';
 
 async function fixture() {
   const dir = await mkdtemp(join(tmpdir(), 'tbc-test-'));
@@ -64,6 +65,76 @@ test('inventario plano privado clasifica por tipo y orientación sin galería he
   assert.equal(report.published.length,0);
   assert.deepEqual(report.originals.map(x => x.section).sort(),['fotografias/horizontal','fotografias/vertical']);
   assert.equal(report.originals.every(x => !x.skip),true);
+});
+
+test('prepara fotografías en lotes, admite cuadrados, conserva categorías de duplicados y omite vídeo', async () => {
+  const dir=await mkdtemp(join(tmpdir(),'tbc-photo-batches-'));
+  const source=join(dir,'source'), root=join(dir,'private'), gallery=join(dir,'legacy');
+  await mkdir(join(source,'modelos'),{recursive:true});
+  await mkdir(join(source,'portadas'),{recursive:true});
+  await mkdir(join(source,'paisajes'),{recursive:true});
+  await mkdir(join(source,'video'),{recursive:true});
+  await init(root);
+  await sharp({create:{width:80,height:140,channels:3,background:'#345678'}}).png().toFile(join(source,'modelos','vertical.png'));
+  const square=join(source,'portadas','cuadrada.png');
+  await sharp({create:{width:96,height:96,channels:3,background:'#987654'}}).png().toFile(square);
+  await copyFile(square,join(source,'paisajes','repetida.png'));
+  await sharp({create:{width:160,height:80,channels:3,background:'#789abc'}}).png().toFile(join(source,'paisajes','horizontal.png'));
+  await writeFile(join(source,'video','no-transcodificar.mov'),'non-video test bytes');
+  const report=await scan(source,gallery);
+  assert.equal(report.originals.filter(f=>f.type==='photo'&&f.orientation==='square').length,2);
+  assert.ok(report.originals.find(f=>f.path==='video/no-transcodificar.mov').skip);
+  const photos={...report,originals:report.originals.filter(f=>f.type==='photo')};
+  let state;
+  for(let batch=0;batch<3;batch++){
+    state=await sync(source,root,photos,()=>{},{types:['photo'],batchLimit:1});
+    assert.equal(state.generated,1);
+  }
+  const prepared=await json(join(root,'prepared.json'));
+  assert.equal(prepared.items.length,3);
+  assert.equal(prepared.items.some(item=>item.type==='video'),false);
+  const squareItem=prepared.items.find(item=>item.orientation==='square');
+  assert.deepEqual(squareItem.categories,['paisajes','portadas']);
+  assert.equal(prepared.items.every(item=>item.watermarkProfile==='tbc-watermark-v2'),true);
+});
+
+test('el catálogo fotográfico conserva las cuatro obras y limita Sobre nosotros a su página', () => {
+  const oldId='a'.repeat(64), newId='b'.repeat(64), aboutId='c'.repeat(64);
+  const previous={version:1,items:[{id:oldId,type:'photo',orientation:'horizontal',width:200,height:100,
+    title:'Portada principal 01',src:`objects/${oldId}.webp`,thumb:`objects/${'d'.repeat(64)}.webp`} ]};
+  const result=mergePhotoCatalog(previous,[
+    {id:oldId,sourceSha256:'e'.repeat(64),type:'photo',orientation:'horizontal',width:200,height:100,
+      src:`objects/${oldId}.webp`,thumb:`objects/${'d'.repeat(64)}.webp`,categories:['portadas-principales-web'],sequence:1},
+    {id:newId,sourceSha256:'f'.repeat(64),type:'photo',orientation:'square',width:100,height:100,
+      src:`objects/${newId}.webp`,thumb:`objects/${'1'.repeat(64)}.webp`,categories:['modelos-fotografias-vertical','portadas-principales-web'],sequence:2},
+    {id:aboutId,sourceSha256:'2'.repeat(64),type:'photo',orientation:'vertical',width:100,height:200,
+      src:`objects/${aboutId}.webp`,thumb:`objects/${'3'.repeat(64)}.webp`,categories:['sobre-nosotros'],sequence:3},
+  ]);
+  assert.equal(result.items.length,3);
+  assert.equal(result.items.find(x=>x.id===oldId).title,'Portada principal 01');
+  assert.deepEqual(result.items.find(x=>x.id===newId).categories,['modelos-fotografias-vertical','portadas-principales-web']);
+  assert.equal(result.items.find(x=>x.id===newId).featured,true);
+  assert.equal(result.items.find(x=>x.id===aboutId).aboutOnly,true);
+  assert.ok(result.items.every(x=>x.type==='photo'));
+  const noDuplicate=mergePhotoCatalog(previous,[
+    {id:newId,sourceSha256:'f'.repeat(64),type:'photo',orientation:'square',width:100,height:100,
+      src:`objects/${newId}.webp`,thumb:`objects/${'1'.repeat(64)}.webp`,categories:['portadas-principales-web'],sequence:2},
+  ],new Set([oldId]),new Set(['f'.repeat(64)]));
+  assert.equal(noDuplicate.items.length,0);
+});
+
+test('la autorización web agrupa SHA repetidos y conserva todas las categorías sin licenciar uso comercial', () => {
+  const repeated='a'.repeat(64),inventory={originals:[
+    {id:repeated,path:'portadas/one.png',type:'photo'},
+    {id:repeated,path:'modelos/two.png',type:'photo',duplicate:true},
+    {id:'b'.repeat(64),path:'video/clip.mov',type:'video'},
+    {id:'c'.repeat(64),path:'aux/._bad.png',type:'photo',skip:'auxiliary'},
+  ]};
+  const grant=grantPhotoBatch(inventory,'d'.repeat(64),'Owner web declaration');
+  assert.equal(grant.photos.length,1);
+  assert.deepEqual(grant.photos[0].categories,['modelos','portadas']);
+  assert.equal(grant.commercialLicensing,false);
+  assert.equal(grant.externalEvidence,null);
 });
 
 test('preserves a prepared RAW preview without exposing or reprocessing the original', async () => {
